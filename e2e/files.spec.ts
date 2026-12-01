@@ -1,44 +1,9 @@
 // Paste, open, save and reopen, the sample page and the F8 fix flow, and keeping the text across a reload.
-import { readFile } from "node:fs/promises";
+import { expect } from "@playwright/test";
 
-import { expect, type Page, test } from "@playwright/test";
-
-import { writeZip } from "../src/editor/zip.ts";
-import { docText, focusDoc, isPhone, NEXT, openEditor, openMenu, paste } from "./editor.ts";
+import { docText, docx, focusDoc, isPhone, newDocument, NEXT, openEditor, openFile, openMenu, paste, run, save, screenshot, test } from "./editor.ts";
 
 const NUDI = "PÀ£ÀßqÀ"; // ಕನ್ನಡ in Nudi and Baraha (BRH) fonts.
-
-/** Opens a file through the Open button's file input. */
-async function openFile(page: Page, name: string, body: Buffer | string, mimeType = "application/octet-stream"): Promise<void> {
-  await page.locator("#file").setInputFiles({ name, mimeType, buffer: Buffer.from(body) });
-}
-
-/** Saves through the Save menu and returns the file's name and bytes. */
-async function save(page: Page, format: string): Promise<{ name: string; body: Buffer }> {
-  await openMenu(page, "save-menu");
-  const [download] = await Promise.all([page.waitForEvent("download"), page.locator(`[data-export="${format}"]`).click()]);
-  const path = await download.path();
-  return { name: download.suggestedFilename(), body: await readFile(path) };
-}
-
-/**
- * Empties the document with New document, so a file that fails to open leaves it empty. Reloading instead would
- * bring the text back, since the page saves it as it unloads.
- */
-async function newDocument(page: Page): Promise<void> {
-  await openMenu(page, "tools-menu");
-  await page.locator('[data-run="new"]').click();
-  await expect.poll(() => docText(page)).toBe("");
-}
-
-const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
-const docx = (body: string) =>
-  writeZip([
-    ["word/document.xml", `<?xml version="1.0"?><w:document ${W}><w:body>${body}</w:body></w:document>`],
-    ["word/styles.xml", `<?xml version="1.0"?><w:styles ${W}></w:styles>`],
-  ]);
-const run = (text: string, font?: string) =>
-  `<w:r>${font ? `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>` : ""}<w:t xml:space="preserve">${text}</w:t></w:r>`;
 
 test.beforeEach(async ({ page }) => {
   await openEditor(page);
@@ -142,7 +107,7 @@ test.describe("fixing marked problems", () => {
     await page.keyboard.press("F8");
     await expect(page.locator("#popover")).toBeVisible();
     await expect(page.locator("#popover .pop-actions button").first()).toBeFocused();
-    await info.attach("fix-card.png", { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach("fix-card.png", { body: await screenshot(page), contentType: "image/png" });
     await page.keyboard.press("Enter");
     await expect(page.locator("#problems")).toBeHidden();
     expect(await docText(page)).not.toContain("್ಾ");

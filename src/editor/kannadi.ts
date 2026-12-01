@@ -1,7 +1,7 @@
 // Thin wrapper over the WebAssembly bindings: plain values in and out, and
 // every wasm object freed before returning.
 import init, * as wasm from "./wasm/kannadi_wasm.js";
-import type { Converted, Layout } from "./text.ts";
+import { type Converted, type Layout, layoutSample } from "./text.ts";
 
 export { init };
 
@@ -41,7 +41,7 @@ export type Scheme = "kannada" | "baraha" | "iso15919" | "iast";
 
 /** The layout the text reads best in, with the fewest problems. */
 export function bestLayout(text: string): Layout {
-  return wasm.bestLayout(text) as Layout;
+  return wasm.bestLayout(layoutSample(text)) as Layout;
 }
 
 /** True if `text` is already Unicode Kannada, with nothing to convert from `layout` or the layout it reads best in. */

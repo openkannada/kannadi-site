@@ -1,0 +1,182 @@
+// Opening the files people have: Word, text and web pages in Nudi, and the files that cannot open, which must say why
+// and leave the document as it was.
+import { writeFile } from "node:fs/promises";
+
+import { expect, type Page } from "@playwright/test";
+
+import { writeZip } from "../src/editor/zip.ts";
+import { docText, docx, focusDoc, isPhone, newDocument, openEditor, openFile, paste, run, save, test } from "./editor.ts";
+
+const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ"; // ಕನ್ನಡ ನಾಡು in Nudi and Baraha (BRH) fonts.
+const KANNADA = "ಕನ್ನಡ ನಾಡು";
+/** A line of a 2002 RDPR page in BRH Kannada, and what it converts to. */
+const LINE = "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.";
+const LINE_KANNADA = "ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ಶಿಕ್ಷಕರಿಗೆ ತರಬೇತಿ ನೀಡುವುದು.";
+const OLE = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+const cp1252 = (text: string) => Buffer.from(text, "latin1");
+
+test.beforeEach(async ({ page }) => {
+  await openEditor(page);
+  await focusDoc(page);
+});
+
+test.describe("real formats", () => {
+  test("a Word file in BRH Kannada with English in Arial opens converted, and saves as Word that opens the same", async ({ page }) => {
+    test.skip(isPhone(page), "The same code opens and saves on phones; files.spec.ts opens Word files there.");
+    const defaults = `<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="BRH Kannada" w:hAnsi="BRH Kannada"/></w:rPr></w:rPrDefault></w:docDefaults>`;
+    const body = `<w:p>${run(LINE)}</w:p><w:p>${run("Ward 12, Bengaluru: ", "Arial")}${run(NUDI)}</w:p>`;
+    await openFile(page, "circular.docx", Buffer.from(await docx(body, defaults)));
+    const expected = `${LINE_KANNADA}\nWard 12, Bengaluru: ${KANNADA}`;
+    await expect.poll(() => docText(page)).toBe(expected);
+    await expect(page.locator("#toast-text")).toContainText("circular.docx");
+    const saved = await save(page, "docx");
+    expect(saved.name).toBe("circular.docx");
+    await newDocument(page);
+    await openFile(page, saved.name, saved.body);
+    await expect.poll(() => docText(page)).toBe(expected);
+  });
+
+  const texts: [string, Buffer][] = [
+    ["Windows-1252", cp1252(`${NUDI}\r\n${LINE}\r\n`)],
+    ["UTF-8", Buffer.from(`${NUDI}\n${LINE}\n`)],
+    ["UTF-8 with a byte order mark", Buffer.from(`﻿${NUDI}\n${LINE}\n`)],
+  ];
+  for (const [encoding, body] of texts) {
+    test(`a Nudi text file in ${encoding} opens as Kannada`, async ({ page }) => {
+      await openFile(page, "old.txt", body, "text/plain");
+      await expect.poll(() => docText(page)).toMatch(new RegExp(`^﻿?${KANNADA}\n${LINE_KANNADA}\n$`));
+    });
+  }
+
+  test("a Unicode text file in UTF-16 opens as it is", async ({ page }) => {
+    await openFile(page, "new.txt", Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${KANNADA}\r\nಎರಡು`, "utf16le")]), "text/plain");
+    await expect.poll(() => docText(page)).toBe(`${KANNADA}\nಎರಡು`);
+    await expect(page.locator("#toast-text")).toContainText("Nothing in it needed converting");
+  });
+
+  test("an old web page in Windows-1252 with a Nudi font converts", async ({ page }) => {
+    const html = `<html><head><meta http-equiv="Content-Type" content="text/html; charset=windows-1252"></head><body><p><font face="Nudi 01 e">${NUDI}</font></p><p>Page 2</p></body></html>`;
+    await openFile(page, "scheme.htm", cp1252(html), "text/html");
+    await expect.poll(() => docText(page)).toBe(`${KANNADA}\nPage 2`);
+  });
+
+  test("a Unicode file with a Nudi line in it converts that line and leaves the rest", async ({ page }) => {
+    const text = `ಕನ್ನಡ ನಾಡು ಮತ್ತು ಜನರು ಬಹಳ ಒಳ್ಳೆಯವರು\n${NUDI}\nಯೂನಿಕೋಡ್ ಸಾಲು ಇಲ್ಲಿದೆ`;
+    await openFile(page, "mixed.txt", text, "text/plain");
+    await expect.poll(() => docText(page)).toBe(`ಕನ್ನಡ ನಾಡು ಮತ್ತು ಜನರು ಬಹಳ ಒಳ್ಳೆಯವರು\n${KANNADA}\nಯೂನಿಕೋಡ್ ಸಾಲು ಇಲ್ಲಿದೆ`);
+  });
+
+  test("a PDF is refused with what to do instead, and its text pasted in converts", async ({ page }) => {
+    await page.keyboard.type("abc");
+    await openFile(page, "notice.pdf", "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n", "application/pdf");
+    await expect(page.locator("#toast-text")).toHaveText("Could not open notice.pdf: PDFs cannot be opened here. Copy the text from the PDF and paste it in.");
+    expect(await docText(page)).toBe("abc");
+    await page.keyboard.press("ControlOrMeta+a");
+    await paste(page, { plain: NUDI });
+    await expect.poll(() => docText(page)).toBe(KANNADA);
+  });
+});
+
+test.describe("files that cannot open say why and leave the document as it was", () => {
+  const cases: [string, string, () => Promise<Buffer> | Buffer, RegExp][] = [
+    ["a Word file cut short", "cut.docx", async () => Buffer.from(await docx(`<w:p>${run(NUDI.repeat(400))}</w:p>`)).subarray(0, 300), /cut\.docx\. The file is damaged or incomplete\.$/],
+    [
+      "a Word file with its text garbled",
+      "garbled.docx",
+      async () => {
+        const bytes = Buffer.from(await docx(`<w:p>${run(NUDI.repeat(400))}</w:p>`));
+        const part = bytes.indexOf("word/document.xml") + "word/document.xml".length;
+        return bytes.fill(0x41, part, part + 200);
+      },
+      /garbled\.docx\. The file is damaged or incomplete\.$/,
+    ],
+    ["a ZIP named .docx with no Word document in it", "photos.docx", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /no Word document inside/],
+    ["a ZIP that is not a Word file", "photos.zip", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /not a text, HTML or Word \.docx file/],
+    ["a Word file with a password", "locked.docx", () => Buffer.concat([OLE, Buffer.alloc(504), Buffer.from("EncryptedPackage", "utf16le"), Buffer.alloc(64)]), /protected with a password/],
+    ["an old Word .doc file", "old.doc", () => Buffer.concat([OLE, Buffer.alloc(512)]), /save it as \.docx/],
+    ["an RTF file", "letter.rtf", () => Buffer.from("{\\rtf1\\ansi{\\fonttbl{\\f0 Nudi 01 e;}}\\f0 P\\'c0\\'a3\\par}"), /RTF files cannot be opened here/],
+    ["a PDF with a password", "locked.pdf", () => Buffer.from("%PDF-1.7\ntrailer << /Encrypt 5 0 R >>\n%%EOF\n"), /PDFs cannot be opened here/],
+    ["a scanned PDF of images only", "scan.pdf", () => Buffer.concat([Buffer.from("%PDF-1.5\n1 0 obj << /Subtype /Image /Filter /DCTDecode >> stream\n"), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])]), /PDFs cannot be opened here/],
+    ["an empty text file", "empty.txt", () => Buffer.alloc(0), /^Could not open empty\.txt: the file is empty\.$/],
+    ["an empty PDF", "empty.pdf", () => Buffer.alloc(0), /the file is empty/],
+    ["an empty Word file", "empty.docx", () => Buffer.alloc(0), /the file is empty/],
+    ["a picture renamed .txt", "photo.txt", () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]), /not a text, HTML or Word \.docx file/],
+  ];
+  for (const [what, name, body, message] of cases) {
+    test(what, async ({ page }) => {
+      await page.keyboard.type("abc");
+      await openFile(page, name, await body());
+      await expect(page.locator("#toast-text")).toHaveText(message);
+      expect(await docText(page)).toBe("abc");
+      await expectUsable(page, "abc");
+    });
+  }
+});
+
+test.describe("large files", () => {
+  test("a 40 MB text file is refused in seconds, and the editor stays usable", async ({ page }, info) => {
+    test.slow();
+    await page.keyboard.type("abc");
+    const path = info.outputPath("big.txt");
+    const line = cp1252(`${LINE}\r\n`);
+    await writeFile(path, Buffer.concat(Array.from({ length: Math.ceil((40 * 1024 * 1024) / line.length) }, () => line)));
+    const started = Date.now();
+    await page.locator("#file").setInputFiles(path);
+    await expect(page.locator("#toast-text")).toHaveText(/big\.txt: it has more text than the editor can hold/, { timeout: 30_000 });
+    const ms = Date.now() - started;
+    await info.attach("timing", { body: `${ms} ms to refuse 40 MB`, contentType: "text/plain" });
+    expect(ms, "ms to refuse 40 MB").toBeLessThan(15_000);
+    expect(await docText(page)).toBe("abc");
+    await expectUsable(page, "abc");
+  });
+
+  test("a long Nudi file under the limit opens in seconds", async ({ page }, info) => {
+    test.slow();
+    test.skip(isPhone(page), "Desktops open long files; the limit is the same on phones.");
+    // About 1.9 million characters, just under the most a file may hold.
+    const line = cp1252(`${LINE}\r\n`);
+    const lines = Math.floor(1_900_000 / line.length);
+    const started = Date.now();
+    await openFile(page, "long.txt", Buffer.concat(Array.from({ length: lines }, () => line)), "text/plain");
+    await expect(page.locator("#toast-text")).toContainText("long.txt", { timeout: 60_000 });
+    const ms = Date.now() - started;
+    await info.attach("timing", { body: `${ms} ms to open ${lines} lines`, contentType: "text/plain" });
+    expect(await docText(page).then((t) => t.startsWith(`${LINE_KANNADA}\n`) && t.split("\n").length)).toBe(lines + 1);
+    expect(ms, "ms to open").toBeLessThan(30_000);
+  });
+});
+
+test.describe("Convert on text that is not in a legacy font", () => {
+  /** Selects everything and presses Convert, from the toolbar or, on phones, the menu. */
+  async function convertAll(page: Page): Promise<void> {
+    await page.keyboard.press("ControlOrMeta+a");
+    const button = page.locator("#convert");
+    if (await button.isVisible()) await button.click();
+    else {
+      await page.locator('[popovertarget="tools-menu"]').click();
+      await page.locator('[data-run="convert"]').click();
+    }
+  }
+
+  test("Unicode Kannada is left alone, with a message", async ({ page }) => {
+    await page.keyboard.insertText(KANNADA);
+    await convertAll(page);
+    await expect(page.locator("#toast-text")).toContainText(/already/i);
+    expect(await docText(page)).toBe(KANNADA);
+  });
+
+  test("English is left as it is, and the message says nothing was converted", async ({ page }) => {
+    await page.keyboard.insertText("Minutes of the meeting");
+    await convertAll(page);
+    await expect(page.locator("#toast-text")).toHaveText("Nothing to convert.");
+    expect(await docText(page)).toBe("Minutes of the meeting");
+  });
+});
+
+/** Types after a refused file, to show the editor still takes input where the caret was. */
+async function expectUsable(page: Page, before: string): Promise<void> {
+  await page.locator("#doc").focus();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("d");
+  await expect.poll(() => docText(page)).toBe(`${before}d`);
+}

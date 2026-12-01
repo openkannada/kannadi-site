@@ -83,6 +83,19 @@ function elementFont(el: Element, selectors: ReturnType<typeof legacySelectors>)
 const byLooks = (text: string): SegmentFont => (looksLegacy(text) ? "auto" : false);
 
 /**
+ * Plain text as segments: whole when it looks like legacy glyph codes, else judged line by line, so Nudi lines in
+ * a mostly Unicode file still convert.
+ */
+function plainSegments(text: string): Segment[] {
+  return looksLegacy(text) ? [{ text, legacy: "auto" }] : lineSegments(text);
+}
+
+/** Text as segments of 1 line each, every line judged by its looks. */
+function lineSegments(text: string): Segment[] {
+  return text.split("\n").flatMap((line, i): Segment[] => [...(i ? [{ text: "\n", legacy: false as const }] : []), { text: line, legacy: byLooks(line) }]);
+}
+
+/**
  * Reads an HTML document as segments, 1 block per line, with white space
  * collapsed as a browser shows it. Text inherits the nearest font that an
  * element sets. Text with no font, or a whole page with no font information,
@@ -127,41 +140,55 @@ export function htmlSegments(doc: Document): Segment[] {
   const end = last();
   if (end) end.text = end.text.replace(/ +$/, "");
 
-  if (!fontsSeen) {
-    const lines = segments.map((s) => s.text).join("").split("\n");
-    return lines.flatMap((line, i): Segment[] => [
-      ...(i ? [{ text: "\n", legacy: false as const }] : []),
-      { text: line, legacy: byLooks(line) },
-    ]);
-  }
+  if (!fontsSeen) return lineSegments(segments.map((s) => s.text).join(""));
   return segments.map(({ text, font }): Segment => ({ text, legacy: font === null ? byLooks(text) : font }));
 }
 
-/** A file that is not text the editor can open: a .doc, a PDF, or other binary. */
+export type NotTextKind = "doc" | "locked" | "pdf" | "rtf" | "other" | "empty" | "large";
+
+/** A file the editor does not open: a .doc, RTF or PDF, a password-protected Word file, binary, empty or too long. */
 export class NotText extends Error {
-  readonly kind: "doc" | "pdf" | "other";
-  constructor(kind: "doc" | "pdf" | "other") {
+  readonly kind: NotTextKind;
+  constructor(kind: NotTextKind) {
     super(kind);
     this.kind = kind;
   }
 }
 
+/** The most text a file may hold; the editor in 1 text node takes about a second per key past it. */
+export const MAX_TEXT = 2_000_000;
+
+/** Segments, refusing them when their text is longer than the editor holds, before it is converted or shown. */
+function fits(segments: Segment[]): Segment[] {
+  if (segments.reduce((n, s) => n + s.text.length, 0) > MAX_TEXT) throw new NotText("large");
+  return segments;
+}
+
+/** A file's bytes, refusing an empty file, which would otherwise replace the document with nothing. */
+async function contents(file: File): Promise<Uint8Array> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!bytes.length) throw new NotText("empty");
+  return bytes;
+}
+
+/** Whether a file is read as a Word file: by its contents, so a renamed .docx opens and a renamed .doc is named for what it is. */
+const isWord = (bytes: Uint8Array, name: string) => isZip(bytes) && (name.endsWith(".docx") || !name.includes(".") || /\.(doc|txt)$/.test(name));
+
 /** Opens a TXT, HTML or DOCX file as editor text, converting its legacy font text. Throws NotText for anything else. */
 export async function openFile(file: File, { convert, bestLayout, decodeWindows1252 }: Converter): Promise<Joined> {
-  const join = (segments: Segment[]) => joinSegments(resolveAuto(segments, bestLayout), convert);
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const join = (segments: Segment[]) => joinSegments(resolveAuto(fits(segments), bestLayout), convert);
+  const bytes = await contents(file);
   const name = file.name.toLowerCase();
-  // A Word file is read by its contents, so a renamed .docx opens and a renamed .doc is named for what it is.
-  if (isZip(bytes) && (name.endsWith(".docx") || !name.includes(".") || /\.(doc|txt)$/.test(name))) return join(await readDocx(bytes));
+  if (isWord(bytes, name)) return join(await readDocx(bytes));
   const kind = notText(bytes);
   if (kind) throw new NotText(kind);
   const text = unixLines(decodeBytes(bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;
-  if (own !== null) return { text: own, unknown: [], converted: 0, layouts: [] };
+  if (own !== null) return join([{ text: own, legacy: false }]);
   if (name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
     return join(htmlSegments(parseHtml(text)));
   }
-  return join([{ text, legacy: byLooks(text) }]);
+  return join(plainSegments(text));
 }
 
 /**
@@ -169,11 +196,11 @@ export async function openFile(file: File, { convert, bestLayout, decodeWindows1
  * other file, which openFile reads.
  */
 export async function openRich(file: File, { convert, bestLayout }: Omit<Converter, "decodeWindows1252">): Promise<RichJoined | null> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const bytes = await contents(file);
   const name = file.name.toLowerCase();
-  if (!isZip(bytes) || !(name.endsWith(".docx") || !name.includes(".") || /\.(doc|txt)$/.test(name))) return null;
+  if (!isWord(bytes, name)) return null;
   const { segments, lines } = await readDocxRich(bytes);
-  return joinRich(resolveAuto(segments, bestLayout), lines, convert);
+  return joinRich(resolveAuto(fits(segments), bestLayout), lines, convert);
 }
 
 /** A file's text, decoded as openFile decodes it: UTF-16 with a byte order mark, UTF-8, or else Windows-1252. */
@@ -189,7 +216,7 @@ export function pasted(html: string, rawPlain: string, { convert, bestLayout }: 
     const segments = htmlSegments(parseHtml(html));
     if (segments.some((s) => s.legacy)) return join(segments);
   }
-  return join([{ text: plain, legacy: byLooks(plain) }]);
+  return join(plainSegments(plain));
 }
 
 const GENERATOR = "kannadi";

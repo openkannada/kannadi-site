@@ -421,7 +421,7 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "Do I need to install a Kannada keyboard?",
-        a: "No. With <b>English</b> chosen, a normal English keyboard is enough. If your phone or computer already has a Kannada keyboard, choose <b>ಕ</b> and type as usual.",
+        a: "No. With <b>English</b> chosen, a normal English keyboard is enough. If your phone or computer already has a Kannada keyboard, choose <b>ಕ</b> and type as usual. If you learned on Nudi, the KGP layout is free for phones and computers as the <a href=\"https://keyman.com/keyboards/kannada_kgp\">Kannada KGP keyboard</a> in Keyman.",
       },
       {
         q: "Can I type Kannada by voice?",

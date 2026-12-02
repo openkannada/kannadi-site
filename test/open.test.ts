@@ -1,6 +1,7 @@
 // Tests for opening files with the real library: real formats, and files that are broken, empty, locked or too long: npm test
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { writeDocx } from "../src/editor/docx.ts";
@@ -111,6 +112,18 @@ test("text in a legacy font with no table stays as typed, and RTF opens by its c
 test("a plain .doc renamed .docx opens as a .doc", async () => {
   const doc = wordDoc({ fonts: FONTS, body: [[{ font: 1, text: NUDI }]] });
   assert.equal((await openFile(file(doc, "old.docx"), io)).text, "ಕನ್ನಡ ನಾಡು");
+});
+
+test("the .doc and RTF files LibreOffice saved for kannadi's own tests open as the text they hold", async () => {
+  // In the kannadi checkout scripts/build-wasm.sh builds from, as typing-compare.test.ts reads it.
+  const fixtures = join(process.env.KANNADI_DIR ?? new URL("../.kannadi", import.meta.url).pathname, "crates/kannadi-cli/tests/fixtures");
+  const expected = readFileSync(join(fixtures, "legacy.expected.txt"), "utf8").replace(/\n+$/, "");
+  for (const name of ["legacy.doc", "legacy.rtf"]) {
+    const opened = await openFile(file(readFileSync(join(fixtures, name)), name), io);
+    assert.equal(opened.text, expected, name);
+    assert.deepEqual(opened.unknown, [], name);
+    assert.deepEqual(new Set(opened.layouts), new Set(["nudi", "akruti"]), name);
+  }
 });
 
 test(".doc files that cannot be read say why: password, Word 95, not Word at all, or damaged", async () => {

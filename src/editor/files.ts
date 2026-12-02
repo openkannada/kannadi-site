@@ -174,7 +174,7 @@ async function contents(file: File): Promise<Uint8Array> {
   return bytes;
 }
 
-/** Whether a file is read as a Word file: by its contents, so a renamed .docx opens and a renamed .doc is named for what it is. */
+/** Whether a file is read as a .docx: by its contents, so a renamed .docx opens and a renamed .doc goes to the .doc reader. */
 const isWord = (bytes: Uint8Array, name: string) => isZip(bytes) && (name.endsWith(".docx") || !name.includes(".") || /\.(doc|txt)$/.test(name));
 
 /**

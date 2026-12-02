@@ -1,7 +1,7 @@
 // Keeping documents on this device: IndexedDB with recent documents on the ProseMirror editor, localStorage on today's.
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { docText, focusDoc, isPhone, NEXT, openEditor, openMenu } from "./editor.ts";
+import { docText, focusDoc, isPhone, NEXT, openEditor, openMenu, test } from "./editor.ts";
 
 const reload = async (page: Page) => {
   await page.reload();

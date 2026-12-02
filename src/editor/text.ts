@@ -125,11 +125,22 @@ export function isZip(bytes: Uint8Array): boolean {
   return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
 }
 
+/** The name of the stream that holds a password-protected Word file, in UTF-16 as its container writes it. */
+const ENCRYPTED = Uint8Array.from([..."EncryptedPackage"].flatMap((c) => [c.charCodeAt(0), 0]));
+
+function contains(bytes: Uint8Array, part: Uint8Array): boolean {
+  for (let i = bytes.indexOf(part[0]!); i >= 0 && i + part.length <= bytes.length; i = bytes.indexOf(part[0]!, i + 1)) {
+    if (part.every((b, j) => bytes[i + j] === b)) return true;
+  }
+  return false;
+}
+
 /** What a file that is not text is, from its first bytes or its control characters, or null for text. */
-export function notText(bytes: Uint8Array): "doc" | "pdf" | "other" | null {
+export function notText(bytes: Uint8Array): "doc" | "locked" | "pdf" | "rtf" | "other" | null {
   const starts = (...b: number[]) => b.every((v, i) => bytes[i] === v);
   if (starts(0x25, 0x50, 0x44, 0x46)) return "pdf";
-  if (starts(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1)) return "doc";
+  if (starts(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1)) return contains(bytes, ENCRYPTED) ? "locked" : "doc";
+  if (starts(0x7b, 0x5c, 0x72, 0x74, 0x66)) return "rtf";
   if (isZip(bytes)) return "other";
   // UTF-16 text has a NUL in every other byte. Otherwise a NUL, or more than a few stray control bytes, is binary;
   // vertical tab (a Word line break) and Ctrl-Z (an old DOS end of file) turn up in real text files.
@@ -155,6 +166,18 @@ export function decodeBytes(bytes: Uint8Array, decodeWindows1252: (bytes: Uint8A
   } catch {
     return decodeWindows1252(bytes);
   }
+}
+
+/** Past this length, the layout is judged on evenly spaced slices of the text; judging all of it takes seconds per MB. */
+const SAMPLE = 64 * 1024;
+const SLICES = 8;
+
+/** Text short enough to judge its layout by: the text itself, or slices from its start, end and between. */
+export function layoutSample(text: string): string {
+  if (text.length <= SAMPLE) return text;
+  const size = SAMPLE / SLICES;
+  const step = (text.length - size) / (SLICES - 1);
+  return Array.from({ length: SLICES }, (_, i) => text.slice(Math.round(i * step), Math.round(i * step) + size)).join("\n");
 }
 
 /**

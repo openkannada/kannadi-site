@@ -1,7 +1,7 @@
 // Typing in every mode, with real key events, insertText and keyboard compositions.
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { caretAt, chooseMode, docText, editorPath, focusDoc, isPhone, KANNADA_WORD, type Mode, NEXT, openEditor, savedText } from "./editor.ts";
+import { caretAt, chooseMode, docText, editorPath, focusDoc, isPhone, KANNADA_WORD, type Mode, NEXT, openEditor, savedText, test } from "./editor.ts";
 
 const LATIN_MODES: Exclude<Mode, "kannada">[] = ["english", "baraha", "iso15919"];
 const KANNADA_LINE = /^[ಀ-೿‌ ]+$/u;

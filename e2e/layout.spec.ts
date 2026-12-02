@@ -1,7 +1,7 @@
 // The toolbar, the suggestions and the caret line never cover each other, at every width, light and dark. @layout
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { caretAt, caretOffset, docText, expectClearLayout, focusDoc, isPhone, layout, NEXT, openEditor, openKeyboard, settle } from "./editor.ts";
+import { caretAt, caretOffset, docText, expectClearLayout, focusDoc, isPhone, layout, NEXT, openEditor, openKeyboard, screenshot, settle, test } from "./editor.ts";
 
 test.describe("@layout", () => {
   test("after a word, the first line is clear of the toolbar and the suggestions", async ({ page }, info) => {
@@ -9,7 +9,7 @@ test.describe("@layout", () => {
     await focusDoc(page);
     await page.keyboard.type("til");
     await expectClearLayout(page, info, "first-word");
-    await info.attach("first-word.png", { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach("first-word.png", { body: await screenshot(page), contentType: "image/png" });
   });
 
   test("typing with the page scrolled so the sheet's top is under the toolbar keeps the caret line in view", async ({ page }, info) => {
@@ -32,7 +32,7 @@ test.describe("@layout", () => {
     }
     await page.keyboard.type("til");
     await expectClearLayout(page, info, "line-31-word");
-    await info.attach("long.png", { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach("long.png", { body: await screenshot(page), contentType: "image/png" });
   });
 
   test("text scrolled under the toolbar is hidden, never seen behind it", async ({ page }, info) => {
@@ -52,7 +52,7 @@ test.describe("@layout", () => {
       else await page.mouse.click(sheet!.x + 30, viewport.height / 2);
       await expectClearLayout(page, info, `scrolled-${at}`);
     }
-    await info.attach("scrolled.png", { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach("scrolled.png", { body: await screenshot(page), contentType: "image/png" });
   });
 
   test("scrolling away from the caret to read is left alone", async ({ page }) => {

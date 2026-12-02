@@ -1,7 +1,7 @@
 // Word suggestions while typing in English letters: what they offer, and choosing one by click, tap or keyboard.
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { chooseMode, currentSuggestion, docText, ENGINE, focusDoc, isPhone, openEditor, suggestions } from "./editor.ts";
+import { chooseMode, currentSuggestion, docText, ENGINE, focusDoc, isPhone, openEditor, suggestions, test } from "./editor.ts";
 
 test.beforeEach(async ({ page }) => {
   await openEditor(page, { mode: "english" });

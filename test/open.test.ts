@@ -1,0 +1,106 @@
+// Tests for opening files with the real library: real formats, and files that are broken, empty, locked or too long: npm test
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { writeDocx } from "../src/editor/docx.ts";
+import { MAX_TEXT, NotText, openFile } from "../src/editor/files.ts";
+import { bestLayout, convertLegacy, decodeWindows1252 } from "../src/editor/kannadi.ts";
+import { layoutSample, notText } from "../src/editor/text.ts";
+import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
+import { readZip, writeZip } from "../src/editor/zip.ts";
+
+initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
+
+const io = { convert: (text: string, layout: Parameters<typeof convertLegacy>[1]["layout"]) => convertLegacy(text, { layout }), bestLayout, decodeWindows1252 };
+const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ"; // ಕನ್ನಡ ನಾಡು
+const LINE = "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.\n";
+const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+
+const file = (body: Uint8Array | string, name: string) => new File([body as BlobPart], name);
+const refused = (kind: string) => (e: unknown) => e instanceof NotText && e.kind === kind;
+
+test("a Nudi text file opens converted, in Windows-1252 and in UTF-8", async () => {
+  const latin1 = Uint8Array.from(NUDI, (c) => c.charCodeAt(0));
+  assert.equal((await openFile(file(latin1, "old.txt"), io)).text, "ಕನ್ನಡ ನಾಡು");
+  assert.equal((await openFile(file(NUDI, "utf8.txt"), io)).text, "ಕನ್ನಡ ನಾಡು");
+});
+
+test("Nudi lines in a mostly Unicode file convert, and the Unicode lines stay as they are", async () => {
+  const text = `ಕನ್ನಡ ನಾಡು ಮತ್ತು ಜನರು ಬಹಳ ಒಳ್ಳೆಯವರು\n${NUDI}\nಯೂನಿಕೋಡ್ ಸಾಲು ಇಲ್ಲಿದೆ`;
+  const opened = await openFile(file(text, "mixed.txt"), io);
+  assert.equal(opened.text, "ಕನ್ನಡ ನಾಡು ಮತ್ತು ಜನರು ಬಹಳ ಒಳ್ಳೆಯವರು\nಕನ್ನಡ ನಾಡು\nಯೂನಿಕೋಡ್ ಸಾಲು ಇಲ್ಲಿದೆ");
+  assert.equal(opened.converted, NUDI.length);
+});
+
+test("the layout of a long text is judged on a sample, in well under a second", () => {
+  const long = LINE.repeat(Math.ceil(4_000_000 / LINE.length));
+  const sample = layoutSample(long);
+  assert.ok(sample.length <= 64 * 1024 + 7, `${sample.length}`);
+  assert.ok(long.startsWith(sample.slice(0, 100)) && sample.endsWith(long.slice(-100)), "the sample takes in the start and the end");
+  assert.equal(layoutSample(NUDI), NUDI);
+  const started = performance.now();
+  assert.equal(bestLayout(long), "nudi");
+  // Judging all 4 million characters took 7 seconds.
+  assert.ok(performance.now() - started < 1_500, `${Math.round(performance.now() - started)} ms`);
+});
+
+test("a file with more text than the editor holds is refused before it is converted", async () => {
+  const never = { convert: () => assert.fail("not converted"), bestLayout: () => assert.fail("not judged"), decodeWindows1252 };
+  const long = LINE.repeat(Math.ceil((MAX_TEXT + 1) / LINE.length));
+  await assert.rejects(openFile(file(long, "book.txt"), never), refused("large"));
+  await assert.rejects(openFile(file(await writeDocx(long), "book.docx"), never), refused("large"));
+  assert.equal((await openFile(file(LINE.repeat(1000), "chapter.txt"), io)).text.split("\n").length, 1001);
+});
+
+test("an empty file is refused, whatever its name, so it never empties the document", async () => {
+  for (const name of ["empty.txt", "empty.pdf", "empty.docx", "empty.html"]) {
+    await assert.rejects(openFile(file(new Uint8Array(0), name), io), refused("empty"), name);
+  }
+});
+
+test("RTF and password-protected Word files are refused by name; a plain .doc renamed .docx is still a .doc", async () => {
+  assert.equal(notText(new TextEncoder().encode("{\\rtf1\\ansi{\\fonttbl{\\f0 Nudi 01 e;}}\\f0 P\\'c0}")), "rtf");
+  const locked = new Uint8Array([...OLE, ...new Array(504).fill(0), ...[..."EncryptedPackage"].flatMap((c) => [c.charCodeAt(0), 0]), 0, 0]);
+  await assert.rejects(openFile(file(locked, "letter.docx"), io), refused("locked"));
+  await assert.rejects(openFile(file(new Uint8Array([...OLE, ...new Array(600).fill(0)]), "old.docx"), io), refused("doc"));
+  await assert.rejects(openFile(file("{\\rtf1\\ansi hello}", "notes.rtf"), io), refused("rtf"));
+});
+
+test("a Word file cut short or garbled says it is damaged, never a browser's own error", async () => {
+  const docx = await writeDocx("ಕನ್ನಡ ".repeat(2000));
+  const garbled = docx.slice();
+  // The deflated document part, from just after the name in its local header.
+  const part = Buffer.from(garbled).indexOf("word/document.xml") + "word/document.xml".length;
+  garbled.fill(0x41, part, part + 200);
+  const moved = docx.slice();
+  // The end record's offset of the directory, pointed past the end of the file.
+  new DataView(moved.buffer).setUint32(moved.length - 6, moved.length + 1000, true);
+  for (const [name, bytes] of [
+    ["head.docx", docx.subarray(0, Math.floor(docx.length / 2))],
+    ["tail.docx", docx.subarray(0, docx.length - 10)],
+    ["garbled.docx", garbled],
+    ["moved.docx", moved],
+  ] as const) {
+    await assert.rejects(openFile(file(bytes, name), io), /^Error: The file is damaged or incomplete\.$/, name);
+  }
+});
+
+test("a part that inflates past the limit is refused, whatever size its header claims", async () => {
+  const bomb = await writeZip([["word/document.xml", new Uint8Array(65 * 1024 * 1024)]]);
+  // The directory entry's unpacked size, which the reader checks first, made small.
+  const directory = bomb.length - 22 - 46 - "word/document.xml".length;
+  new DataView(bomb.buffer).setUint32(directory + 24, 1000, true);
+  await assert.rejects(readZip(bomb), /word\/document\.xml is too large to read/);
+});
+
+test("an entry that runs past the end of the file is damaged, not read short", async () => {
+  const zip = await writeZip([["a.txt", "hello"]]);
+  const view = new DataView(zip.buffer);
+  const central = zip.length - 22 - 46 - "a.txt".length;
+  // Stored, not deflated, in both headers, so nothing but the size check stops a short read.
+  view.setUint16(8, 0, true);
+  view.setUint16(central + 10, 0, true);
+  view.setUint32(central + 20, zip.length + 100, true);
+  await assert.rejects(readZip(zip), /^Error: The file is damaged or incomplete\.$/);
+});

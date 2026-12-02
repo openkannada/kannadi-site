@@ -1,8 +1,8 @@
 // On phones the editor fills the screen: the sheet runs edge to edge and from the top of the screen down to the toolbar,
 // the toolbar is always in reach, and the keyboard never covers the caret line or the suggestions. @layout
-import { expect, type Page, type TestInfo, test } from "@playwright/test";
+import { expect, type Page, type TestInfo } from "@playwright/test";
 
-import { caretAt, expectClearLayout, focusDoc, isPhone, layout, openEditor, openKeyboard, settle, visibleArea } from "./editor.ts";
+import { caretAt, expectClearLayout, focusDoc, isPhone, layout, openEditor, openKeyboard, screenshot, settle, test, visibleArea } from "./editor.ts";
 
 /** About as tall as the iOS and Gboard keyboards with their word bars. */
 const KEYBOARD = 300;
@@ -18,7 +18,7 @@ async function expectInSight(page: Page, info: TestInfo, label: string): Promise
   if (l.caret && (l.caret.top < seen.top || l.caret.bottom > Math.min(seen.bottom, l.toolbar.top, l.strip?.top ?? Infinity)))
     problems.push(`the caret line at ${Math.round(l.caret.top)} is out of sight`);
   if (problems.length) {
-    await info.attach(`${label}.png`, { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach(`${label}.png`, { body: await screenshot(page), contentType: "image/png" });
     expect(problems, `${label}: ${JSON.stringify({ seen, ...l, lines: undefined })}`).toEqual([]);
   }
 }
@@ -53,7 +53,7 @@ test.describe("@layout on phones", () => {
       expect(toolbar.y, `scrolled to ${to}`).toBeGreaterThanOrEqual(0);
       expect(toolbar.y + toolbar.height, `scrolled to ${to}`).toBeLessThanOrEqual(page.viewportSize()!.height);
     }
-    await info.attach("load.png", { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach("load.png", { body: await screenshot(page), contentType: "image/png" });
   });
 
   test("a tap on the sheet fills the screen with it, edge to edge and down to the toolbar, with the keyboard shut or open", async ({ page }, info) => {
@@ -61,12 +61,12 @@ test.describe("@layout on phones", () => {
     await focusDoc(page);
     await settle(page);
     await expectFilled(page, "tapped");
-    await info.attach("tapped.png", { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach("tapped.png", { body: await screenshot(page), contentType: "image/png" });
     await openKeyboard(page, KEYBOARD);
     await settle(page);
     await expectFilled(page, "keyboard");
     await expectInSight(page, info, "keyboard");
-    await info.attach("keyboard.png", { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach("keyboard.png", { body: await screenshot(page), contentType: "image/png" });
   });
 
   for (const pan of [0, 120]) {
@@ -82,7 +82,7 @@ test.describe("@layout on phones", () => {
       await page.keyboard.type("til");
       expect((await layout(page)).strip).not.toBeNull();
       await expectInSight(page, info, "suggestions");
-      await info.attach("typing.png", { body: await page.screenshot(), contentType: "image/png" });
+      await info.attach("typing.png", { body: await screenshot(page), contentType: "image/png" });
       // Back on the first line, as after a tap on it, the next letter brings it into sight below any pan.
       await caretAt(page, 0);
       await page.keyboard.type("a");

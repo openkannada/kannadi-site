@@ -1,6 +1,35 @@
-// Shared steps for the editor's browser tests: opening the editor, choosing a mode, reading the text, and
-// measuring where the caret, the toolbar and the suggestions sit on screen.
-import { expect, type Page, type TestInfo } from "@playwright/test";
+// Shared steps for the editor's browser tests: opening the editor, choosing a mode, reading the text, opening and
+// saving files, and measuring where the caret, the toolbar and the suggestions sit on screen.
+import { readFile } from "node:fs/promises";
+
+import { test as base, expect, type Page, type TestInfo } from "@playwright/test";
+
+import { writeZip } from "../src/editor/zip.ts";
+
+/** Every editor test, failing on an uncaught exception or a console error on the page. */
+export const test = base.extend<{ pageErrors: string[] }>({
+  pageErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(`uncaught: ${e.message}`));
+      page.on("console", (m) => {
+        if (m.type() !== "error") return;
+        // Firefox reports CSP refusals for elements a test's own evaluated code makes, such as paste()'s scratch element.
+        if (m.text().includes("debugger eval code")) return;
+        // WebKit on Linux logs the viewport's interactive-widget, which Chrome on Android needs, as an error.
+        if (m.text().startsWith('Viewport argument key "interactive-widget" not recognized')) return;
+        // ProseMirror reads pasted HTML in a document of its own, which shares the page's CSP and refuses the paste's styles.
+        if (NEXT && /^(Applying inline style violates|Refused to apply a stylesheet)/.test(m.text())) return;
+        const shots = screenshots.get(page) ?? 0;
+        if (shots && m.text().startsWith("Refused to apply a stylesheet")) return void screenshots.set(page, shots - 1);
+        errors.push(`console: ${m.text()}`);
+      });
+      await use(errors);
+      expect(errors, "errors on the page").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 export type Mode = "kannada" | "english" | "baraha" | "iso15919";
 export const MODES: Mode[] = ["kannada", "english", "baraha", "iso15919"];
@@ -305,7 +334,7 @@ export async function expectClearLayout(page: Page, info: TestInfo, label: strin
     }
   }
   if (problems.length) {
-    await info.attach(`${label}.png`, { body: await page.screenshot(), contentType: "image/png" });
+    await info.attach(`${label}.png`, { body: await screenshot(page), contentType: "image/png" });
     expect(problems, `${label}: ${JSON.stringify(l)}`).toEqual([]);
   }
 }
@@ -353,3 +382,48 @@ export async function paste(page: Page, data: { plain: string; html?: string }):
     doc.dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }));
   }, data);
 }
+
+/** Screenshots taken on each page, each allowed 1 CSP refusal: WebKit refuses the stylesheet Playwright adds to take one. */
+const screenshots = new WeakMap<Page, number>();
+
+/** A screenshot to attach. */
+export function screenshot(page: Page): Promise<Buffer> {
+  screenshots.set(page, (screenshots.get(page) ?? 0) + 1);
+  return page.screenshot();
+}
+
+/** Opens a file through the Open button's file input. */
+export async function openFile(page: Page, name: string, body: Buffer | string, mimeType = "application/octet-stream"): Promise<void> {
+  await page.locator("#file").setInputFiles({ name, mimeType, buffer: Buffer.from(body) });
+}
+
+/** Saves through the Save menu and returns the file's name and bytes. */
+export async function save(page: Page, format: string): Promise<{ name: string; body: Buffer }> {
+  await openMenu(page, "save-menu");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator(`[data-export="${format}"]`).click()]);
+  const path = await download.path();
+  return { name: download.suggestedFilename(), body: await readFile(path) };
+}
+
+/**
+ * Empties the document with New document, so a file that fails to open leaves it empty. Reloading instead would
+ * bring the text back, since the page saves it as it unloads.
+ */
+export async function newDocument(page: Page): Promise<void> {
+  await openMenu(page, "tools-menu");
+  await page.locator('[data-run="new"]').click();
+  await expect.poll(() => docText(page)).toBe("");
+}
+
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+
+/** A Word file with the given body XML, and styles that may set the default font. */
+export const docx = (body: string, styles = "") =>
+  writeZip([
+    ["word/document.xml", `<?xml version="1.0"?><w:document ${W}><w:body>${body}</w:body></w:document>`],
+    ["word/styles.xml", `<?xml version="1.0"?><w:styles ${W}>${styles}</w:styles>`],
+  ]);
+
+/** A Word run of text, in a font when given. */
+export const run = (text: string, font?: string) =>
+  `<w:r>${font ? `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>` : ""}<w:t xml:space="preserve">${text}</w:t></w:r>`;

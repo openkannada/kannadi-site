@@ -234,7 +234,7 @@ test("zip round trip", async () => {
   const entries = await readZip(await writeZip(files));
   assert.equal(new TextDecoder().decode(entries.get("a.txt")), files[0][1]);
   assert.deepEqual([...entries.get("dir/b.bin")], [0, 1, 2, 255]);
-  await assert.rejects(readZip(new Uint8Array(30)), /not a ZIP/);
+  await assert.rejects(readZip(new Uint8Array(30)), /damaged or incomplete/);
 });
 
 test("docx round trip keeps lines and tabs", async () => {

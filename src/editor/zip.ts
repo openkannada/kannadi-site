@@ -18,6 +18,36 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   return new Uint8Array(await out.arrayBuffer());
 }
 
+/**
+ * Inflates a deflated entry, stopping past MAX_ENTRY whatever size its header gives. A stream cut short or garbled is
+ * a damaged file, whatever each browser calls it.
+ */
+async function inflate(data: Uint8Array, name: string): Promise<Uint8Array> {
+  const reader = new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      total += chunk.value.length;
+      if (total > MAX_ENTRY) break;
+      chunks.push(chunk.value);
+    }
+  } catch {
+    throw new Error(S.files.errors.damaged);
+  }
+  if (total > MAX_ENTRY) {
+    void reader.cancel().catch(() => {});
+    throw new Error(fmt(S.files.errors.tooLarge, { name }));
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+
 /** Reads the entries of a ZIP archive: all of them, or only the names in `wanted`. */
 export async function readZip(bytes: Uint8Array, wanted?: Iterable<string>): Promise<Map<string, Uint8Array>> {
   const only = wanted ? new Set(wanted) : null;
@@ -29,14 +59,14 @@ export async function readZip(bytes: Uint8Array, wanted?: Iterable<string>): Pro
       break;
     }
   }
-  if (end < 0) throw new Error(S.files.errors.notZip);
+  if (end < 0) throw new Error(S.files.errors.damaged);
   const count = view.getUint16(end + 10, true);
   let at = view.getUint32(end + 16, true);
   if (count === 0xffff || at === ZIP64) throw new Error(S.files.errors.zip64);
   const names = new TextDecoder();
   const entries = new Map<string, Uint8Array>();
   for (let n = 0; n < count; n++) {
-    if (view.getUint32(at, true) !== CENTRAL) throw new Error(S.files.errors.damagedDirectory);
+    if (at + 46 > bytes.length || view.getUint32(at, true) !== CENTRAL) throw new Error(S.files.errors.damaged);
     const method = view.getUint16(at + 10, true);
     const size = view.getUint32(at + 20, true);
     const unpacked = view.getUint32(at + 24, true);
@@ -50,11 +80,12 @@ export async function readZip(bytes: Uint8Array, wanted?: Iterable<string>): Pro
     if (size === ZIP64 || unpacked === ZIP64 || local === ZIP64) throw new Error(S.files.errors.zip64);
     if (unpacked > MAX_ENTRY) throw new Error(fmt(S.files.errors.tooLarge, { name }));
 
-    if (view.getUint32(local, true) !== LOCAL) throw new Error(S.files.errors.damagedEntry);
+    if (local + 30 > bytes.length || view.getUint32(local, true) !== LOCAL) throw new Error(S.files.errors.damaged);
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    if (start + size > bytes.length) throw new Error(S.files.errors.damaged);
     const data = bytes.subarray(start, start + size);
     if (method === 0) entries.set(name, data);
-    else if (method === 8) entries.set(name, await pipe(data, new DecompressionStream("deflate-raw")));
+    else if (method === 8) entries.set(name, await inflate(data, name));
     else throw new Error(fmt(S.files.errors.compression, { method }));
   }
   return entries;

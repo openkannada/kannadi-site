@@ -1,9 +1,9 @@
 // Headings, lists, quotes, bold, italic, underline and links on the ProseMirror editor, with the typing modes in them.
 import { readFile } from "node:fs/promises";
 
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-import { docText, focusDoc, isPhone, NEXT, openEditor, openMenu, paste, suggestions } from "./editor.ts";
+import { docText, focusDoc, isPhone, NEXT, openEditor, openMenu, paste, suggestions, test } from "./editor.ts";
 
 /** The document's HTML, for checking its structure. */
 // Safari on an iPhone leaves an empty style attribute on a list it wraps.

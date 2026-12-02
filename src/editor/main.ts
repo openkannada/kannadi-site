@@ -309,7 +309,7 @@ async function open(file: File | undefined): Promise<void> {
     else say(fmt(S.files.nothingToConvert, { name: file.name }));
   } catch (e) {
     const kind = (e as { kind?: unknown }).kind;
-    if (kind === "doc" || kind === "pdf" || kind === "other") say(fmt(S.files.notText[kind], { name: file.name }));
+    if (typeof kind === "string" && Object.hasOwn(S.files.notText, kind)) say(fmt(S.files.notText[kind as keyof typeof S.files.notText], { name: file.name }));
     else say(fmt(S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : "" }).trim());
   }
 }
@@ -383,6 +383,11 @@ function convertSelection(): void {
     return;
   }
   const result = convert(text);
+  // A layout that maps the text to itself, as Nudi B-Akshara does English, converted nothing.
+  if (result.text === text) {
+    say(S.convert.nothing);
+    return;
+  }
   editor.replace(start, end, result.text);
   issues.addUnknown(result.unknown.map((o) => start + o));
   report({ ...result, converted: end - start, layouts: [result.layout] }, whole ? S.convert.document : S.convert.selection);

@@ -1,8 +1,8 @@
 // Keyboard-only use, names for screen readers, and focus order.
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 
-import { docText, focusDoc, isPhone, NEXT, openEditor } from "./editor.ts";
+import { docText, focusDoc, isPhone, NEXT, openEditor, test } from "./editor.ts";
 
 test("the editor has no accessibility violations, with and without suggestions showing", async ({ page }) => {
   await openEditor(page);

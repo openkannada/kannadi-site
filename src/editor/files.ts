@@ -1,9 +1,10 @@
-// Opening TXT, HTML and DOCX files as editor text, and saving the editor text
+// Opening TXT, HTML, DOCX, DOC and RTF files as editor text, and saving the editor text
 // as TXT, HTML or DOCX.
 import { readDocx, readDocxRich, type RichLine, writeDocx, writeRichDocx } from "./docx.ts";
 import { parseHtml, STYLE } from "./html.ts";
+import { S } from "./strings.ts";
 import {
-  type Converted,
+  type Convert,
   decodeBytes,
   isZip,
   joinRich,
@@ -22,9 +23,11 @@ import {
 } from "./text.ts";
 
 export interface Converter {
-  convert: (text: string, layout: Layout | "auto") => Converted;
+  convert: Convert;
   bestLayout: (text: string) => Layout;
   decodeWindows1252: (bytes: Uint8Array) => string;
+  /** A .doc or RTF file as segments; throws the reader's error for a file it cannot read. */
+  readWord: (bytes: Uint8Array) => Segment[];
 }
 
 interface Font {
@@ -144,9 +147,9 @@ export function htmlSegments(doc: Document): Segment[] {
   return segments.map(({ text, font }): Segment => ({ text, legacy: font === null ? byLooks(text) : font }));
 }
 
-export type NotTextKind = "doc" | "locked" | "pdf" | "rtf" | "other" | "empty" | "large";
+export type NotTextKind = "oldWord" | "locked" | "pdf" | "other" | "empty" | "large";
 
-/** A file the editor does not open: a .doc, RTF or PDF, a password-protected Word file, binary, empty or too long. */
+/** A file the editor does not open: a PDF, a Word 6 or 95 file, a password-protected Word file, binary, empty or too long. */
 export class NotText extends Error {
   readonly kind: NotTextKind;
   constructor(kind: NotTextKind) {
@@ -171,16 +174,34 @@ async function contents(file: File): Promise<Uint8Array> {
   return bytes;
 }
 
-/** Whether a file is read as a Word file: by its contents, so a renamed .docx opens and a renamed .doc is named for what it is. */
+/** Whether a file is read as a .docx: by its contents, so a renamed .docx opens and a renamed .doc goes to the .doc reader. */
 const isWord = (bytes: Uint8Array, name: string) => isZip(bytes) && (name.endsWith(".docx") || !name.includes(".") || /\.(doc|txt)$/.test(name));
 
-/** Opens a TXT, HTML or DOCX file as editor text, converting its legacy font text. Throws NotText for anything else. */
-export async function openFile(file: File, { convert, bestLayout, decodeWindows1252 }: Converter): Promise<Joined> {
+/**
+ * A .doc or RTF file's segments. The reader's errors name what is wrong in English; they become the editor's own
+ * messages here, with anything else reported as a damaged file.
+ */
+function wordSegments(bytes: Uint8Array, readWord: Converter["readWord"]): Segment[] {
+  try {
+    return readWord(bytes);
+  } catch (e) {
+    const error = e instanceof Error ? e.message : String(e);
+    if (/password-protected/.test(error)) throw new NotText("locked");
+    if (/Word 6 or Word 95/.test(error)) throw new NotText("oldWord");
+    // An Excel, PowerPoint or Outlook file shares the .doc container, with no WordDocument stream in it.
+    if (/no WordDocument stream/.test(error)) throw new NotText("other");
+    throw new Error(S.files.errors.damaged);
+  }
+}
+
+/** Opens a TXT, HTML, DOCX, DOC or RTF file as editor text, converting its legacy font text. Throws NotText for anything else. */
+export async function openFile(file: File, { convert, bestLayout, decodeWindows1252, readWord }: Converter): Promise<Joined> {
   const join = (segments: Segment[]) => joinSegments(resolveAuto(fits(segments), bestLayout), convert);
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
   if (isWord(bytes, name)) return join(await readDocx(bytes));
   const kind = notText(bytes);
+  if (kind === "doc" || kind === "rtf") return join(wordSegments(bytes, readWord));
   if (kind) throw new NotText(kind);
   const text = unixLines(decodeBytes(bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;
@@ -195,7 +216,7 @@ export async function openFile(file: File, { convert, bestLayout, decodeWindows1
  * A Word file as text with its lines' blocks and formatted ranges, converting its legacy font runs; null for any
  * other file, which openFile reads.
  */
-export async function openRich(file: File, { convert, bestLayout }: Omit<Converter, "decodeWindows1252">): Promise<RichJoined | null> {
+export async function openRich(file: File, { convert, bestLayout }: Pick<Converter, "convert" | "bestLayout">): Promise<RichJoined | null> {
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
   if (!isWord(bytes, name)) return null;
@@ -209,7 +230,7 @@ export async function readText(file: File, decodeWindows1252: (bytes: Uint8Array
 }
 
 /** Pasted clipboard data as editor text, converting its legacy font text. */
-export function pasted(html: string, rawPlain: string, { convert, bestLayout }: Omit<Converter, "decodeWindows1252">): Joined {
+export function pasted(html: string, rawPlain: string, { convert, bestLayout }: Pick<Converter, "convert" | "bestLayout">): Joined {
   const join = (segments: Segment[]) => joinSegments(resolveAuto(segments, bestLayout), convert);
   const plain = unixLines(rawPlain);
   if (html) {

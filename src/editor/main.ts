@@ -122,10 +122,10 @@ ui.toast.addEventListener("focusout", () => {
   toastTimer = setTimeout(hideToast, 3000);
 });
 
-const convert = (text: string, layout: Layout | "auto" = "auto") =>
-  kannadi.convertLegacy(text, { zeroAsAnusvara: settings.zero, kannadaDigits: settings.digits, layout });
+const convert = (text: string, layout: Layout | "auto" = "auto", kannadaDigits = false) =>
+  kannadi.convertLegacy(text, { zeroAsAnusvara: settings.zero, kannadaDigits: settings.digits || kannadaDigits, layout });
 
-const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252 };
+const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, readWord: kannadi.readWord };
 
 function layoutNames(layouts: Layout[] = []): string {
   const names = layouts.map((l) => S.convert.layouts[l] ?? l);

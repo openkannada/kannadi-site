@@ -5,6 +5,7 @@ import { writeFile } from "node:fs/promises";
 import { expect, type Page } from "@playwright/test";
 
 import { writeZip } from "../src/editor/zip.ts";
+import { compound, rtfFile, wordDoc } from "../test/word-files.ts";
 import { docText, docx, focusDoc, isPhone, newDocument, openEditor, openFile, paste, run, save, test } from "./editor.ts";
 
 const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ"; // ಕನ್ನಡ ನಾಡು in Nudi and Baraha (BRH) fonts.
@@ -66,6 +67,34 @@ test.describe("real formats", () => {
     await expect.poll(() => docText(page)).toBe(`ಕನ್ನಡ ನಾಡು ಮತ್ತು ಜನರು ಬಹಳ ಒಳ್ಳೆಯವರು\n${KANNADA}\nಯೂನಿಕೋಡ್ ಸಾಲು ಇಲ್ಲಿದೆ`);
   });
 
+  const FONTS = ["Times New Roman", "Nudi 01 e", "Nudi 04 k", "AkrutiKndPadma"];
+
+  test("a Word 97-2003 .doc in Nudi with English in Times opens converted, and saves as Word that opens the same", async ({ page }) => {
+    test.skip(isPhone(page), "The same code opens and saves on phones; the RTF test below opens a file there.");
+    const doc = wordDoc({
+      fonts: FONTS,
+      body: [[{ font: 1, text: LINE }], [{ font: 0, text: "Ward 12, Bengaluru: " }, { font: 1, text: NUDI }]],
+      footnotes: [[{ font: 0, text: "Page " }, { font: 2, text: "12" }]],
+    });
+    await openFile(page, "circular.doc", Buffer.from(doc), "application/msword");
+    const expected = `${LINE_KANNADA}\nWard 12, Bengaluru: ${KANNADA}\n\nPage ೧೨`;
+    await expect.poll(() => docText(page)).toBe(expected);
+    await expect(page.locator("#toast-text")).toContainText("circular.doc");
+    const saved = await save(page, "docx");
+    expect(saved.name).toBe("circular.docx");
+    await newDocument(page);
+    await openFile(page, saved.name, saved.body);
+    await expect.poll(() => docText(page)).toBe(expected);
+  });
+
+  test("an RTF file opens with each font converted in its layout and Unicode kept", async ({ page }) => {
+    const rtf = rtfFile(FONTS, [[{ font: 1, text: NUDI }, { font: 0, text: " and " }, { font: 3, text: "dâ}â" }], [{ font: 0, text: "ಮತ್ತು 2026" }]]);
+    await expect(page.locator("#file")).toHaveAttribute("accept", /(^|,)\.doc,\.rtf,/);
+    await openFile(page, "letter.rtf", rtf, "application/rtf");
+    await expect.poll(() => docText(page)).toBe(`${KANNADA} and ಕನ\nಮತ್ತು 2026`);
+    await expect(page.locator("#toast-text")).toContainText("letter.rtf");
+  });
+
   test("a PDF is refused with what to do instead, and its text pasted in converts", async ({ page }) => {
     await page.keyboard.type("abc");
     await openFile(page, "notice.pdf", "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n", "application/pdf");
@@ -91,16 +120,18 @@ test.describe("files that cannot open say why and leave the document as it was",
       /garbled\.docx\. The file is damaged or incomplete\.$/,
     ],
     ["a ZIP named .docx with no Word document in it", "photos.docx", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /no Word document inside/],
-    ["a ZIP that is not a Word file", "photos.zip", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /not a text, HTML or Word \.docx file/],
+    ["a ZIP that is not a Word file", "photos.zip", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /not a text, HTML, Word or RTF file/],
     ["a Word file with a password", "locked.docx", () => Buffer.concat([OLE, Buffer.alloc(504), Buffer.from("EncryptedPackage", "utf16le"), Buffer.alloc(64)]), /protected with a password/],
-    ["an old Word .doc file", "old.doc", () => Buffer.concat([OLE, Buffer.alloc(512)]), /save it as \.docx/],
-    ["an RTF file", "letter.rtf", () => Buffer.from("{\\rtf1\\ansi{\\fonttbl{\\f0 Nudi 01 e;}}\\f0 P\\'c0\\'a3\\par}"), /RTF files cannot be opened here/],
+    ["a Word 95 file", "old.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]], nFib: 0x0065 })), /^Could not open old\.doc: it is a Word 6 or Word 95 file, which cannot be opened here\. Open it in Word and save it as \.docx, then open that\.$/],
+    ["a Word .doc file with a password", "secret.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]], encrypted: true })), /protected with a password/],
+    ["a .doc cut short", "cut.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]] })).subarray(0, 1536), /cut\.doc\. The file is damaged or incomplete\.$/],
+    ["an Excel file", "budget.xls", () => Buffer.from(compound([["Workbook", new Uint8Array(100)], ["1Table", new Uint8Array(100)]])), /not a text, HTML, Word or RTF file/],
     ["a PDF with a password", "locked.pdf", () => Buffer.from("%PDF-1.7\ntrailer << /Encrypt 5 0 R >>\n%%EOF\n"), /PDFs cannot be opened here/],
     ["a scanned PDF of images only", "scan.pdf", () => Buffer.concat([Buffer.from("%PDF-1.5\n1 0 obj << /Subtype /Image /Filter /DCTDecode >> stream\n"), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])]), /PDFs cannot be opened here/],
     ["an empty text file", "empty.txt", () => Buffer.alloc(0), /^Could not open empty\.txt: the file is empty\.$/],
     ["an empty PDF", "empty.pdf", () => Buffer.alloc(0), /the file is empty/],
     ["an empty Word file", "empty.docx", () => Buffer.alloc(0), /the file is empty/],
-    ["a picture renamed .txt", "photo.txt", () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]), /not a text, HTML or Word \.docx file/],
+    ["a picture renamed .txt", "photo.txt", () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]), /not a text, HTML, Word or RTF file/],
   ];
   for (const [what, name, body, message] of cases) {
     test(what, async ({ page }) => {

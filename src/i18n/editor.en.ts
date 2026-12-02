@@ -178,10 +178,9 @@ export const EDITOR_EN = {
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {
-      doc: "Could not open {name}: Word 97-2003 .doc files cannot be opened here. Open it in Word and save it as .docx, then open that.",
+      oldWord: "Could not open {name}: it is a Word 6 or Word 95 file, which cannot be opened here. Open it in Word and save it as .docx, then open that.",
       pdf: "Could not open {name}: PDFs cannot be opened here. Copy the text from the PDF and paste it in.",
-      other: "Could not open {name}: it is not a text, HTML or Word .docx file.",
-      rtf: "Could not open {name}: RTF files cannot be opened here. Open it in Word and save it as .docx, then open that.",
+      other: "Could not open {name}: it is not a text, HTML, Word or RTF file.",
       locked: "Could not open {name}: it is protected with a password. Remove the password in Word, save it, then open it here.",
       empty: "Could not open {name}: the file is empty.",
       large: "Could not open {name}: it has more text than the editor can hold. Split it into smaller files and open them one at a time.",

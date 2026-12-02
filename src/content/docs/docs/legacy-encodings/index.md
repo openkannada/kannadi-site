@@ -26,7 +26,7 @@ python3 -c 'import sys; sys.path.insert(0, "reference"); import kle; t = kle.loa
 ```
 
 ```text output
-nudi ಕರ್ನಾಟಕ ರಾಜ್ಯ
+nudi ಕರ್ನಾಟಕ ರಾಜ್ಯಪತ್ರ
 ```
 
 The reader works on glyph codes: the Windows-1252 bytes of the text. `kle.detect` finds the layout and `kle.read` returns the text, with `unknown` code positions and `malformed` text ranges.

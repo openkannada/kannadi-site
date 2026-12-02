@@ -7,7 +7,7 @@ export const PRIVACY_SECTIONS = [
     heading: "The editor",
     paragraphs: [
       "The converter and the editor run in your browser. Files you open or paste are converted on your device and are not uploaded.",
-      "The editor keeps your last few documents in this browser's storage, so they are still there when you come back. Clearing the site's data in your browser removes them. Your light or dark theme choice is kept the same way. Text you paste on the home page is carried to the editor in the tab's session storage, not in the address.",
+      "The editor keeps your last few documents in this browser's storage, so they are still there when you come back. Clearing the site's data in your browser removes them. Your light or dark theme choice is kept the same way. Text you paste on the home page reaches the editor through the tab's session storage, so it never appears in the address.",
       "The editor downloads its typing model and word list from openkannada.org. Nothing about what you type is sent back.",
     ],
   },

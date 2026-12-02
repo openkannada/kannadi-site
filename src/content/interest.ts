@@ -22,7 +22,7 @@ export type HelpArea = (typeof HELP_AREAS)[number];
 const GITHUB = '<a href="https://github.com/openkannada">GitHub</a>';
 const ISSUES = '<a href="https://github.com/openkannada/kannadi/issues">open an issue</a>';
 const PULLS = '<a href="https://github.com/openkannada/kannadi/pulls">send a pull request</a>';
-const SUPPORT = '<a href="mailto:support@luminik.io">support@luminik.io</a>';
+const SUPPORT = '<a href="mailto:hello@openkannada.org">hello@openkannada.org</a>';
 
 const INTEREST_EN = {
   heading: "Join us",

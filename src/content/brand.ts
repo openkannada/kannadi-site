@@ -33,7 +33,7 @@ const BRAND_EN = {
   owner:
     "Contributors keep the copyright to their work and license it under the project's licenses. The Open Kannada and kannadi names and logos are covered by <a href=\"https://github.com/openkannada/.github/blob/main/TRADEMARKS.md\">TRADEMARKS.md</a>.",
   removal:
-    'To ask for something to be removed or credited, write to <a href="mailto:support@luminik.io">support@luminik.io</a>, the address we use until the project has its own.',
+    'To ask for something to be removed or credited, write to <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>.',
 };
 
 type Brand = typeof BRAND_EN;
@@ -70,7 +70,7 @@ const BRAND_KN: Brand = {
   owner:
     "ಕೊಡುಗೆದಾರರು ತಮ್ಮ ಕೆಲಸದ ಕೃತಿಸ್ವಾಮ್ಯವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತಾರೆ ಮತ್ತು ಆ ಕೆಲಸವನ್ನು ಯೋಜನೆಯ ಲೈಸೆನ್ಸ್‌ಗಳ ಅಡಿಯಲ್ಲಿ ನೀಡುತ್ತಾರೆ. ಓಪನ್ ಕನ್ನಡ ಮತ್ತು ಕನ್ನಡಿ ಹೆಸರುಗಳು ಹಾಗೂ ಲೋಗೊಗಳಿಗೆ <a href=\"https://github.com/openkannada/.github/blob/main/TRADEMARKS.md\">TRADEMARKS.md</a> ಅನ್ವಯಿಸುತ್ತದೆ.",
   removal:
-    'ಏನನ್ನಾದರೂ ತೆಗೆಯಲು ಅಥವಾ ಉಲ್ಲೇಖಿಸಲು ಕೇಳಬೇಕಾದರೆ <a href="mailto:support@luminik.io">support@luminik.io</a> ಗೆ ಬರೆಯಿರಿ. ಯೋಜನೆಗೆ ಸ್ವಂತ ವಿಳಾಸ ಬರುವವರೆಗೆ ನಾವು ಇದನ್ನೇ ಬಳಸುತ್ತೇವೆ.',
+    'ಏನನ್ನಾದರೂ ತೆಗೆಯಲು ಅಥವಾ ಉಲ್ಲೇಖಿಸಲು ಕೇಳಬೇಕಾದರೆ <a href="mailto:hello@openkannada.org">hello@openkannada.org</a> ಗೆ ಬರೆಯಿರಿ.',
 };
 
 export const BRAND: Record<Lang, Brand> = { en: BRAND_EN, kn: BRAND_KN };

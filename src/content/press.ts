@@ -104,7 +104,7 @@ const SCREENSHOTS = [
   { file: "editor-phone-dark.png", width: 1170, height: 1980, alt: "The same 4 lines in the editor on a phone in dark mode, with the toolbar at the bottom." },
 ];
 
-const CONTACT = 'Press, partnerships and government offices: <a href="mailto:founders@luminik.io">founders@luminik.io</a>. Open Kannada is supported by <a href="https://www.luminik.io">DataRavel Inc. (dba Luminik)</a>.';
+const CONTACT = 'Press, partnerships and government offices: <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>. Open Kannada is supported by <a href="https://www.luminik.io">DataRavel Inc. (dba Luminik)</a>.';
 
 const PRESS_EN = { descriptions: DESCRIPTIONS, bios: BIOS, facts: FACTS, logos: LOGOS, colors: COLORS, screenshots: SCREENSHOTS, contact: CONTACT };
 type Press = typeof PRESS_EN;
@@ -164,7 +164,7 @@ const PRESS_KN: Press = {
     { ...SCREENSHOTS[0]!, alt: "ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ತಿಳಿ ಮೋಡ್‌ನಲ್ಲಿರುವ ಸಂಪಾದಕ: 2002ರಲ್ಲಿ ಬರಹ ಫಾಂಟ್‌ನಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 4 ಸಾಲುಗಳನ್ನು ಅಂಟಿಸಿದ ನಂತರ. ಪಠ್ಯ ಈಗ ಯೂನಿಕೋಡ್ ಕನ್ನಡದಲ್ಲಿದೆ, 1 ಅಪರಿಚಿತ ಗ್ಲಿಫ್ ಮತ್ತು 1 ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರವನ್ನು ಗುರುತಿಸಲಾಗಿದೆ." },
     { ...SCREENSHOTS[1]!, alt: "ಅದೇ 4 ಸಾಲುಗಳು, ಫೋನ್‌ನಲ್ಲಿ ಗಾಢ ಮೋಡ್‌ನಲ್ಲಿ, ಕೆಳಭಾಗದಲ್ಲಿ ಟೂಲ್‌ಬಾರ್‌ನೊಂದಿಗೆ." },
   ],
-  contact: 'ಪತ್ರಿಕೆಗಳು, ಸಹಭಾಗಿತ್ವ ಮತ್ತು ಸರ್ಕಾರಿ ಕಚೇರಿಗಳಿಗೆ: <a href="mailto:founders@luminik.io">founders@luminik.io</a>. ಓಪನ್ ಕನ್ನಡಕ್ಕೆ <a href="https://www.luminik.io">DataRavel Inc. (dba Luminik)</a> ನೆರವು ನೀಡುತ್ತದೆ.',
+  contact: 'ಪತ್ರಿಕೆಗಳು, ಸಹಭಾಗಿತ್ವ ಮತ್ತು ಸರ್ಕಾರಿ ಕಚೇರಿಗಳಿಗೆ: <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>. ಓಪನ್ ಕನ್ನಡಕ್ಕೆ <a href="https://www.luminik.io">DataRavel Inc. (dba Luminik)</a> ನೆರವು ನೀಡುತ್ತದೆ.',
 };
 
 export const PRESS: Record<Lang, Press> = { en: PRESS_EN, kn: PRESS_KN };

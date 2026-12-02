@@ -10,11 +10,11 @@ kannada-spell is a Kannada dictionary for Hunspell, LibreOffice and Firefox, wit
 
 ## Install Hunspell and get the dictionary
 
-```sh test os=macos
+```sh test os=macos title="macOS"
 brew install hunspell
 ```
 
-```sh test os=linux
+```sh test os=linux title="Debian and Ubuntu"
 sudo apt-get install -y hunspell
 ```
 

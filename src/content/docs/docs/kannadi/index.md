@@ -20,17 +20,15 @@ cargo install --locked kannadi-cli
 
 Prebuilt binaries of release 0.1.0 convert TXT, HTML, DOCX and PDF files. `normalize`, `type`, and DOC and RTF input are in the crates.io build above and come to the binaries with the next release.
 
-```sh test os=macos
+```sh test os=macos title="macOS"
 brew install openkannada/tap/kannadi
 ```
 
-```sh test os=linux
+```sh test os=linux title="Linux and macOS"
 curl --proto '=https' --tlsv1.2 -LsSf https://github.com/openkannada/kannadi/releases/latest/download/kannadi-cli-installer.sh | sh
 ```
 
-On Windows, in PowerShell:
-
-```sh norun="Windows only"
+```sh norun="Windows only" title="Windows PowerShell"
 powershell -ExecutionPolicy Bypass -c "irm https://github.com/openkannada/kannadi/releases/latest/download/kannadi-cli-installer.ps1 | iex"
 ```
 

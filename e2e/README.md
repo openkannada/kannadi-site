@@ -41,8 +41,8 @@ under it, the suggestions and the caret line, and fail when:
   typing engine keeps.
 - `files.spec.ts`: paste, open, save and reopen in every format, the 2002 sample, F8 and the fix card, and keeping
   the text across a reload.
-- `open.spec.ts`: Word, text and web pages in Nudi and in each text encoding; files that cannot open (cut short,
-  garbled, locked, empty, PDF, RTF, a picture renamed .txt), which must say why and leave the text as it was; a 40 MB
+- `open.spec.ts`: Word (.docx, .doc and RTF), text and web pages in Nudi and in each text encoding; files that cannot open (cut short,
+  garbled, locked, empty, PDF, Word 95, Excel, a picture renamed .txt), which must say why and leave the text as it was; a 40 MB
   file; and Convert on text that is not in a legacy font.
 - `layout.spec.ts`: the layout checks, and the Kannada editor at `/kn/`.
 - `a11y.spec.ts`: an axe scan, names for screen readers, focus order and keyboard-only use.

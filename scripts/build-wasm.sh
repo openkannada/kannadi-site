@@ -41,7 +41,8 @@ cargo build -p kannadi-wasm --lib --profile wasm --locked --target wasm32-unknow
   --manifest-path "$src/Cargo.toml"
 
 rm -rf "$out"
-wasm-bindgen --target web --out-dir "$out" \
+# Function names are about a fifth of the file and only label stack traces.
+wasm-bindgen --target web --remove-name-section --out-dir "$out" \
   "${CARGO_TARGET_DIR:-$src/target}/wasm32-unknown-unknown/wasm/kannadi_wasm.wasm"
 echo "Built $out at kannadi $(printf '%.7s' "$rev") ($(wc -c < "$out/kannadi_wasm_bg.wasm" | tr -d ' ') bytes of wasm)"
 "$src/crates/kannadi-typing-wasm/build.sh" "$typing"

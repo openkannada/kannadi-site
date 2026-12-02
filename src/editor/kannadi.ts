@@ -1,7 +1,7 @@
 // Thin wrapper over the WebAssembly bindings: plain values in and out, and
 // every wasm object freed before returning.
 import init, * as wasm from "./wasm/kannadi_wasm.js";
-import { type Converted, type Layout, layoutSample } from "./text.ts";
+import { type Converted, type Layout, layoutSample, type Segment } from "./text.ts";
 
 export { init };
 
@@ -67,6 +67,20 @@ export function convertLegacy(text: string, { kannadaDigits = false, zeroAsAnusv
   const out = { text: result.text, unknown: Array.from(result.unknownInText), malformed: Array.from(result.malformed), layout: used };
   result.free();
   return out;
+}
+
+/**
+ * A Word 97-2003 .doc or RTF file as segments: glyph codes in the layout of their legacy font, and text to keep,
+ * with a line per paragraph. Throws the reader's error for a file it cannot read.
+ */
+export function readWord(bytes: Uint8Array): Segment[] {
+  const word = wasm.readWord(bytes);
+  try {
+    const { texts, layouts, kannadaDigits } = word;
+    return texts.map((text, i) => ({ text, legacy: (layouts[i] || false) as Layout | false, ...(kannadaDigits[i] ? { kannadaDigits: true } : {}) }));
+  } finally {
+    word.free();
+  }
 }
 
 /** Unicode Kannada as Nudi and Baraha glyph codes. Report offsets are UTF-16 code units in the input. */

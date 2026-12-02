@@ -5,14 +5,16 @@ import { test } from "node:test";
 
 import { writeDocx } from "../src/editor/docx.ts";
 import { MAX_TEXT, NotText, openFile } from "../src/editor/files.ts";
-import { bestLayout, convertLegacy, decodeWindows1252 } from "../src/editor/kannadi.ts";
+import { bestLayout, convertLegacy, decodeWindows1252, readWord } from "../src/editor/kannadi.ts";
 import { layoutSample, notText } from "../src/editor/text.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { readZip, writeZip } from "../src/editor/zip.ts";
+import { compound, rtfFile, wordDoc } from "./word-files.ts";
 
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
 
-const io = { convert: (text: string, layout: Parameters<typeof convertLegacy>[1]["layout"]) => convertLegacy(text, { layout }), bestLayout, decodeWindows1252 };
+type Layout = Parameters<typeof convertLegacy>[1]["layout"];
+const io = { convert: (text: string, layout: Layout, kannadaDigits?: boolean) => convertLegacy(text, { layout, kannadaDigits }), bestLayout, decodeWindows1252, readWord };
 const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ"; // ಕನ್ನಡ ನಾಡು
 const LINE = "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.\n";
 const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
@@ -46,7 +48,7 @@ test("the layout of a long text is judged on a sample, in well under a second", 
 });
 
 test("a file with more text than the editor holds is refused before it is converted", async () => {
-  const never = { convert: () => assert.fail("not converted"), bestLayout: () => assert.fail("not judged"), decodeWindows1252 };
+  const never = { convert: () => assert.fail("not converted"), bestLayout: () => assert.fail("not judged"), decodeWindows1252, readWord };
   const long = LINE.repeat(Math.ceil((MAX_TEXT + 1) / LINE.length));
   await assert.rejects(openFile(file(long, "book.txt"), never), refused("large"));
   await assert.rejects(openFile(file(await writeDocx(long), "book.docx"), never), refused("large"));
@@ -59,12 +61,73 @@ test("an empty file is refused, whatever its name, so it never empties the docum
   }
 });
 
-test("RTF and password-protected Word files are refused by name; a plain .doc renamed .docx is still a .doc", async () => {
-  assert.equal(notText(new TextEncoder().encode("{\\rtf1\\ansi{\\fonttbl{\\f0 Nudi 01 e;}}\\f0 P\\'c0}")), "rtf");
+const FONTS = ["Times New Roman", "Nudi 01 e", "Nudi 04 k", "AkrutiKndPadma", "Shree-Kan-0851", "BRH Kannada"];
+
+test("a Word 97-2003 .doc in Nudi opens converted, 1 line per paragraph, with English kept", async () => {
+  const doc = wordDoc({
+    fonts: FONTS,
+    body: [
+      [{ font: 1, text: LINE.trim() }],
+      [{ font: 0, text: "Ward 12, Bengaluru: " }, { font: 5, text: "PÀ£À" }, { font: 1, text: "ßqÀ" }],
+    ],
+  });
+  const opened = await openFile(file(doc, "circular.doc"), io);
+  assert.equal(opened.text, "ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ಶಿಕ್ಷಕರಿಗೆ ತರಬೇತಿ ನೀಡುವುದು.\nWard 12, Bengaluru: ಕನ್ನಡ");
+  assert.deepEqual(opened.layouts, ["nudi"]);
+  assert.deepEqual(opened.unknown, []);
+  assert.equal(opened.converted, LINE.trim().length + "PÀ£ÀßqÀ".length, "a word split between 2 Nudi fonts converts whole");
+});
+
+test("a .doc stored as UTF-16 keeps Unicode Kannada, reads symbol-font codes, and puts footnotes after a blank line", async () => {
+  const doc = wordDoc({
+    fonts: FONTS,
+    unicode: true,
+    body: [[{ font: 1, text: "\uF050\uF0C0 ಮತ್ತು PÀ" }]],
+    footnotes: [[{ font: 0, text: "Note " }, { font: 1, text: "£ÁqÀÄ" }]],
+  });
+  const opened = await openFile(file(doc, "notes.doc"), io);
+  assert.equal(opened.text, "ಕ ಮತ್ತು ಕ\n\nNote ನಾಡು");
+});
+
+test("an RTF file converts each font in its layout, with Kannada digits for the k fonts", async () => {
+  const rtf = rtfFile(FONTS, [
+    [{ font: 2, text: "¥ÀÄl 12" }, { font: 0, text: " page 12" }],
+    [{ font: 3, text: "dâ}â" }, { font: 0, text: " ಕನ್ನಡ" }],
+    [{ font: 1, text: "12 " }, { font: 2, text: "12" }],
+  ]);
+  const opened = await openFile(file(rtf, "letter.rtf"), io);
+  assert.equal(opened.text, "ಪುಟ ೧೨ page 12\nಕನ ಕನ್ನಡ\n12 ೧೨");
+  assert.deepEqual(new Set(opened.layouts), new Set(["nudi", "akruti"]));
+});
+
+test("text in a legacy font with no table stays as typed, and RTF opens by its contents whatever its name", async () => {
+  const rtf = rtfFile(FONTS, [[{ font: 4, text: "PÜ®Ü°vÜ" }, { font: 1, text: " PÀ" }]]);
+  assert.equal(notText(new TextEncoder().encode(rtf)), "rtf");
+  for (const name of ["letter.rtf", "letter.txt", "letter.doc"]) {
+    assert.equal((await openFile(file(rtf, name), io)).text, "PÜ®Ü°vÜ ಕ", name);
+  }
+});
+
+test("a plain .doc renamed .docx opens as a .doc", async () => {
+  const doc = wordDoc({ fonts: FONTS, body: [[{ font: 1, text: NUDI }]] });
+  assert.equal((await openFile(file(doc, "old.docx"), io)).text, "ಕನ್ನಡ ನಾಡು");
+});
+
+test(".doc files that cannot be read say why: password, Word 95, not Word at all, or damaged", async () => {
+  const body = [[{ font: 1, text: NUDI }]];
   const locked = new Uint8Array([...OLE, ...new Array(504).fill(0), ...[..."EncryptedPackage"].flatMap((c) => [c.charCodeAt(0), 0]), 0, 0]);
   await assert.rejects(openFile(file(locked, "letter.docx"), io), refused("locked"));
-  await assert.rejects(openFile(file(new Uint8Array([...OLE, ...new Array(600).fill(0)]), "old.docx"), io), refused("doc"));
-  await assert.rejects(openFile(file("{\\rtf1\\ansi hello}", "notes.rtf"), io), refused("rtf"));
+  await assert.rejects(openFile(file(wordDoc({ fonts: FONTS, body, encrypted: true }), "secret.doc"), io), refused("locked"));
+  await assert.rejects(openFile(file(wordDoc({ fonts: FONTS, body, nFib: 0x0065 }), "word6.doc"), io), refused("oldWord"));
+  const sheet = compound([["Workbook", new Uint8Array(100)], ["1Table", new Uint8Array(100)]]);
+  await assert.rejects(openFile(file(sheet, "budget.xls"), io), refused("other"));
+  const doc = wordDoc({ fonts: FONTS, body });
+  for (const [name, bytes] of [
+    ["header.doc", new Uint8Array([...OLE, ...new Array(600).fill(0)])],
+    ["half.doc", doc.subarray(0, 1536)],
+  ] as const) {
+    await assert.rejects(openFile(file(bytes, name), io), /^Error: The file is damaged or incomplete\.$/, name);
+  }
 });
 
 test("a Word file cut short or garbled says it is damaged, never a browser's own error", async () => {

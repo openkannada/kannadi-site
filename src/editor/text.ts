@@ -11,6 +11,8 @@ export interface Segment {
   legacy: SegmentFont;
   /** The run's format, where the reader keeps formats. */
   format?: RunFormat;
+  /** The run's font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
+  kannadaDigits?: boolean;
 }
 
 /** A run's format in a Word file or a document. */
@@ -57,6 +59,9 @@ export interface Converted {
   unknown: number[];
   layout: Layout;
 }
+
+/** Converts legacy text in a layout, with Kannada digits at the ASCII digit codes when `kannadaDigits` is true. */
+export type Convert = (text: string, layout: Layout | "auto", kannadaDigits?: boolean) => Converted;
 
 export interface Joined {
   text: string;
@@ -195,12 +200,12 @@ export function resolveAuto(segments: Segment[], bestLayout: (text: string) => L
  * Joins text segments, converting the legacy ones. Adjacent segments of the
  * same kind are merged first, so a syllable split across Word runs converts whole.
  */
-export function joinSegments(segments: Segment[], convert: (text: string, layout: Layout | "auto") => Converted): Joined {
+export function joinSegments(segments: Segment[], convert: Convert): Joined {
   const merged: Segment[] = [];
   for (const s of segments) {
     if (!s.text) continue;
     const last = merged[merged.length - 1];
-    if (last && last.legacy === s.legacy) last.text += s.text;
+    if (last && last.legacy === s.legacy && !last.kannadaDigits === !s.kannadaDigits) last.text += s.text;
     else merged.push({ ...s });
   }
   let text = "";
@@ -209,7 +214,7 @@ export function joinSegments(segments: Segment[], convert: (text: string, layout
   const layouts = new Set<Layout>();
   for (const s of merged) {
     if (s.legacy) {
-      const result = convert(s.text, s.legacy);
+      const result = convert(s.text, s.legacy, s.kannadaDigits);
       layouts.add(result.layout);
       for (const offset of result.unknown) unknown.push(text.length + offset);
       text += result.text;
@@ -334,7 +339,7 @@ const formatKey = (f: RunFormat | undefined) => (f ? `${f.bold ? "b" : ""}${f.it
  * Joins segments as joinSegments does, keeping their formats as ranges of the joined text: segments merge only when
  * their font and format are both the same, so a format change inside a legacy run is a place to convert in 2.
  */
-export function joinRich(segments: Segment[], lines: LineBlock[], convert: (text: string, layout: Layout | "auto") => Converted): RichJoined {
+export function joinRich(segments: Segment[], lines: LineBlock[], convert: Convert): RichJoined {
   const merged: Segment[] = [];
   for (const s of segments) {
     if (!s.text) continue;

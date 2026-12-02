@@ -34,7 +34,7 @@ The pages that rank today are old, ad-funded wrappers around Google's transliter
 
 ## Capabilities and Constraints
 
-- Open TXT, DOCX and HTML; paste with automatic conversion and a way to keep the paste as it was.
+- Open TXT, DOCX, DOC, RTF and HTML; paste with automatic conversion and a way to keep the paste as it was.
 - Nudi, Baraha and Akruti to Unicode; Unicode to Nudi as a file or the clipboard.
 - Inline marks for unknown glyphs and malformed syllables, a problem count, and a popover with checked fixes.
 - Typing with Kannada keys, Baraha letters or ISO 15919.

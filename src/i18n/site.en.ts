@@ -40,7 +40,7 @@ export const SITE_EN = {
   features: [
     "Nudi, Baraha and Akruti to Unicode",
     "Unicode to Nudi and Baraha ANSI",
-    "Opens TXT, DOCX and HTML files",
+    "Opens TXT, DOCX, DOC, RTF and HTML files",
     "Marks unknown glyphs and malformed syllables with fixes",
     "Kannada typing in English letters with word suggestions, Baraha and ISO 15919",
     "Voice typing in Kannada where the browser supports it",

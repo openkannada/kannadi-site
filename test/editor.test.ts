@@ -90,7 +90,7 @@ test("Windows and old Mac line endings become the editor's 1 line break, in past
   assert.equal(opened.text, "ಒಂದು\nಎರಡು\n");
 });
 
-test("a .doc, a PDF or other binary is refused, never opened as text", async () => {
+test("a PDF or other binary is refused and a .doc is found by its first bytes, never opened as text", async () => {
   const io = { convert: () => assert.fail("no text"), bestLayout: () => assert.fail("no text"), decodeWindows1252: () => assert.fail("no text") };
   const bytes = (...b) => new Uint8Array([...b, ...new Array(200).fill(0x41)]);
   assert.equal(notText(bytes(0x25, 0x50, 0x44, 0x46, 0x2d)), "pdf");
@@ -100,9 +100,7 @@ test("a .doc, a PDF or other binary is refused, never opened as text", async () 
   assert.equal(notText(new TextEncoder().encode("ಕನ್ನಡ\r\n\tline\f")), null);
   assert.equal(notText(new Uint8Array([0xff, 0xfe, 0x95, 0x0c, 0, 0])), null, "UTF-16 has NULs and is text");
   assert.equal(notText(new Uint8Array([0xc0, 0xe0, 0xa3, 0x20, 0x50])), null, "Windows-1252 Nudi bytes are text");
-  for (const [name, kind, head] of [["old.doc", "doc", [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]], ["scan.pdf", "pdf", [0x25, 0x50, 0x44, 0x46]]]) {
-    await assert.rejects(openFile(new File([bytes(...head)], name), io), (e) => e instanceof NotText && e.kind === kind);
-  }
+  await assert.rejects(openFile(new File([bytes(0x25, 0x50, 0x44, 0x46)], "scan.pdf"), io), (e) => e instanceof NotText && e.kind === "pdf");
 });
 
 test("HTML saved by the editor opens with every line, blank line and space as typed", async () => {
@@ -628,14 +626,19 @@ test("short text files with a Word line break or an old end-of-file byte open; a
   assert.equal(notText(new Uint8Array([0x95, 0x0c, 0x00, 0x0c])), "other", "UTF-16 with no byte order mark has NULs and is refused");
 });
 
-test("a Word file opens by its contents whatever its name, and a renamed .doc is named for what it is", async () => {
-  const io = { convert: (t) => ({ text: t, unknown: [] }), bestLayout: () => "nudi", decodeWindows1252: () => assert.fail("not text") };
+test("a Word file opens by its contents whatever its name, and a renamed .doc is read as a .doc", async () => {
+  const io = {
+    convert: (t) => ({ text: t, unknown: [] }),
+    bestLayout: () => "nudi",
+    decodeWindows1252: () => assert.fail("not text"),
+    readWord: () => [{ text: "ಹಳೆಯ ಪುಟ", legacy: false }],
+  };
   const docx = await writeDocx("ಕನ್ನಡ ಪುಟ");
   for (const name of ["renamed.doc", "no-extension", "saved.docx"]) {
     assert.equal((await openFile(new File([docx], name), io)).text, "ಕನ್ನಡ ಪುಟ", name);
   }
   const ole = new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, ...new Array(64).fill(0)]);
-  await assert.rejects(openFile(new File([ole], "renamed.docx"), io), (e) => e instanceof NotText && e.kind === "doc");
+  assert.equal((await openFile(new File([ole], "renamed.docx"), io)).text, "ಹಳೆಯ ಪುಟ");
 });
 
 test("HTML saved by the editor and then edited elsewhere is read like any other page", async () => {

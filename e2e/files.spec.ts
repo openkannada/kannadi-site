@@ -1,6 +1,7 @@
 // Paste, open, save and reopen, the sample page and the F8 fix flow, and keeping the text across a reload.
 import { expect } from "@playwright/test";
 
+import { wordDoc } from "../test/word-files.ts";
 import { docText, docx, focusDoc, isPhone, newDocument, NEXT, openEditor, openFile, openMenu, paste, run, save, screenshot, test } from "./editor.ts";
 
 const NUDI = "PÀ£ÀßqÀ"; // ಕನ್ನಡ in Nudi and Baraha (BRH) fonts.
@@ -81,11 +82,11 @@ test.describe("open", () => {
     await expect.poll(() => docText(page)).toBe("Notice\nಕನ್ನಡ");
   });
 
-  test("an old .doc file is refused with a message and leaves the text alone", async ({ page }) => {
-    await page.keyboard.type("abc");
-    await openFile(page, "old.doc", Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, ...new Array(512).fill(0)]));
-    await expect(page.locator("#toast-text")).toContainText(".docx");
-    expect(await docText(page)).toBe("abc");
+  test("a Word 97-2003 .doc in a Nudi font opens converted", async ({ page }) => {
+    const doc = wordDoc({ fonts: ["Arial", "Nudi 01 e"], body: [[{ font: 0, text: "Notice" }], [{ font: 1, text: NUDI }]] });
+    await openFile(page, "old.doc", Buffer.from(doc), "application/msword");
+    await expect.poll(() => docText(page)).toBe("Notice\nಕನ್ನಡ");
+    await expect(page.locator("#toast-text")).toContainText("old.doc");
   });
 
   test("the page from 2002 opens converted, with its marks and the problem count", async ({ page }) => {

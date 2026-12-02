@@ -24,6 +24,8 @@
     "deploy": "node scripts/deploy.ts"
   },
   "dependencies": {
+    "@astrojs/markdown-remark": "7.3.10",
+    "@astrojs/starlight": "0.43.2",
     "astro": "7.4.12",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.1",

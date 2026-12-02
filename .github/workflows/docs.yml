@@ -1,0 +1,63 @@
+name: Docs samples
+
+# Runs every code sample in the developer docs against the tools as users install them, and checks that the
+# generated reference pages still match the tools. Weekly too, so a change in a tool's repository shows up here.
+on:
+  pull_request:
+    paths:
+      - "src/content/docs/**"
+      - "src/assets/docs/**"
+      - "scripts/docs-*.ts"
+      - ".github/workflows/docs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "src/content/docs/**"
+      - "src/assets/docs/**"
+      - "scripts/docs-*.ts"
+      - ".github/workflows/docs.yml"
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: astral-sh/setup-uv@v10
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            .docs-run/target
+          key: docs-${{ runner.os }}-${{ hashFiles('src/content/docs/**') }}
+          restore-keys: docs-${{ runner.os }}-
+      - name: Every sample on every docs page
+        run: node scripts/docs-samples.ts
+      - name: The reference pages match the tools
+        run: node scripts/docs-reference.ts --check
+
+  # The Homebrew install lines, which run on macOS only.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: The samples marked for macOS
+        run: node scripts/docs-samples.ts --os-only

@@ -169,7 +169,7 @@ export const SCORECARD_COPY = {
       "The index is the mean of the task scores, and every number has its source and check date under its row.",
     ],
     data: "Download the results as JSON",
-    report: 'Found a wrong claim? Write to <a href="mailto:support@luminik.io">support@luminik.io</a> with the task and the source.',
+    report: 'Found a wrong claim? Write to <a href="mailto:hello@openkannada.org">hello@openkannada.org</a> with the task and the source.',
   },
   editions: { heading: "Editions", row: "Edition {edition}, {quarter}, published {date}" },
 };

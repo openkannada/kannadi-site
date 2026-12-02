@@ -25,9 +25,9 @@ export const ORG = {
   ],
   supporter: { name: "DataRavel Inc.", alternateName: "Luminik", label: "DataRavel Inc. (dba Luminik)", url: "https://www.luminik.io" },
   contacts: [
-    { contactType: "customer support", email: "support@luminik.io" },
-    { contactType: "press", email: "founders@luminik.io" },
-    { contactType: "security", email: "prasad@luminik.io" },
+    { contactType: "customer support", email: "hello@openkannada.org" },
+    { contactType: "press", email: "hello@openkannada.org" },
+    { contactType: "security", email: "hello@openkannada.org" },
   ],
 } as const;
 

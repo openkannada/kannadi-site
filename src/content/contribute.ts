@@ -3,7 +3,7 @@ import type { Lang } from "../i18n/core.ts";
 import { RIGHTS } from "./site.ts";
 
 const REPO = '<a href="https://github.com/openkannada/kannadi">openkannada/kannadi</a>';
-const SUPPORT = '<a href="mailto:support@luminik.io">support@luminik.io</a>';
+const SUPPORT = '<a href="mailto:hello@openkannada.org">hello@openkannada.org</a>';
 const DCO = '<a href="https://developercertificate.org/">Developer Certificate of Origin</a>';
 const SIGNED = "<code>Signed-off-by: Your Name &lt;you@example.com&gt;</code>";
 

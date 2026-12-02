@@ -267,7 +267,7 @@ test("the About page names Open Kannada with both founders", () => {
   assert.equal(graph.find((n) => n["@type"] === "WebPage").mainEntity["@id"], org["@id"]);
   assert.ok(!graph.some((n) => n["@type"] === "FAQPage"), "an empty FAQ adds no FAQPage");
   assert.equal(org.sponsor.url, "https://www.luminik.io");
-  assert.deepEqual(org.contactPoint.map((c) => c.email), ["support@luminik.io", "founders@luminik.io", "prasad@luminik.io"]);
+  assert.deepEqual(org.contactPoint.map((c) => c.email), ["hello@openkannada.org", "hello@openkannada.org", "hello@openkannada.org"]);
 });
 
 test("the site is named Open Kannada, and the editor and library kannadi", () => {
@@ -336,7 +336,7 @@ test("the people of Open Kannada carry a role label, and no page text ranks them
   assert.deepEqual(ABOUT.en.people.map((p) => p.role), ["Founding member", "Founding member"]);
   for (const p of [...ABOUT.en.people, ...ABOUT.kn.people]) assert.deepEqual(Object.keys(p).sort(), ["alt", "name", "photo", "role", "site", "url"]);
   const shown = [JSON.stringify(ABOUT.en), JSON.stringify(SITE_STRINGS.en)].join("\n");
-  assert.doesNotMatch(shown.replace(/founders@luminik\.io/g, ""), /co-founder|\bfounded\b|>Founders</i);
+  assert.doesNotMatch(shown, /co-founder|\bfounded\b|>Founders</i);
 });
 
 test("the code is MIT OR Apache-2.0 from The Open Kannada Authors, and every page says who holds the names", () => {

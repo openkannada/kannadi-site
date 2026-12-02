@@ -38,9 +38,9 @@ const ABOUT_EN = {
   ],
   supporter: '<a href="https://www.luminik.io">DataRavel Inc. (dba Luminik)</a> supports Open Kannada.',
   contact: [
-    'Bugs and file samples: open an issue on <a href="https://github.com/openkannada">GitHub</a>. For documents you can\'t share publicly, write to <a href="mailto:support@luminik.io">support@luminik.io</a>.',
-    'Press, partnerships and government offices: <a href="mailto:founders@luminik.io">founders@luminik.io</a>.',
-    'Security issues: <a href="mailto:prasad@luminik.io">prasad@luminik.io</a>.',
+    'Bugs and file samples: open an issue on <a href="https://github.com/openkannada">GitHub</a>. For documents you can\'t share publicly, write to <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>.',
+    'Press, partnerships and government offices: <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>.',
+    'Security issues: <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>.',
   ],
 };
 
@@ -77,9 +77,9 @@ const ABOUT_KN: About = {
   ],
   supporter: '<a href="https://www.luminik.io">DataRavel Inc. (dba Luminik)</a> ಓಪನ್ ಕನ್ನಡಕ್ಕೆ ನೆರವು ನೀಡುತ್ತದೆ.',
   contact: [
-    'ದೋಷಗಳು ಮತ್ತು ಫೈಲ್ ಮಾದರಿಗಳಿಗೆ: <a href="https://github.com/openkannada">GitHub</a> ನಲ್ಲಿ ಸಮಸ್ಯೆಯನ್ನು (issue) ದಾಖಲಿಸಿ. ಸಾರ್ವಜನಿಕವಾಗಿ ಹಂಚಿಕೊಳ್ಳಲಾಗದ ದಾಖಲೆಗಳಿಗೆ <a href="mailto:support@luminik.io">support@luminik.io</a> ಗೆ ಬರೆಯಿರಿ.',
-    'ಪತ್ರಿಕೆಗಳು, ಸಹಭಾಗಿತ್ವ ಮತ್ತು ಸರ್ಕಾರಿ ಕಚೇರಿಗಳಿಗೆ: <a href="mailto:founders@luminik.io">founders@luminik.io</a>.',
-    'ಭದ್ರತಾ ಸಮಸ್ಯೆಗಳಿಗೆ: <a href="mailto:prasad@luminik.io">prasad@luminik.io</a>.',
+    'ದೋಷಗಳು ಮತ್ತು ಫೈಲ್ ಮಾದರಿಗಳಿಗೆ: <a href="https://github.com/openkannada">GitHub</a> ನಲ್ಲಿ ಸಮಸ್ಯೆಯನ್ನು (issue) ದಾಖಲಿಸಿ. ಸಾರ್ವಜನಿಕವಾಗಿ ಹಂಚಿಕೊಳ್ಳಲಾಗದ ದಾಖಲೆಗಳಿಗೆ <a href="mailto:hello@openkannada.org">hello@openkannada.org</a> ಗೆ ಬರೆಯಿರಿ.',
+    'ಪತ್ರಿಕೆಗಳು, ಸಹಭಾಗಿತ್ವ ಮತ್ತು ಸರ್ಕಾರಿ ಕಚೇರಿಗಳಿಗೆ: <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>.',
+    'ಭದ್ರತಾ ಸಮಸ್ಯೆಗಳಿಗೆ: <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>.',
   ],
 };
 

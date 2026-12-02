@@ -33,4 +33,4 @@ Contributors keep the copyright to their work and license it under the project's
 
 ## Contact
 
-Requests to remove or credit material: support@luminik.io, until the project has its own address.
+Requests to remove or credit material: hello@openkannada.org.

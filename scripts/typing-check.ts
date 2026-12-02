@@ -107,8 +107,8 @@ expect("Delete at the end after a line break keeps it", await typed(editor, [{ t
     await new Promise((r) => setTimeout(r, 800));
     return { text: document.querySelector("#doc")?.textContent ?? "", toast: document.querySelector("[role=status]")?.textContent ?? document.body.innerText };
   });
-  expect("a dropped .doc leaves the document as it was", dropped.text, "abc");
-  expect("a dropped .doc says what to do", dropped.toast, /\.docx/);
+  expect("a dropped damaged .doc leaves the document as it was", dropped.text, "abc");
+  expect("a dropped damaged .doc says what is wrong", dropped.toast, /old\.doc\. The file is damaged or incomplete\./);
   await context.close();
 }
 

@@ -16,6 +16,8 @@ export const test = base.extend<{ pageErrors: string[] }>({
         if (m.type() !== "error") return;
         // Firefox reports CSP refusals for elements a test's own evaluated code makes, such as paste()'s scratch element.
         if (m.text().includes("debugger eval code")) return;
+        // WebKit on Linux logs the viewport's interactive-widget, which Chrome on Android needs, as an error.
+        if (m.text().startsWith('Viewport argument key "interactive-widget" not recognized')) return;
         // ProseMirror reads pasted HTML in a document of its own, which shares the page's CSP and refuses the paste's styles.
         if (NEXT && /^(Applying inline style violates|Refused to apply a stylesheet)/.test(m.text())) return;
         const shots = screenshots.get(page) ?? 0;

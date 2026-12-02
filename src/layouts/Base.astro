@@ -33,7 +33,7 @@ const ogImageUrl = site ? new URL(ogImage, site).href : null;
     <title>{page.title}</title>
     <meta name="description" content={page.description} />
     {noindex && <meta name="robots" content="noindex" />}
-    {canonical && <link rel="canonical" href={canonical} />}
+    {canonical && !noindex && <link rel="canonical" href={canonical} />}
     {alternates(page, PAGES, site).map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
     {!noindex && <link rel="alternate" type="text/markdown" href={href(`${pagePath(page.slug)}index.md`)} />}
     <meta name="referrer" content="no-referrer" />

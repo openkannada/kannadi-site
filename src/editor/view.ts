@@ -126,4 +126,26 @@ export class View {
       this.band();
     });
   }
+
+  /** Scrolls text start..end into the clear part of the window, and clear of `cover`, a bar over the text such as find. */
+  reveal(start: number, end: number, cover?: HTMLElement): void {
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => {
+      for (let pass = 0; pass < 2; pass++) {
+        this.band();
+        const r = this.editor.rect(start, end);
+        const zone = this.clear();
+        if (cover?.checkVisibility()) {
+          const c = cover.getBoundingClientRect();
+          // A bar in the top half of the window covers the text above it; one lower down, the text below it.
+          if (c.top + c.bottom < innerHeight) zone.top = Math.max(zone.top, c.bottom + MARGIN);
+          else zone.bottom = Math.min(zone.bottom, c.top - MARGIN);
+        }
+        if (r.top < zone.top) scrollBy({ top: r.top - zone.top, behavior: "instant" });
+        else if (r.bottom > zone.bottom) scrollBy({ top: r.bottom - zone.bottom, behavior: "instant" });
+        else break;
+      }
+      this.band();
+    });
+  }
 }

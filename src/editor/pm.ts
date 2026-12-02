@@ -9,6 +9,7 @@ import { type Command, EditorState, TextSelection, type Transaction } from "pros
 import { EditorView } from "prosemirror-view";
 
 import type { EditListener, EditorSurface, TextRange } from "./editor.ts";
+import { currentMatch, findPattern, type FindOptions, findPlugin, matchCount, replaceAllWith, replaceCommand, setFind, stepCommand } from "./find.ts";
 import type { RichLine } from "./docx.ts";
 import { docFromLines, safeJson, FORMAT_KEYS, FORMATS, type Format, fromHtml, isActive, linesOf, LIST_KEYS, schema, setLink, shortcuts, toHtml } from "./rich.ts";
 import { offsetOfPos, posOf, textOf } from "./textindex.ts";
@@ -55,6 +56,8 @@ export class PmEditor implements EditorSurface {
 
   /** Handles Backspace before ProseMirror does, as the composer does for the word being typed; true when it did. */
   backspace: () => boolean = () => false;
+  /** Runs after every change to the document or the selection. */
+  changed: () => void = () => {};
 
   constructor(el: HTMLElement, onEdit: EditListener) {
     this.el = el;
@@ -63,6 +66,7 @@ export class PmEditor implements EditorSurface {
       schema,
       plugins: [
         history({ newGroupDelay: GROUP_MS }),
+        findPlugin(),
         keymap({ "Mod-z": as("historyUndo", undo), "Mod-y": as("historyRedo", redo), "Shift-Mod-z": as("historyRedo", redo) }),
         shortcuts(),
         keymap(FORMAT_KEYS),
@@ -160,6 +164,7 @@ export class PmEditor implements EditorSurface {
   private apply(tr: Transaction): void {
     const state = this.view.state.apply(tr);
     this.view.updateState(state);
+    this.changed();
     if (!tr.docChanged) return;
     const inputType = (tr.getMeta("inputType") as string | undefined) ?? (this.composing ? "insertCompositionText" : this.pending || "insertText");
     this.pending = "";
@@ -279,6 +284,49 @@ export class PmEditor implements EditorSurface {
   link(href: string): boolean {
     this.focus();
     return setLink(href)(this.view.state, (tr) => this.view.dispatch(closeHistory(tr).setMeta("inputType", "format")));
+  }
+
+  /** Finds `text` as kannadi's search form does, and highlights its matches; empty text stops finding. */
+  find(text: string, options: FindOptions): void {
+    this.view.dispatch(setFind(this.view.state.tr, findPattern(text, options)));
+  }
+
+  /** How many matches there are, and which one is selected, counting from 1, or 0. */
+  matches(): { count: number; current: number } {
+    return { count: matchCount(this.view.state), current: currentMatch(this.view.state) };
+  }
+
+  /** The selected text, wherever the focus is. */
+  selectedText(): string {
+    const { from, to } = this.view.state.selection;
+    return this.view.state.doc.textBetween(from, to, "\n");
+  }
+
+  /** Selects the next match, or the one before, and scrolls to it; false when there is none. */
+  findStep(backward = false): boolean {
+    return stepCommand(backward)(this.view.state, (tr) => this.view.dispatch(tr));
+  }
+
+  /** Replaces the selected match with `text`, as 1 undo step, and selects the next; with none selected, selects the next. */
+  replaceMatch(text: string): boolean {
+    return replaceCommand(text)(this.view.state, (tr) => this.view.dispatch(tr.docChanged ? this.replacing(tr) : tr));
+  }
+
+  /** Replaces every match with `text`, as 1 undo step; how many it replaced. */
+  replaceMatches(text: string): number {
+    return replaceAllWith(this.view.state, (tr) => this.view.dispatch(this.replacing(tr)), text);
+  }
+
+  /** A replacement of matches, as an undo step of its own. */
+  private replacing(tr: Transaction): Transaction {
+    return closeHistory(tr).setMeta("inputType", "insertReplacementText");
+  }
+
+  /** The text offsets of the selection, wherever the focus is. */
+  selected(): TextRange {
+    const { from, to } = this.view.state.selection;
+    const doc = this.view.state.doc;
+    return { start: offsetOfPos(doc, from), end: offsetOfPos(doc, to) };
   }
 
   /** The selection's link, if it has 1. */

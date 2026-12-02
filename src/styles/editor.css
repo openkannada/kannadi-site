@@ -620,3 +620,62 @@ body.dragging .drop-hint {
 .doc.ProseMirror a {
   @apply text-primary underline;
 }
+
+/* Find and replace, with ?editor=next: a bar under the toolbar, above the dock on phones, open while the text is edited. */
+#find-bar {
+  position-anchor: --toolbar;
+  position-area: bottom;
+  position-try-fallbacks: flip-block;
+  margin-top: 0.625rem;
+  width: min(32rem, calc(100vw - 1rem));
+}
+@media (min-width: 48rem) {
+  @supports not (anchor-name: --a) {
+    #find-bar {
+      top: 4.25rem;
+      left: 0;
+      right: 0;
+      margin-inline: auto;
+    }
+  }
+}
+@media (max-width: 47.99rem) {
+  #find-bar {
+    --lift-from: 10px;
+    position-area: none;
+    inset: auto 0.5rem calc(var(--dock-bottom) + 4.25rem) 0.5rem;
+    width: auto;
+    margin: 0;
+  }
+}
+.find-form {
+  @apply flex flex-col gap-1.5 p-2;
+}
+.find-row {
+  @apply flex items-center gap-1;
+}
+.find-row input:not([type="checkbox"]) {
+  @apply h-9 min-w-0 flex-1 rounded-md border border-input bg-card px-3 text-[length:var(--type-ui)];
+}
+.find-row .btn:not(.btn-icon) {
+  @apply shrink-0;
+}
+.find-foot {
+  @apply justify-between gap-3 px-1;
+}
+.find-option {
+  @apply flex cursor-pointer items-center gap-2 text-sm;
+}
+.find-count {
+  @apply text-xs text-muted-foreground tabular-nums;
+}
+.icon.flip {
+  transform: rotate(180deg);
+}
+.doc .find-match {
+  background: oklch(from var(--primary) l c h / 0.16);
+}
+.doc .find-match.find-current {
+  background: oklch(from var(--primary) l c h / 0.36);
+  outline: 1px solid var(--primary);
+}

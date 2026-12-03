@@ -192,6 +192,8 @@ for (const e of htmlFiles) {
   const where = `/${relative(dist, join(e.parentPath, e.name)).split(sep).join("/")}`;
   const markup = readFileSync(join(e.parentPath, e.name), "utf8").replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, "");
   if (markup.includes("<!--")) fail(where, "an HTML comment, which reads as build notes in the page source");
+  // A noindex page has no canonical, so an og:url could only name another page, such as the home page.
+  if (markup.includes('<meta name="robots" content="noindex"') && markup.includes('property="og:url"')) fail(where, "og:url on a noindex page");
 }
 
 const built = htmlFiles

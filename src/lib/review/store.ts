@@ -62,8 +62,8 @@ export async function progress(db: ReviewDb, reader: Reader): Promise<BatchProgr
     .prepare(
       `SELECT i.batch AS batch, COUNT(*) AS total,
          SUM(EXISTS (SELECT 1 FROM review_answers a WHERE a.item_id = i.id AND a.reader_id = ?1)) AS mine,
-         SUM(NOT EXISTS (SELECT 1 FROM review_answers a WHERE a.item_id = i.id)) AS untouched
-       FROM review_items i GROUP BY i.batch`,
+         SUM(NOT EXISTS (SELECT 1 FROM review_answers a JOIN review_readers r ON r.id = a.reader_id WHERE a.item_id = i.id AND r.disabled = 0)) AS untouched
+       FROM review_items i WHERE i.retired_at IS NULL GROUP BY i.batch`,
     )
     .bind(reader.id)
     .all<{ batch: string; total: number; mine: number; untouched: number }>();
@@ -127,8 +127,8 @@ export async function nextItem(db: ReviewDb, reader: Reader, batch: BatchId): Pr
     .prepare(
       `SELECT ${ITEM_COLUMNS} FROM review_items i
        LEFT JOIN review_answers a ON a.item_id = i.id AND a.reader_id = ?1
-       WHERE i.batch = ?2 AND a.item_id IS NULL
-       ORDER BY (SELECT COUNT(*) FROM review_answers c WHERE c.item_id = i.id), i.position, i.id
+       WHERE i.batch = ?2 AND a.item_id IS NULL AND i.retired_at IS NULL
+       ORDER BY (SELECT COUNT(*) FROM review_answers c JOIN review_readers r ON r.id = c.reader_id WHERE c.item_id = i.id AND r.disabled = 0), i.position, i.id
        LIMIT 1`,
     )
     .bind(reader.id, batch)
@@ -139,7 +139,8 @@ export async function nextItem(db: ReviewDb, reader: Reader, batch: BatchId): Pr
 /** 1 item with this reader's own answer, for going back to it. */
 export async function itemFor(db: ReviewDb, reader: Reader, id: number): Promise<ItemOut | null> {
   const row = await db
-    .prepare(`SELECT ${ITEM_COLUMNS} FROM review_items i LEFT JOIN review_answers a ON a.item_id = i.id AND a.reader_id = ?1 WHERE i.id = ?2`)
+    .prepare(`SELECT ${ITEM_COLUMNS} FROM review_items i LEFT JOIN review_answers a ON a.item_id = i.id AND a.reader_id = ?1
+       WHERE i.id = ?2 AND i.retired_at IS NULL`)
     .bind(reader.id, id)
     .first<ItemRow>();
   return row && allowedBatches(reader).includes(row.batch) ? toItem(row) : null;
@@ -154,7 +155,10 @@ export async function saveAnswer(db: ReviewDb, reader: Reader, input: { item: un
   if (input.verdict !== "accept" && input.verdict !== "fix" && input.verdict !== "unsure") return { ok: false, status: 400, error: "verdict" };
   const raw = typeof input.correction === "string" ? input.correction : "";
   if (raw.length > REVIEW_RULES.maxCorrection) return { ok: false, status: 400, error: "correction" };
-  const item = await db.prepare("SELECT batch, output_text FROM review_items WHERE id = ?1").bind(id).first<{ batch: BatchId; output_text: string }>();
+  const item = await db
+    .prepare("SELECT batch, output_text FROM review_items WHERE id = ?1 AND retired_at IS NULL")
+    .bind(id)
+    .first<{ batch: BatchId; output_text: string }>();
   if (!item || !allowedBatches(reader).includes(item.batch)) return { ok: false, status: 404, error: "item" };
   let verdict: Verdict = input.verdict;
   let correction = verdict === "accept" ? "" : normalizeText(raw);
@@ -165,9 +169,7 @@ export async function saveAnswer(db: ReviewDb, reader: Reader, input: { item: un
       correction = "";
     }
   }
-  const since = new Date(now.getTime() - 60_000).toISOString();
-  const recent = await db.prepare("SELECT COUNT(*) AS n FROM review_answers WHERE reader_id = ?1 AND answered_at > ?2").bind(reader.id, since).first<{ n: number }>();
-  if ((recent?.n ?? 0) >= REVIEW_RULES.answersPerMinute) return { ok: false, status: 429, error: "slow down" };
+  if ((await countSave(db, reader.id, now)) > REVIEW_RULES.answersPerMinute) return { ok: false, status: 429, error: "slow down" };
   await db
     .prepare(
       `INSERT INTO review_answers (item_id, reader_id, verdict, correction, answered_at) VALUES (?1, ?2, ?3, ?4, ?5)
@@ -178,9 +180,32 @@ export async function saveAnswer(db: ReviewDb, reader: Reader, input: { item: un
   return { ok: true, verdict };
 }
 
-export async function media(db: ReviewDb, sha: string): Promise<{ type: string; bytes: Uint8Array<ArrayBuffer> } | null> {
+/** Counts 1 save against the reader's 1-minute window in a single statement, so saves sent at once cannot all
+ *  read the same count, and returns the count including this save. A re-save of the same item counts too. */
+async function countSave(db: ReviewDb, readerId: number, now: Date): Promise<number> {
+  const row = await db
+    .prepare(
+      `UPDATE review_readers SET
+         rate_start = CASE WHEN rate_start IS NULL OR rate_start <= ?2 THEN ?3 ELSE rate_start END,
+         rate_count = CASE WHEN rate_start IS NULL OR rate_start <= ?2 THEN 1 ELSE rate_count + 1 END
+       WHERE id = ?1 RETURNING rate_count`,
+    )
+    .bind(readerId, new Date(now.getTime() - 60_000).toISOString(), now.toISOString())
+    .first<{ rate_count: number }>();
+  return row?.rate_count ?? Number.POSITIVE_INFINITY;
+}
+
+/** A picture, only if it belongs to a live item in 1 of the reader's batches. */
+export async function media(db: ReviewDb, reader: Reader, sha: string): Promise<{ type: string; bytes: Uint8Array<ArrayBuffer> } | null> {
   if (!/^[0-9a-f]{64}$/.test(sha)) return null;
-  const row = await db.prepare("SELECT type, data FROM review_media WHERE sha = ?1").bind(sha).first<{ type: string; data: string }>();
+  const row = await db
+    .prepare(
+      `SELECT m.type, m.data FROM review_media m WHERE m.sha = ?1 AND EXISTS (
+         SELECT 1 FROM review_items i WHERE (i.source_media = ?1 OR i.output_media = ?1) AND i.retired_at IS NULL
+           AND i.batch IN (SELECT value FROM json_each(?2)))`,
+    )
+    .bind(sha, JSON.stringify(allowedBatches(reader)))
+    .first<{ type: string; data: string }>();
   return row ? { type: row.type, bytes: Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0)) } : null;
 }
 
@@ -192,9 +217,21 @@ async function storeImage(db: ReviewDb, img: ImageIn | undefined): Promise<{ sha
   return { sha, stmt: db.prepare("INSERT OR IGNORE INTO review_media (sha, type, data) VALUES (?1, ?2, ?3)").bind(sha, d.type, img.data) };
 }
 
+export interface ImportResult {
+  added: number;
+  skipped: number;
+  /** Keys already stored whose incoming source, question or output differs from the stored one. They are left as
+   *  they are, since readers' answers are about the stored item; retire them, or give the new item a new key. */
+  changed: string[];
+  /** Keys already stored and retired. They stay retired; a full import with retire brings them back. */
+  retired: string[];
+}
+
 /** Adds checked items. An item whose key is already stored is left as it is, so a rerun never touches answers. */
-export async function importItems(db: ReviewDb, items: ItemIn[], now: Date): Promise<{ added: number; skipped: number }> {
+export async function importItems(db: ReviewDb, items: ItemIn[], now: Date): Promise<ImportResult> {
   let added = 0;
+  const changed: string[] = [];
+  const retired: string[] = [];
   for (const it of items) {
     const src = await storeImage(db, it.source.image);
     const out = await storeImage(db, it.output.image);
@@ -220,9 +257,38 @@ export async function importItems(db: ReviewDb, items: ItemIn[], now: Date): Pro
         now.toISOString(),
       );
     const results = (await db.batch([src.stmt, out.stmt, insert].filter((s): s is Stmt => s !== null))) as { meta?: { changes?: number } }[];
-    if ((results.at(-1)?.meta?.changes ?? 0) > 0) added++;
+    if ((results.at(-1)?.meta?.changes ?? 0) > 0) {
+      added++;
+      continue;
+    }
+    const stored = await db
+      .prepare("SELECT question, source_text, source_media, output_text, output_media, retired_at FROM review_items WHERE key = ?1")
+      .bind(it.key)
+      .first<{ question: string; source_text: string; source_media: string | null; output_text: string; output_media: string | null; retired_at: string | null }>();
+    if (!stored) continue;
+    const same =
+      stored.question === (it.question ?? "") &&
+      stored.source_text === (it.source.text ?? "") &&
+      stored.source_media === src.sha &&
+      stored.output_text === (it.output.text ?? "") &&
+      stored.output_media === out.sha;
+    if (!same) changed.push(it.key);
+    if (stored.retired_at) retired.push(it.key);
   }
-  return { added, skipped: items.length - added };
+  return { added, skipped: items.length - added, changed, retired };
+}
+
+/** Makes `keys` the live items of a batch: retires every other item in it and brings back any of `keys` retired
+ *  earlier. Answers stay, so a retired item that comes back keeps them. */
+export async function retireMissing(db: ReviewDb, batch: BatchId, keys: string[], now: Date): Promise<{ retired: number; restored: number }> {
+  const list = JSON.stringify(keys);
+  const [retired, restored] = (await db.batch([
+    db
+      .prepare("UPDATE review_items SET retired_at = ?3 WHERE batch = ?1 AND retired_at IS NULL AND key NOT IN (SELECT value FROM json_each(?2))")
+      .bind(batch, list, now.toISOString()),
+    db.prepare("UPDATE review_items SET retired_at = NULL WHERE batch = ?1 AND retired_at IS NOT NULL AND key IN (SELECT value FROM json_each(?2))").bind(batch, list),
+  ])) as { meta?: { changes?: number } }[];
+  return { retired: retired?.meta?.changes ?? 0, restored: restored?.meta?.changes ?? 0 };
 }
 
 export async function createReader(db: ReviewDb, codeHash: string, label: string, batches: BatchId[], now: Date): Promise<number> {
@@ -254,21 +320,26 @@ export interface AnswerRow {
   kind: string;
   ref: string;
   output_text: string;
+  reader_id: number | null;
   label: string | null;
   verdict: Verdict | null;
   correction: string | null;
   answered_at: string | null;
 }
 
-/** Every item in a batch (or all), with each of its answers; an item with none has 1 row with no answer. */
-export async function answerRows(db: ReviewDb, batch: BatchId | null): Promise<AnswerRow[]> {
+/** Every live item in a batch (or all), with each of its answers; an item with none has 1 row with no answer.
+ *  Answers from disabled readers are left out unless `disabled` is true. */
+export async function answerRows(db: ReviewDb, batch: BatchId | null, opts: { disabled?: boolean } = {}): Promise<AnswerRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT i.key, i.batch, i.kind, i.ref, i.output_text, r.label, a.verdict, a.correction, a.answered_at
-       FROM review_items i LEFT JOIN review_answers a ON a.item_id = i.id LEFT JOIN review_readers r ON r.id = a.reader_id
-       WHERE ?1 IS NULL OR i.batch = ?1 ORDER BY i.batch, i.position, i.id, a.answered_at`,
+      `SELECT i.key, i.batch, i.kind, i.ref, i.output_text, x.reader_id, x.label, x.verdict, x.correction, x.answered_at
+       FROM review_items i LEFT JOIN (
+         SELECT a.item_id, a.reader_id, r.label, a.verdict, a.correction, a.answered_at
+         FROM review_answers a JOIN review_readers r ON r.id = a.reader_id WHERE r.disabled = 0 OR ?2
+       ) x ON x.item_id = i.id
+       WHERE (?1 IS NULL OR i.batch = ?1) AND i.retired_at IS NULL ORDER BY i.batch, i.position, i.id, x.answered_at`,
     )
-    .bind(batch)
+    .bind(batch, opts.disabled ? 1 : 0)
     .all<AnswerRow>();
   return results;
 }

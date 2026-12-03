@@ -59,11 +59,15 @@ export async function signSession(secret: string, s: Session): Promise<string> {
   return `${body}.${await hmac(secret, body)}`;
 }
 
-export async function readSession(secret: string, value: string | null | undefined): Promise<Session | null> {
+/** The session in a cookie value, or null when it is forged, or older than the cookie's own lifetime. Each
+ *  Turnstile check signs a new cookie, so a reader who keeps answering stays signed in. */
+export async function readSession(secret: string, value: string | null | undefined, now: number): Promise<Session | null> {
   const m = /^(\d{1,12})\.(\d{1,15})\.([0-9a-f]{64})$/.exec(value ?? "");
   if (!m) return null;
   if (!sameString(m[3]!, await hmac(secret, `${m[1]}.${m[2]}`))) return null;
-  return { reader: Number(m[1]), checkedAt: Number(m[2]) };
+  const checkedAt = Number(m[2]);
+  if (now - checkedAt > REVIEW_RULES.sessionDays * 86400_000) return null;
+  return { reader: Number(m[1]), checkedAt };
 }
 
 /** Whether the session's Turnstile check is recent enough to save an answer. */

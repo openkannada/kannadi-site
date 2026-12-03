@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { REVIEW_RULES } from "../src/content/review.ts";
 import { checkItem, normalizeText } from "../src/lib/review/items.ts";
 import { handleReview, type ReviewEnv, reviewPage } from "../src/lib/review/handler.ts";
+import { readFileSync } from "node:fs";
 import { hashCode, newCode, normalizeCode, readSession, signSession } from "../src/lib/review/session.ts";
 import { outcome } from "../src/lib/review/tsv.ts";
 import { inviteFrom } from "../src/lib/review/client.ts";
@@ -27,8 +28,8 @@ function item(batch: string, n: number, extra: Record<string, unknown> = {}) {
 }
 
 /** A site with review open: a database, the secrets, and a clock and Turnstile the test controls. */
-function site(opts: { turnstile?: typeof fetch; secret?: string } = {}) {
-  const db = reviewDb();
+function site(opts: { turnstile?: typeof fetch; secret?: string; interleave?: boolean } = {}) {
+  const db = reviewDb({ interleave: opts.interleave });
   const env: ReviewEnv = { DB: db, TURNSTILE_SECRET: opts.secret ?? "real-secret", REVIEW_SECRET: SECRET, REVIEW_ADMIN_TOKEN: ADMIN };
   const clock = { now: T0 };
   let turnstile = opts.turnstile ?? human;
@@ -282,11 +283,11 @@ test("import refuses bad items, caps a request, and a rerun keeps their answers"
   assert.equal(s.db.sqlite.prepare("SELECT COUNT(*) AS n FROM review_items").get()!.n, 0);
   const tooMany = await s.admin("items", "POST", { items: Array.from({ length: REVIEW_RULES.maxImport + 1 }, (_, i) => item("R1", i)) });
   assert.equal(tooMany.status, 413, "caps the items in 1 request");
-  assert.deepEqual(await s.importItems([item("R1", 1), item("R1", 2)]), { added: 2, skipped: 0 });
+  assert.deepEqual(await s.importItems([item("R1", 1), item("R1", 2)]), { added: 2, skipped: 0, changed: [], retired: [] });
   const a = await s.reader();
   const it = await s.next(a);
   await s.answer(a, { item: it!.id, verdict: "fix", correction: "ಸರಿ" });
-  assert.deepEqual(await s.importItems([item("R1", 1, { output: { text: "changed" } }), item("R1", 3)]), { added: 1, skipped: 1 });
+  assert.deepEqual(await s.importItems([item("R1", 1, { output: { text: "changed" } }), item("R1", 2), item("R1", 3)]), { added: 1, skipped: 2, changed: ["R1/line-1"], retired: [] }, "reports a stored item whose output changed");
   const kept = s.db.sqlite.prepare("SELECT i.output_text AS t, COUNT(a.item_id) AS n FROM review_items i LEFT JOIN review_answers a ON a.item_id = i.id WHERE i.key = 'R1/line-1'").get()!;
   assert.deepEqual({ ...kept }, { t: "ಪಠ್ಯ 1", n: 1 }, "keeps their answers and the item as first imported");
   assert.equal(s.db.sqlite.prepare("SELECT COUNT(*) AS n FROM review_media").get()!.n, 1, "a picture is stored once");
@@ -310,10 +311,10 @@ test("the TSV export gives each item's outcome, and every answer on request", as
   const rows = tsv.slice(0, -1).split("\n").map((l) => l.split("\t"));
   assert.deepEqual(rows[0], ["key", "batch", "kind", "ref", "output", "status", "answer", "accepts", "fixes", "unsure", "readers", "notes"]);
   const byKey = Object.fromEntries(rows.slice(1).map((r) => [r[0], r]));
-  assert.deepEqual(byKey["R1/line-1"]!.slice(5, 11), ["accepted", "ಪಠ್ಯ 1", "2", "0", "0", "A, B"]);
+  assert.deepEqual(byKey["R1/line-1"]!.slice(5, 11), ["accepted", "ಪಠ್ಯ 1", "2", "0", "0", "1, 2"], "names readers by id");
   assert.deepEqual(byKey["R1/line-2"]!.slice(5, 7), ["fixed", "ಸರಿ ಪಠ್ಯ"], "2 fixes that differ only in spacing agree");
   assert.equal(byKey["R1/line-3"]![5], "conflict");
-  assert.deepEqual([byKey["R1/line-4"]![5], byKey["R1/line-4"]![11]], ["unsure", "A: ಚಿತ್ರ ಮಸುಕು"]);
+  assert.deepEqual([byKey["R1/line-4"]![5], byKey["R1/line-4"]![11]], ["unsure", "1: ಚಿತ್ರ ಮಸುಕು"]);
   assert.equal(byKey["R1/line-5"]![5], "open");
   assert.ok(rows.every((r) => r.length === 12), "tabs and line breaks inside text never split a row");
   const all = (await (await s.admin("export?batch=R1&answers=all")).text()).trimEnd().split("\n");
@@ -353,5 +354,135 @@ test("invite codes read the same however they are typed, and links carry them af
   for (const c of codes) assert.doesNotMatch(c, /[ILOU]/);
   assert.equal(inviteFrom("#invite=7F3K-Q9TB-2MXH-WD4R"), "7F3K-Q9TB-2MXH-WD4R");
   assert.equal(inviteFrom("#invite=<script>"), null);
-  assert.equal(await readSession(SECRET, "1.2.abc"), null);
+  assert.equal(await readSession(SECRET, "1.2.abc", 0), null);
+});
+
+test("a session ends on the server after its cookie's lifetime, however old the cookie is", async () => {
+  const s = site();
+  const cookie = await s.reader();
+  const day = 86400_000;
+  s.clock.now = new Date(T0.getTime() + (REVIEW_RULES.sessionDays - 1) * day);
+  assert.equal((await s.call("me", { cookie })).status, 200, "still signed in within the lifetime");
+  s.clock.now = new Date(T0.getTime() + (REVIEW_RULES.sessionDays + 1) * day);
+  const res = await s.call("me", { cookie });
+  assert.equal(res.status, 401, "a cookie kept past its lifetime is refused");
+  assert.match(res.headers.get("set-cookie") ?? "", /Max-Age=0/);
+  assert.equal((await s.call("session", { method: "POST", body: { turnstile: "tok" }, cookie })).status, 403, "and cannot be renewed");
+  assert.equal(await readSession(SECRET, cookie.split("=")[1], T0.getTime() + 5 * 365 * day), null);
+});
+
+test("the export leaves out readers' names and disabled readers' answers unless asked", async () => {
+  const s = site();
+  await s.importItems([item("R1", 1), item("R1", 2)]);
+  const a = await s.reader("Asha Rao");
+  const b = await s.reader("Banned");
+  const id = (n: number) => (s.db.sqlite.prepare("SELECT id FROM review_items WHERE key = ?").get(`R1/line-${n}`) as { id: number }).id;
+  await s.answer(a, { item: id(1), verdict: "unsure", correction: "ಮಸುಕು" });
+  await s.answer(b, { item: id(1), verdict: "fix", correction: "ತಪ್ಪು" });
+  await s.answer(b, { item: id(2), verdict: "fix", correction: "ತಪ್ಪು" });
+  await s.admin("readers/2/disable", "POST");
+  const rows = async (q: string) => (await (await s.admin(`export?batch=R1${q}`)).text()).slice(0, -1).split("\n").slice(1).map((l) => l.split("\t"));
+  const plain = await rows("");
+  assert.deepEqual(plain.map((r) => r[5]), ["unsure", "open"], "a disabled reader's answers count for nothing");
+  assert.deepEqual([plain[0]![10], plain[0]![11]], ["1", "1: ಮಸುಕು"]);
+  assert.ok(!(await (await s.admin("export?batch=R1&answers=all")).text()).includes("Asha"), "no name in any default export");
+  const labeled = await rows("&labels=1");
+  assert.deepEqual([labeled[0]![10], labeled[0]![11]], ["Asha Rao", "Asha Rao: ಮಸುಕು"], "names on request");
+  const withDisabled = await rows("&disabled=include");
+  assert.deepEqual(withDisabled.map((r) => r[5]), ["fixed", "fixed"], "disabled readers' answers on request");
+});
+
+test("a full import retires the items it no longer has and brings them back when it has them again", async () => {
+  const s = site();
+  await s.importItems([item("R1", 1), item("R1", 2), item("R1", 3), item("R3", 1, { source: { text: "x", lang: "en" } })]);
+  const a = await s.reader("A");
+  const b = await s.reader("B");
+  const id3 = (s.db.sqlite.prepare("SELECT id FROM review_items WHERE key = 'R1/line-3'").get() as { id: number }).id;
+  assert.equal((await s.answer(b, { item: id3, verdict: "fix", correction: "ಸರಿ" })).status, 200);
+  assert.equal((await s.admin("retire", "POST", { batch: "R1", keys: [] })).status, 400, "an empty list never retires a whole batch");
+  assert.equal((await s.admin("retire", "POST", { batch: "R1", keys: ["R3/line-1"] })).status, 400, "keys must be in the batch");
+  assert.deepEqual(await (await s.admin("retire", "POST", { batch: "R1", keys: ["R1/line-1", "R1/line-2"] })).json(), { retired: 1, restored: 0 });
+  const seen: string[] = [];
+  for (let it = await s.next(a); it && seen.length < 5; it = await s.next(a)) {
+    seen.push(it.key);
+    await s.answer(a, { item: it.id, verdict: "accept" });
+  }
+  assert.deepEqual(seen.sort(), ["R1/line-1", "R1/line-2"], "the queue skips a retired item");
+  assert.equal((await s.call(`item/${id3}`, { cookie: a })).status, 404);
+  assert.equal((await s.answer(a, { item: id3, verdict: "accept" })).status, 404, "a retired item takes no answer");
+  const me = (await (await s.call("me", { cookie: a })).json()) as { batches: { id: string; total: number }[] };
+  assert.equal(me.batches.find((b) => b.id === "R1")!.total, 2, "progress counts live items");
+  const keys = async () => (await (await s.admin("export")).text()).split("\n").slice(1).filter(Boolean).map((l) => l.split("\t")[0]);
+  assert.deepEqual(await keys(), ["R1/line-1", "R1/line-2", "R3/line-1"], "the export leaves it out, and other batches are untouched");
+  assert.deepEqual(await (await s.admin("retire", "POST", { batch: "R1", keys: ["R1/line-1", "R1/line-2", "R1/line-3"] })).json(), { retired: 0, restored: 1 });
+  const back = (await (await s.call(`item/${id3}`, { cookie: b })).json()) as { item: { answer: { verdict: string } } };
+  assert.equal(back.item.answer.verdict, "fix", "it comes back with its answers");
+});
+
+test("a database error answers 502, such as when the secret is set before the migration runs", async () => {
+  const broken = { prepare: () => { throw new Error("D1_ERROR: no such table: review_readers"); }, batch: async () => [] };
+  const env: ReviewEnv = { DB: broken as never, TURNSTILE_SECRET: "real-secret", REVIEW_SECRET: SECRET, REVIEW_ADMIN_TOKEN: ADMIN };
+  const req = new Request("https://openkannada.org/api/review/session", { method: "POST", headers: { origin: ORIGIN, "content-type": "application/json", "content-length": "30" }, body: JSON.stringify({ code: "AAAA-BBBB", turnstile: "t" }) });
+  const res = await handleReview(req, env, { host: "openkannada.org", siteKey: "k", fetcher: human });
+  assert.equal(res.status, 502);
+  assert.deepEqual(await res.json(), { error: "unavailable" });
+});
+
+test("the review migration runs again safely after its SQL was pasted into the console", () => {
+  const s = site();
+  assert.doesNotThrow(() => s.db.sqlite.exec(readFileSync(new URL("../migrations/0002_review.sql", import.meta.url), "utf8")));
+});
+
+test("a picture is served only for a live item in the reader's own batches", async () => {
+  const s = site();
+  const other = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==";
+  await s.importItems([item("R1", 1), item("R3", 1, { source: { text: "x", lang: "en" }, output: { image: { type: "image/png", data: other } } })]);
+  const r3 = await s.reader("Dictionary reader", ["R3"]);
+  const all = await s.reader("Everyone");
+  const pic = (await s.next(all, "R1"))! as unknown as { source: { image: string } };
+  const path = pic.source.image.replace("/api/review/", "");
+  assert.equal((await s.call(path, { cookie: all })).status, 200);
+  assert.equal((await s.call(path, { cookie: r3 })).status, 404, "a reader limited to R3 cannot fetch an R1 picture");
+  await s.admin("retire", "POST", { batch: "R1", keys: ["R1/missing"] });
+  assert.equal((await s.call(path, { cookie: all })).status, 404, "nor anyone a retired item's picture");
+});
+
+test("the answers-a-minute limit counts a save of the same item again", async () => {
+  const s = site();
+  await s.importItems([item("R1", 1)]);
+  const a = await s.reader("A");
+  const first = await s.next(a);
+  const statuses: number[] = [];
+  for (let i = 0; i <= REVIEW_RULES.answersPerMinute; i++) statuses.push((await s.answer(a, { item: first!.id, verdict: i % 2 ? "accept" : "unsure" })).status);
+  assert.equal(statuses.at(-1), 429);
+});
+
+test("the answers-a-minute limit holds for saves sent at once", async () => {
+  const s = site({ interleave: true });
+  await s.importItems(Array.from({ length: REVIEW_RULES.maxImport }, (_, i) => item("R1", i + 1)));
+  const b = await s.reader("B");
+  const ids = (s.db.sqlite.prepare("SELECT id FROM review_items ORDER BY id").all() as { id: number }[]).map((r) => r.id);
+  const at = await Promise.all(ids.map((id) => s.answer(b, { item: id, verdict: "accept" })));
+  assert.equal(at.filter((r) => r.status === 200).length, REVIEW_RULES.answersPerMinute, "saves whose statements run in between each other's cannot all read the same count");
+});
+
+test("a disabled reader's answers neither push items down the queue nor count as checked", async () => {
+  const s = site();
+  await s.importItems([item("R1", 1), item("R1", 2)]);
+  const a = await s.reader("A");
+  const b = await s.reader("B");
+  await s.answer(b, { item: (await s.next(b))!.id, verdict: "accept" });
+  await s.admin("readers/2/disable", "POST");
+  assert.equal((await s.next(a))!.key, "R1/line-1", "the item only a disabled reader answered comes first again");
+  const me = (await (await s.call("me", { cookie: a })).json()) as { batches: { untouched: number }[] };
+  assert.equal(me.batches[0]!.untouched, 2);
+});
+
+test("a rerun reports items whose question or source changed, and items left retired", async () => {
+  const s = site();
+  await s.importItems([item("R1", 1), item("R1", 2), item("R1", 3)]);
+  await s.admin("retire", "POST", { batch: "R1", keys: ["R1/line-1", "R1/line-2"] });
+  const r = (await s.importItems([item("R1", 1, { question: "ವೊ: is it ಮೊ?" }), item("R1", 2, { source: { text: "ಮೂಲ", image: { type: "image/png", data: PNG } } }), item("R1", 3)])) as { changed: string[]; retired: string[] };
+  assert.deepEqual(r.changed, ["R1/line-1", "R1/line-2"]);
+  assert.deepEqual(r.retired, ["R1/line-3"]);
 });

@@ -11,6 +11,7 @@ import { fmt } from "../src/i18n/core.ts";
 import { SITE_STRINGS } from "../src/i18n/site.ts";
 import { ASSISTANTS } from "../src/lib/ask-ai.ts";
 import { readPage } from "../src/lib/agent-text.ts";
+import { withInlineScriptHashes } from "../src/lib/docs-csp.ts";
 import { contentHash, HASH_FILE, type PageHashes, staleHashes } from "../src/lib/freshness.ts";
 import { graphemes, plainText, twinProblems } from "../src/lib/seo.ts";
 
@@ -26,6 +27,7 @@ const descriptions = new Map<string, string>();
 const authorIds = new Set<string>();
 const hreflangs = new Map<string, string[]>();
 const hashes: { path: string; hash: string }[] = [];
+const isDocs = (path: string) => path === "/docs/" || path.startsWith("/docs/");
 
 /** Width and height of a PNG file, read from its header. */
 function pngSize(path: string): [number, number] | null {
@@ -169,7 +171,8 @@ if (site !== null) {
     if (!new RegExp(`<loc>${loc.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&")}</loc><lastmod>\\d{4}-\\d{2}-\\d{2}T[^<]+</lastmod>`).test(map)) fail("/sitemap.xml", `lacks ${loc} with its lastmod; a lastmod needs ${HASH_FILE} committed with the page's current fingerprint`);
   }
   const locs = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1] ?? "");
-  if (locs.length !== PAGES.length) fail("/sitemap.xml", `${locs.length} URLs for ${PAGES.length} pages`);
+  const docsCount = readdirSync(dist, { recursive: true }).filter((n) => /^docs[/\\](.+[/\\])?index\.html$/.test(String(n))).length;
+  if (locs.length !== PAGES.length + docsCount) fail("/sitemap.xml", `${locs.length} URLs for ${PAGES.length + docsCount} pages`);
   for (const loc of locs) if (/\.md$|\/404/.test(loc)) fail("/sitemap.xml", `lists ${loc}, which is not an indexable page`);
 } else if (existsSync(file("/sitemap.xml"))) {
   fail("/sitemap.xml", "written without a site URL");
@@ -193,10 +196,37 @@ for (const e of htmlFiles) {
 const built = htmlFiles
   .filter((e) => e.name === "index.html")
   .map((e) => `/${relative(dist, e.parentPath).split(sep).join("/")}/`.replace("//", "/"));
-for (const path of built) if (!PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
+for (const path of built) if (!isDocs(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
+
+// The developer docs are Starlight pages with their own layout, so they get the checks that apply to any page.
+const docsPages = built.filter(isDocs);
+for (const path of docsPages) {
+  const html = readFileSync(file(`${path}index.html`), "utf8");
+  const { document } = parseHTML(html);
+  if (withInlineScriptHashes(html) !== html) fail(path, "an inline script whose hash the CSP lacks");
+  const title = document.querySelector("title")?.textContent ?? "";
+  if (!title.endsWith("| Open Kannada docs")) fail(path, `title is "${title}"`);
+  const description = document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
+  if (graphemes(description) < 70 || graphemes(description) > 160) fail(path, `description is ${graphemes(description)} characters`);
+  for (const [seen, value, what] of [[titles, title, "title"], [descriptions, description, "description"]] as const) {
+    if (seen.has(value)) fail(path, `same ${what} as ${seen.get(value)}`);
+    seen.set(value, path);
+  }
+  if (document.querySelectorAll("h1").length !== 1) fail(path, `${document.querySelectorAll("h1").length} h1 elements`);
+  if (document.documentElement.getAttribute("lang") !== "en") fail(path, `html lang is ${document.documentElement.getAttribute("lang")}`);
+  const csp = document.querySelector('meta[http-equiv="content-security-policy"]')?.getAttribute("content") ?? "";
+  if (!csp.includes("default-src 'none'")) fail(path, "no strict Content-Security-Policy");
+  for (const img of document.querySelectorAll("img")) if (!img.hasAttribute("alt")) fail(path, `image ${img.getAttribute("src")} has no alt attribute`);
+  for (const a of document.querySelectorAll("a[href], link[href], script[src], img[src]")) {
+    const ref = a.getAttribute("href") ?? a.getAttribute("src") ?? "";
+    if (ref.startsWith("#") || ref.startsWith("data:")) continue;
+    const t = target(ref, path);
+    if (t && !existsSync(file(t))) fail(path, `broken link ${ref}`);
+  }
+}
 
 if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`SEO smoke: ${PAGES.length} pages${site ? ` at ${site.href}` : ""} look right.`);
+console.log(`SEO smoke: ${PAGES.length} pages${docsPages.length ? ` and ${docsPages.length} docs pages` : ""}${site ? ` at ${site.href}` : ""} look right.`);

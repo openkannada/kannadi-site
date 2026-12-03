@@ -929,10 +929,10 @@ export const ALL_PAGES: Page[] = [
     name: "Privacy",
     title: "Privacy at Open Kannada: your files stay on your device",
     description:
-      "The Open Kannada editor converts files in your browser and uploads nothing. No cookies, no analytics, and what the contribute form keeps.",
+      "The Open Kannada editor converts files in your browser and uploads nothing. No analytics, no cookies outside reader review, and what the contribute form keeps.",
     h1: "Privacy",
     intro:
-      "The editor converts your files on your device, and the site sets no cookies and runs no analytics. The only personal details kept are what you type into the contribute form.",
+      "The editor converts your files on your device, and the site runs no analytics. Only invited reviewers get a cookie. The only personal details kept are what you type into the contribute form, and the answers of invited reviewers.",
     body: "privacy",
     faq: [],
     og: { from: "Privacy", to: "ಖಾಸಗಿತನ" },

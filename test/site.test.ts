@@ -493,13 +493,21 @@ test("released tools link their files and source instead of saying they are comi
   for (const lang of ["en", "kn"]) assert.equal(HOME_COPY[lang].tools.items.find((t) => t.slug === "ocr").soon, undefined, `the ${lang} home card still says OCR is coming`);
 });
 
-test("the privacy page's no-cookie and no-analytics claims hold in the site's code", () => {
+test("the privacy page's cookie and analytics claims hold in the site's code", async () => {
   const text = PRIVACY_SECTIONS.flatMap((s) => s.paragraphs).join(" ");
   assert.match(text, /no cookies and runs no analytics/);
   assert.match(text, /hello@openkannada\.org/);
+  assert.match(text, /sign-in cookie for invited reviewers/);
+  assert.match(text, /180 days/);
+  // Reader review's handler is the 1 place allowed to set a cookie, and only its own.
+  const reviewCookie = new Set(["src/lib/review/handler.ts"]);
   const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|astro|js)$/.test(f) && !f.startsWith("editor/wasm") && !f.startsWith("editor/typing"));
   for (const f of [...files.map((f) => `src/${f}`), "worker/index.ts"]) {
     const code = readFileSync(f, "utf8");
-    assert.doesNotMatch(code, /document\.cookie|[Ss]et-[Cc]ookie|googletagmanager|google-analytics|plausible|umami|cloudflareinsights/, `${f} sets a cookie or loads analytics`);
+    assert.doesNotMatch(code, /googletagmanager|google-analytics|plausible|umami|cloudflareinsights/, `${f} loads analytics`);
+    if (reviewCookie.has(f)) assert.doesNotMatch(code.replace(/"set-cookie": (setCookie\(value\)|clearCookie\(\))/g, ""), /document\.cookie|[Ss]et-[Cc]ookie/, `${f} sets a cookie other than the review session`);
+    else assert.doesNotMatch(code, /document\.cookie|[Ss]et-[Cc]ookie/, `${f} sets a cookie`);
   }
+  const { setCookie } = await import("../src/lib/review/session.ts");
+  assert.match(setCookie("x"), /^ok_review=x; Path=\/api\/review\/; Max-Age=15552000; HttpOnly; Secure; SameSite=Strict$/);
 });

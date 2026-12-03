@@ -21,8 +21,9 @@ import {
   robots,
   sitemap,
 } from "../lib/agent-text.ts";
+import { PRIVATE_PAGES } from "../content/review.ts";
 
-const SKIP = new Set(["/404/"]);
+const SKIP = new Set<string>(["/404/", ...PRIVATE_PAGES]);
 
 async function htmlFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });

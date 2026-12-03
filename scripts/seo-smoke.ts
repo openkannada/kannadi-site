@@ -6,6 +6,7 @@ import { join, relative, sep } from "node:path";
 import { parseHTML } from "linkedom";
 
 import { PAGES, isDraft, isHome, type Page } from "../src/content/pages.ts";
+import { PRIVATE_PAGES } from "../src/content/review.ts";
 import { AUTHOR, LIVE, pagePath } from "../src/content/site.ts";
 import { fmt } from "../src/i18n/core.ts";
 import { SITE_STRINGS } from "../src/i18n/site.ts";
@@ -196,7 +197,12 @@ for (const e of htmlFiles) {
 const built = htmlFiles
   .filter((e) => e.name === "index.html")
   .map((e) => `/${relative(dist, e.parentPath).split(sep).join("/")}/`.replace("//", "/"));
-for (const path of built) if (!isDocs(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
+// Pages for invited people only must say noindex in their own markup.
+for (const path of PRIVATE_PAGES) {
+  const file = join(dist, path, "index.html");
+  if (existsSync(file) && !readFileSync(file, "utf8").includes('<meta name="robots" content="noindex"')) fail(path, "private page without noindex");
+}
+for (const path of built) if (!isDocs(path) && !(PRIVATE_PAGES as readonly string[]).includes(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
 
 // The developer docs are Starlight pages with their own layout, so they get the checks that apply to any page.
 const docsPages = built.filter(isDocs);

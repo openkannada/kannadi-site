@@ -21,7 +21,11 @@
     "layout-check": "node scripts/layout-check.ts",
     "typing-check": "node scripts/typing-check.ts",
     "lighthouse": "lhci autorun",
-    "deploy": "node scripts/deploy.ts"
+    "deploy": "node scripts/deploy.ts",
+    "review:build": "node scripts/review/build.ts",
+    "review:load": "node scripts/review/load.ts",
+    "review:invite": "node scripts/review/invite.ts",
+    "review:ablate": "node scripts/review/ablate.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.10",

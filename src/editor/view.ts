@@ -32,6 +32,9 @@ export class View {
   private pressed = false;
   private waiting = false;
   private tappedAt = -Infinity;
+  private revealing = 0;
+  /** A bar over the text while it is open, such as find: the caret, the suggestions and a found match stay clear of it. */
+  cover: HTMLElement | null = null;
 
   constructor(editor: EditorSurface, parts: ViewParts) {
     this.editor = editor;
@@ -86,22 +89,38 @@ export class View {
     return dock.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(dock, "::before").bottom) || 0);
   }
 
-  /** The screen area the suggestions must stay out of on desktop: the toolbar, and the band when it shows. */
+  /** The cover's box while it is open. */
+  private covered(): { top: number; bottom: number } | null {
+    if (!this.cover?.matches(":popover-open")) return null;
+    const r = this.cover.getBoundingClientRect();
+    if (this.phone) return r;
+    // On desktop it hangs under the toolbar, where it goes even while its anchored box is a frame behind a scroll.
+    const under = this.parts.toolbar.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(this.cover).marginTop) || 0) + this.cover.offsetHeight;
+    return { top: r.top, bottom: Math.max(r.bottom, under) };
+  }
+
+  /** The screen area the suggestions must stay out of on desktop: the toolbar, the band when it shows, and the cover under them. */
   avoid(): { top: number; bottom: number } {
     const bar = this.parts.toolbar.getBoundingClientRect();
-    return this.parts.dock.hasAttribute("data-stuck") ? { top: 0, bottom: this.bandBottom() } : { top: bar.top, bottom: bar.bottom };
+    const area = this.parts.dock.hasAttribute("data-stuck") ? { top: 0, bottom: this.bandBottom() } : { top: bar.top, bottom: bar.bottom };
+    const cover = this.covered();
+    if (cover && !this.phone) area.bottom = Math.max(area.bottom, cover.bottom);
+    return area;
   }
 
   /** The part of the window where the caret line is in the clear. */
   private clear(): { top: number; bottom: number } {
     const { dock, strip } = this.parts;
     const stuck = dock.hasAttribute("data-stuck");
+    const cover = this.covered();
     if (this.phone) {
       let bottom = this.parts.toolbar.getBoundingClientRect().top;
       if (!strip.hidden) bottom = Math.min(bottom, strip.getBoundingClientRect().top);
+      if (cover) bottom = Math.min(bottom, cover.top);
       return { top: seenTop() + MARGIN, bottom: bottom - MARGIN };
     }
-    return { top: stuck ? this.bandBottom() + MARGIN : MARGIN, bottom: innerHeight - MARGIN };
+    const top = stuck ? this.bandBottom() + MARGIN : MARGIN;
+    return { top: cover ? Math.max(top, cover.bottom + MARGIN) : top, bottom: innerHeight - MARGIN };
   }
 
   /** Scrolls the caret line into the clear part of the window, after the browser has laid out the latest change. */
@@ -121,6 +140,22 @@ export class View {
         const zone = this.clear();
         if (caret.top < zone.top) scrollBy({ top: caret.top - zone.top, behavior: "instant" });
         else if (caret.bottom > zone.bottom) scrollBy({ top: caret.bottom - zone.bottom, behavior: "instant" });
+        else break;
+      }
+      this.band();
+    });
+  }
+
+  /** Scrolls text start..end, such as a found match, into the clear part of the window. */
+  reveal(start: number, end: number): void {
+    cancelAnimationFrame(this.revealing);
+    this.revealing = requestAnimationFrame(() => {
+      for (let pass = 0; pass < 2; pass++) {
+        this.band();
+        const r = this.editor.rect(start, end);
+        const zone = this.clear();
+        if (r.top < zone.top) scrollBy({ top: r.top - zone.top, behavior: "instant" });
+        else if (r.bottom > zone.bottom) scrollBy({ top: r.bottom - zone.bottom, behavior: "instant" });
         else break;
       }
       this.band();

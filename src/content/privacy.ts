@@ -33,7 +33,7 @@ export const PRIVACY_SECTIONS = [
     heading: "Reader review",
     paragraphs: [
       "Reader review is a page for Kannada readers I invite to check our converter lines, dictionary words and test answers. If you are not invited, none of this applies to you.",
-      "Your invite is a link with a code in it. I keep only a scrambled form of the code, the name I gave your invite, which sets of lines you may check, when you last signed in, and your answers: Correct, Fix with your corrected text, or Not sure with your note, and when you gave each one. When I export answers to update the test files, the export lists the name I gave your invite next to each answer.",
+      "Your invite is a link with a code in it. I keep only a scrambled form of the code, the name I gave your invite, which sets of lines you may check, when you last signed in, and your answers: Correct, Fix with your corrected text, or Not sure with your note, and when you gave each one. The exports I use to update the test files name reviewers by number, and can include the name I gave your invite.",
       "Signing in sets 1 cookie, used only by the review page, that keeps you signed in on that device for 180 days. Your browser also remembers which set of lines you last chose. Signing in and saving answers use Cloudflare Turnstile, as the contribute form does.",
       'To see or delete your answers, or to close your invite, write to <a href="mailto:hello@openkannada.org">hello@openkannada.org</a>.',
     ],

@@ -5,14 +5,14 @@ sidebar:
   label: Start here
 ---
 
-Open Kannada makes free tools so that Kannada works properly on computers. These pages get each tool running on your machine in about 5 minutes, with examples you can paste into a terminal. Every example on these pages runs in CI against the tool it describes, and the output shown is what it printed.
+Open Kannada makes free tools so that Kannada works properly on computers. These pages get each tool running on your machine in about 5 minutes, with examples you can paste into a terminal. Every example on these pages, except the Windows install lines, runs in CI against the tool it describes, and the output shown is what it printed.
 
 | Tool | What it does | Start with |
 |---|---|---|
 | [kannadi](/docs/kannadi/) | Converts Kannada typed in the old Nudi, Baraha, Nudi B-Akshara, Kan-Eng, Akruti and Shree-Lipi fonts to Unicode, and back. A Rust crate and a command-line tool | `cargo install --locked kannadi-cli` |
 | [kannadi in Rust](/docs/kannadi/rust/) | The same conversion in your own code, with akshara segmentation, transliteration and search keys | `cargo add kannadi` |
 | [kannada-spell](/docs/kannada-spell/) | A Kannada dictionary for Hunspell, LibreOffice and Firefox, with an analyzer and sound-alike keys | `hunspell -d dict/kn_IN,dict/kn_IN-wikipedia` |
-| [kannada-ocr](/docs/kannada-ocr/) | A Tesseract model for printed Kannada, trained for old letterpress books | `tesseract -l kan_ft_ofl3` |
+| [kannada-ocr](/docs/kannada-ocr/) | A Tesseract model for printed Kannada, trained for old letterpress books | `tesseract -l kan_ft_ofl4` |
 | [legacy-encodings](/docs/legacy-encodings/) | The glyph tables of 5 legacy font layouts, a reference reader and a conformance suite for any converter | `tables/json/<id>.json` |
 | [kannada-llm-bench](/docs/kannada-llm-bench/) | How many tokens Kannada costs in 23 tokenizers, and a Kannada test suite with answer keys | `uv run kbench token-tax` |
 

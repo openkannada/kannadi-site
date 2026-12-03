@@ -81,4 +81,4 @@ The [command line page](/docs/kannadi/#accuracy) lists the measured results for 
 
 ## License
 
-MIT or Apache-2.0, at your choice. The search word lists bundled in `kannadi-search` are under CC BY 4.0, with credit to Kannada Wikipedia's contributors.
+MIT or Apache-2.0, at your choice. The search word lists bundled in `kannadi-search` are under CC BY 4.0, with credit to Kannada Wikipedia's contributors. The typing model bundled in `kannadi-typing` is under CC BY-SA 4.0, so that crate is under `(MIT OR Apache-2.0) AND CC-BY-SA-4.0`; the [command line page](/docs/kannadi/#license) has the details.

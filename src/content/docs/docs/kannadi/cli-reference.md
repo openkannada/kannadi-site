@@ -6,7 +6,7 @@ sidebar:
   order: 9
 ---
 
-Generated from the help text of `kannadi 0.1.0`, as `cargo install --locked kannadi-cli` installs it. The [command line page](/docs/kannadi/) shows each command at work.
+Generated from the help text of `kannadi 0.2.0`, as `cargo install --locked kannadi-cli` installs it. The [command line page](/docs/kannadi/) shows each command at work.
 
 ## kannadi
 

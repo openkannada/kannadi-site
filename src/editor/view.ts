@@ -90,8 +90,13 @@ export class View {
   }
 
   /** The cover's box while it is open. */
-  private covered(): DOMRect | null {
-    return this.cover?.matches(":popover-open") ? this.cover.getBoundingClientRect() : null;
+  private covered(): { top: number; bottom: number } | null {
+    if (!this.cover?.matches(":popover-open")) return null;
+    const r = this.cover.getBoundingClientRect();
+    if (this.phone) return r;
+    // On desktop it hangs under the toolbar, where it goes even while its anchored box is a frame behind a scroll.
+    const under = this.parts.toolbar.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(this.cover).marginTop) || 0) + this.cover.offsetHeight;
+    return { top: r.top, bottom: Math.max(r.bottom, under) };
   }
 
   /** The screen area the suggestions must stay out of on desktop: the toolbar, the band when it shows, and the cover under them. */

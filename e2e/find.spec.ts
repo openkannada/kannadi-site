@@ -34,6 +34,15 @@ const openFind = async (page: Page) => {
   }
   await expect(page.locator("#find-bar")).toBeVisible();
   await expect(page.locator("#find-text")).toBeFocused();
+  // Measured while it lifts into place, the bar is a few pixels off.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getElementById("find-bar")!
+        .getAnimations()
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
 };
 
 const count = (page: Page) => page.locator("#find-count");

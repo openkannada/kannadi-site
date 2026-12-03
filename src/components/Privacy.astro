@@ -1,0 +1,13 @@
+---
+import { PRIVACY_SECTIONS, PRIVACY_UPDATED } from "../content/privacy.ts";
+import { withBase } from "../lib/paths.ts";
+
+const updated = new Date(`${PRIVACY_UPDATED}T00:00:00Z`).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+---
+{PRIVACY_SECTIONS.map((s) => (
+  <section>
+    <h2>{s.heading}</h2>
+    {s.paragraphs.map((p) => <p set:html={withBase(p)} />)}
+  </section>
+))}
+<p>Last updated: <time datetime={PRIVACY_UPDATED}>{updated}</time></p>

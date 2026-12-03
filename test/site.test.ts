@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { ABOUT } from "../src/content/about.ts";
 import { HOME_COPY } from "../src/content/home.ts";
+import { PRIVACY_SECTIONS } from "../src/content/privacy.ts";
 import { STORY } from "../src/content/story.ts";
 import { ALL_PAGES, EDITOR, HOME, HOMES, NAV, PAGES, inLanguage, isHome, published } from "../src/content/pages.ts";
 import { pagePath, siteUrl } from "../src/content/site.ts";
@@ -64,7 +65,7 @@ test("every English page is in exactly 1 menu, and a Kannada reader gets the Kan
   const english = PAGES.filter((p) => (p.lang ?? "en") === "en" && !isHome(p)).map((p) => p.slug).sort();
   assert.deepEqual([...listed].sort(), english);
   assert.deepEqual(NAV.tools, ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"]);
-  assert.deepEqual(NAV.org, ["about", "contribute", "press", "brand"]);
+  assert.deepEqual(NAV.org, ["about", "contribute", "press", "brand", "privacy"]);
   assert.equal(inLanguage("editor", "kn").slug, "kn");
   assert.equal(inLanguage("brand", "kn").slug, "kn/brand");
   assert.equal(inLanguage("fonts", "kn").slug, "fonts", "a draft is not built, so the English page stands in");
@@ -490,4 +491,23 @@ test("released tools link their files and source instead of saying they are comi
     }
   }
   for (const lang of ["en", "kn"]) assert.equal(HOME_COPY[lang].tools.items.find((t) => t.slug === "ocr").soon, undefined, `the ${lang} home card still says OCR is coming`);
+});
+
+test("the privacy page's cookie and analytics claims hold in the site's code", async () => {
+  const text = PRIVACY_SECTIONS.flatMap((s) => s.paragraphs).join(" ");
+  assert.match(text, /no cookies and runs no analytics/);
+  assert.match(text, /hello@openkannada\.org/);
+  assert.match(text, /sign-in cookie for invited reviewers/);
+  assert.match(text, /180 days/);
+  // Reader review's handler is the 1 place allowed to set a cookie, and only its own.
+  const reviewCookie = new Set(["src/lib/review/handler.ts"]);
+  const files = readdirSync("src", { recursive: true, encoding: "utf8" }).filter((f) => /\.(ts|astro|js)$/.test(f) && !f.startsWith("editor/wasm") && !f.startsWith("editor/typing"));
+  for (const f of [...files.map((f) => `src/${f}`), "worker/index.ts"]) {
+    const code = readFileSync(f, "utf8");
+    assert.doesNotMatch(code, /googletagmanager|google-analytics|plausible|umami|cloudflareinsights/, `${f} loads analytics`);
+    if (reviewCookie.has(f)) assert.doesNotMatch(code.replace(/"set-cookie": (setCookie\(value\)|clearCookie\(\))/g, ""), /document\.cookie|[Ss]et-[Cc]ookie/, `${f} sets a cookie other than the review session`);
+    else assert.doesNotMatch(code, /document\.cookie|[Ss]et-[Cc]ookie/, `${f} sets a cookie`);
+  }
+  const { setCookie } = await import("../src/lib/review/session.ts");
+  assert.match(setCookie("x"), /^ok_review=x; Path=\/api\/review\/; Max-Age=15552000; HttpOnly; Secure; SameSite=Strict$/);
 });

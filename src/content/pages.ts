@@ -57,7 +57,7 @@ export interface ReferencePage extends PageBase {
 /** A page about Open Kannada itself, with no editor or chart. */
 export interface InfoPage extends PageBase {
   kind: "info";
-  body: "about" | "press" | "brand" | "contribute";
+  body: "about" | "press" | "brand" | "contribute" | "privacy";
 }
 
 /** The Open Kannada home page: the tagline, the story in short, the paste box and every tool. */
@@ -924,6 +924,21 @@ export const ALL_PAGES: Page[] = [
     keywords: "",
   },
   {
+    slug: "privacy",
+    kind: "info",
+    name: "Privacy",
+    title: "Privacy at Open Kannada: your files stay on your device",
+    description:
+      "The Open Kannada editor converts files in your browser and uploads nothing. No analytics, no cookies outside reader review, and what the contribute form keeps.",
+    h1: "Privacy",
+    intro:
+      "The editor converts your files on your device, and the site runs no analytics. Only invited reviewers get a cookie. The only personal details kept are what you type into the contribute form, and the answers of invited reviewers.",
+    body: "privacy",
+    faq: [],
+    og: { from: "Privacy", to: "ಖಾಸಗಿತನ" },
+    keywords: "",
+  },
+  {
     slug: "scorecard",
     kind: "scorecard",
     held: true,
@@ -1439,7 +1454,7 @@ export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
   typing: ["kannada-typing", "english-to-kannada-typing", "kannada-alphabet", "kagunita"],
-  org: ["about", "contribute", "press", "brand"],
+  org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 
 /** The page for an English slug in the reader's language: its Kannada twin once built, or else the English page. */

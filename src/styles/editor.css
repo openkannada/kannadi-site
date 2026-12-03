@@ -356,7 +356,7 @@ body.dragging .drop-hint {
 @media (max-width: 47.99rem) {
   .suggest {
     --lift-from: 8px;
-    inset: auto 0.5rem calc(var(--dock-bottom) + 4.25rem) 0.5rem;
+    inset: auto 0.5rem calc(var(--dock-bottom) + 4.25rem + var(--find-h, 0px)) 0.5rem;
     justify-content: safe center;
     border-radius: 1.25rem;
   }
@@ -399,7 +399,7 @@ body.dragging .drop-hint {
 @media (max-width: 40rem) {
   .fix {
     --lift-from: 10px;
-    inset: auto 0.5rem calc(var(--dock-bottom) + 4.25rem) 0.5rem;
+    inset: auto 0.5rem calc(var(--dock-bottom) + 4.25rem + var(--find-h, 0px)) 0.5rem;
     width: auto;
     max-height: 55dvh;
     overflow: auto;
@@ -481,7 +481,7 @@ body.dragging .drop-hint {
 @media (max-width: 47.99rem) {
   .toast {
     --lift-from: 8px;
-    bottom: calc(var(--dock-bottom) + 4.5rem);
+    bottom: calc(var(--dock-bottom) + 4.5rem + var(--find-h, 0px));
   }
 }
 .toast-action {
@@ -621,7 +621,8 @@ body.dragging .drop-hint {
   @apply text-primary underline;
 }
 
-/* Find and replace, with ?editor=next: a bar under the toolbar, above the dock on phones, open while the text is edited. */
+/* Find and replace, with ?editor=next: a bar under the toolbar, above the dock on phones, open while the text is edited.
+   On phones the suggestions, the fix card and messages rise above it by --find-h, its height, set in main.ts. */
 #find-bar {
   position-anchor: --toolbar;
   position-area: bottom;

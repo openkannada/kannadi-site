@@ -33,6 +33,12 @@ const OLD_LETTERS: [old: string, modern: string][] = [
   ["ೳ", "ಂ"],
   ["\u0CDC", "ಶ್ರೀ"],
 ];
+/** The old letter for each modern letter that is 1 character: ಳ, ರ and ಂ. */
+const OLD_OF = new Map(OLD_LETTERS.filter(([, modern]) => [...modern].length === 1).map(([old, modern]) => [modern, old]));
+/** The old spellings of more than 1 letter: ನ್ and ಶ್ರೀ. */
+const OLD_SEQUENCES = OLD_LETTERS.filter(([, modern]) => [...modern].length > 1);
+/** Kannada signs, which NFC can join to the sign before them. */
+const KANNADA_SIGNS = Array.from({ length: 0x80 }, (_, i) => String.fromCodePoint(0x0c80 + i)).filter((c) => /\p{M}/u.test(c));
 
 /** Escapes the characters a pattern reads as syntax; in a Unicode pattern no others may be escaped. */
 const escape = (s: string) => s.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
@@ -62,8 +68,16 @@ function forms(char: string): string[] {
 
 const alternatives = (all: string[]) => (all.length > 1 ? `(?:${all.join("|")})` : all[0]!);
 
-/** A pattern for 1 letter or sign of the search form, in each of its spellings. */
-const letter = (c: string) => alternatives(forms(c).map(escape));
+/** A pattern for 1 letter or sign of the search form, in each of its spellings, and as its old letter. */
+const letter = (c: string) => {
+  const old = OLD_OF.get(c);
+  return alternatives([...forms(c).map((form) => [...form].map(escape).join(GAP)), ...(old ? [old] : [])]);
+};
+
+/** The signs NFC joins to `c` when they come after it, as ೂ after ೆ makes ೊ: a match must not end there. */
+const joinsAfter = (c: string) => KANNADA_SIGNS.filter((s) => [...(c + s).normalize("NFC")].length === 1);
+/** The signs NFC joins `c` to when they come before it, as ೆ before ೂ: a match must not start there. */
+const joinsBefore = (c: string) => KANNADA_SIGNS.filter((s) => [...(s + c).normalize("NFC")].length === 1);
 
 /**
  * A regular expression source for `text` that matches every spelling of it that has the same search form. A match
@@ -74,7 +88,7 @@ export function equivalentPattern(text: string, options: Pick<FindOptions, "aksh
   if (!chars.length) return "";
   const parts: string[] = [];
   for (let i = 0; i < chars.length;) {
-    const old = OLD_LETTERS.find(([, modern]) => chars.slice(i, i + [...modern].length).join("") === modern);
+    const old = OLD_SEQUENCES.find(([, modern]) => chars.slice(i, i + [...modern].length).join("") === modern);
     const n = old ? [...old[1]].length : 1;
     const spelled = chars
       .slice(i, i + n)
@@ -84,7 +98,14 @@ export function equivalentPattern(text: string, options: Pick<FindOptions, "aksh
     i += n;
   }
   const last = chars.at(-1)!;
-  const body = parts.join(GAP) + (CONSONANT.test(last) ? `${NUKTA}?` : "");
+  // Half of a vowel sign written in 2 parts is not a match: ೆ is not found in ೆ followed by ೂ, which is ೊ.
+  const before = joinsBefore(chars[0]!);
+  const after = joinsAfter(last);
+  const body =
+    (before.length ? `(?<![${before.join("")}]${GAP})` : "") +
+    parts.join(GAP) +
+    (CONSONANT.test(last) ? `${NUKTA}?` : "") +
+    (after.length ? `(?!${GAP}[${after.join("")}])` : "");
   if (!options.aksharas) return body;
   // Not after a virama, which would put the first letter inside a conjunct; not before a sign that joins it, nor,
   // after a final virama, before the consonant it would join. Invisible characters between count for nothing.

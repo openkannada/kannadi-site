@@ -770,7 +770,7 @@ function wireFind(editor: NonNullable<typeof pm>): void {
   /** Keeps the selected match clear of the toolbar and of the bar itself. */
   const reveal = () => {
     const { start, end } = editor.selected();
-    if (editor.matches().current) view.reveal(start, end, bar);
+    if (editor.matches().current) view.reveal(start, end);
   };
   const step = (backward: boolean) => {
     if (editor.findStep(backward)) reveal();
@@ -785,20 +785,30 @@ function wireFind(editor: NonNullable<typeof pm>): void {
     text.select();
   };
   const close = () => {
-    editor.find("", { aksharas: false, caseSensitive: false });
     bar.hidePopover();
     editor.focus();
   };
+  view.cover = bar;
+  // Phones lift the suggestions and the fix card above the bar by its height.
+  const lift = () => document.documentElement.style.setProperty("--find-h", isOpen() ? `${bar.offsetHeight + 8}px` : "0px");
+  new ResizeObserver(lift).observe(bar);
+  // However the bar goes, its matches go with it.
+  bar.addEventListener("toggle", (e) => {
+    lift();
+    if ((e as ToggleEvent).newState === "closed") editor.find("", { aksharas: false, caseSensitive: false });
+  });
+  /** An Enter that commits a word being composed, which Safari reports with isComposing false and keyCode 229. */
+  const composing = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229;
   ACTIONS["find"] = open;
   text.addEventListener("input", query);
   aksharas.addEventListener("change", query);
   text.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.isComposing) return;
+    if (e.key !== "Enter" || composing(e)) return;
     e.preventDefault();
     step(e.shiftKey);
   });
   replace.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.isComposing) return;
+    if (e.key !== "Enter" || composing(e)) return;
     e.preventDefault();
     byId("replace-one").click();
   });
@@ -816,7 +826,7 @@ function wireFind(editor: NonNullable<typeof pm>): void {
   });
   // Escape in the bar, or after a click that left the focus nowhere, as Safari's do; in the text it has its own uses.
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || e.defaultPrevented || !isOpen()) return;
+    if (e.key !== "Escape" || e.defaultPrevented || composing(e) || !isOpen()) return;
     const at = e.target instanceof Element ? e.target : null;
     if (at && (ui.doc.contains(at) || at.closest("[popover], dialog") !== at.closest("#find-bar"))) return;
     e.preventDefault();

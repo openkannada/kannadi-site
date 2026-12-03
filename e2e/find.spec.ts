@@ -2,7 +2,22 @@
 // whole aksharas, replacing 1 or all as 1 undo step, the bar's keys, phones, and the Kannada page.
 import { expect, type Page } from "@playwright/test";
 
-import { docText, editorPath, focusDoc, isPhone, NEXT, openEditor, openMenu, test } from "./editor.ts";
+import {
+  type Box,
+  chooseMode,
+  docText,
+  editorPath,
+  focusDoc,
+  isPhone,
+  layout,
+  NEXT,
+  openEditor,
+  openMenu,
+  overlaps,
+  settle,
+  suggestions,
+  test,
+} from "./editor.ts";
 
 const ZWNJ = "\u200C";
 /** ಕೊಡು with ೊ written as ೆ and ೂ, as some keyboards and old converters write it. */
@@ -22,6 +37,15 @@ const openFind = async (page: Page) => {
 };
 
 const count = (page: Page) => page.locator("#find-count");
+
+/** An element's box on screen. */
+const boxOf = async (page: Page, selector: string): Promise<Box> => {
+  const b = (await page.locator(selector).first().boundingBox())!;
+  return { top: b.y, bottom: b.y + b.height, left: b.x, right: b.x + b.width };
+};
+
+/** A document of `n` short lines, with `word` on the line at `at`. */
+const lines = (n: number, at = -1, word = "") => Array.from({ length: n }, (_, i) => (i === at ? `ಇಲ್ಲಿದೆ ${word}` : `ಸಾಲು ${i + 1}`)).join("\n");
 
 test.describe("on the ProseMirror editor", () => {
   test.skip(!NEXT, "Find and replace is on the ProseMirror editor, behind ?editor=next.");
@@ -146,21 +170,71 @@ test.describe("on the ProseMirror editor", () => {
   });
 
   test("the match moved to is in view, clear of the toolbar and the bar, in a long document", async ({ page }) => {
-    const lines = Array.from({ length: 120 }, (_, i) => (i === 100 ? "ಇಲ್ಲಿದೆ ಗುರಿ" : `ಸಾಲು ${i + 1}`));
-    await page.keyboard.insertText(lines.join("\n"));
+    await page.keyboard.insertText(lines(120, 100, "ಗುರಿ"));
     await openFind(page);
     await page.locator("#find-text").fill("ಗುರಿ");
     await page.keyboard.press("Enter");
     await expect(count(page)).toHaveText("1 of 1");
-    const match = page.locator(".find-current");
-    await expect(match).toBeInViewport();
-    await expect
-      .poll(async () => {
-        const [m, bar, toolbar] = await Promise.all([match, page.locator("#find-bar"), page.locator(".toolbar").first()].map((l) => l.boundingBox()));
-        const apart = (a: typeof m, b: typeof m) => !a || !b || a.y + a.height <= b.y || b.y + b.height <= a.y;
-        return apart(m, bar) && apart(m, toolbar);
-      })
-      .toBe(true);
+    await expect(page.locator(".find-current")).toBeInViewport();
+    await settle(page);
+    for (const s of [".toolbar", "#find-bar"]) expect(overlaps(await boxOf(page, ".find-current"), await boxOf(page, s)), s).toBe(false);
+  });
+
+  test("F3 from the text moves to a match out of view, and keeps it clear of the toolbar and the bar", async ({ page }) => {
+    test.skip(isPhone(page), "Phones have no F3.");
+    await page.keyboard.insertText(lines(120, 100, "ಗುರಿ"));
+    await openFind(page);
+    await page.locator("#find-text").fill("ಗುರಿ");
+    await focusDoc(page);
+    await page.keyboard.press("F3");
+    await expect(count(page)).toHaveText("1 of 1");
+    await settle(page);
+    await expect(page.locator(".find-current")).toBeInViewport();
+    for (const s of [".toolbar", "#find-bar"]) expect(overlaps(await boxOf(page, ".find-current"), await boxOf(page, s)), s).toBe(false);
+  });
+
+  test("with the bar open, the caret line and the suggestions stay clear of it while typing @layout", async ({ page }) => {
+    await page.keyboard.insertText(lines(60));
+    await openFind(page);
+    await page.locator("#find-text").fill("ಸಾಲು");
+    const clear = async (what: string) => {
+      await settle(page);
+      const l = await layout(page);
+      expect(l.caret, `${what}: a caret in the document`).not.toBeNull();
+      expect(overlaps(l.caret!, await boxOf(page, "#find-bar"), 0), `${what}: the bar covers the caret line`).toBe(false);
+      expect(l.caret!.top >= 0 && l.caret!.bottom <= l.viewport.height, `${what}: the caret line is on screen`).toBe(true);
+      return l;
+    };
+    // With Kannada keys there are no suggestions, and the caret line keeps clear of the bar on its own.
+    await focusDoc(page);
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.press("Enter");
+    await page.keyboard.insertText("ಹೊಸ ಸಾಲು");
+    await clear("Kannada keys");
+    await chooseMode(page, "english");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("nam");
+    await expect.poll(() => suggestions(page)).not.toHaveLength(0);
+    const l = await clear("English letters");
+    expect(overlaps(l.strip!, await boxOf(page, "#find-bar")), "the bar covers the suggestions").toBe(false);
+  });
+
+  test("typing right after a replacement is an undo step of its own", async ({ page }) => {
+    await page.keyboard.insertText("ನಾಡು");
+    await openFind(page);
+    await page.locator("#find-text").fill("ನಾಡು");
+    await page.locator("#find-replace").fill("ಊರು");
+    await page.locator("#replace-one").click();
+    await page.locator("#replace-one").click();
+    expect(await docText(page)).toBe("ಊರು");
+    // Escape puts the focus back in the text, with the caret right after the replacement.
+    await page.keyboard.press("Escape");
+    await page.keyboard.insertText("ಗಳು");
+    expect(await docText(page)).toBe("ಊರುಗಳು");
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await docText(page)).toBe("ಊರು");
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await docText(page)).toBe("ನಾಡು");
   });
 
   test("the tools menu opens the bar too, and Escape closes it", async ({ page }) => {

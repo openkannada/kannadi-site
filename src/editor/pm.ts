@@ -309,17 +309,18 @@ export class PmEditor implements EditorSurface {
 
   /** Replaces the selected match with `text`, as 1 undo step, and selects the next; with none selected, selects the next. */
   replaceMatch(text: string): boolean {
-    return replaceCommand(text)(this.view.state, (tr) => this.view.dispatch(tr.docChanged ? this.replacing(tr) : tr));
+    return replaceCommand(text)(this.view.state, (tr) => (tr.docChanged ? this.replacing(tr) : this.view.dispatch(tr)));
   }
 
   /** Replaces every match with `text`, as 1 undo step; how many it replaced. */
   replaceMatches(text: string): number {
-    return replaceAllWith(this.view.state, (tr) => this.view.dispatch(this.replacing(tr)), text);
+    return replaceAllWith(this.view.state, (tr) => this.replacing(tr), text);
   }
 
-  /** A replacement of matches, as an undo step of its own. */
-  private replacing(tr: Transaction): Transaction {
-    return closeHistory(tr).setMeta("inputType", "insertReplacementText");
+  /** Dispatches a replacement of matches as an undo step of its own, which typing right after it does not join. */
+  private replacing(tr: Transaction): void {
+    this.view.dispatch(closeHistory(tr).setMeta("inputType", "insertReplacementText"));
+    this.view.dispatch(closeHistory(this.view.state.tr));
   }
 
   /** The text offsets of the selection, wherever the focus is. */

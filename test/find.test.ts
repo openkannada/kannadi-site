@@ -66,6 +66,28 @@ test("a query matches every spelling Unicode treats as the same", () => {
   assert.equal(matches("ಕೇ", "ಕೇ ಕ\u0CC6\u0CD5").length, 2);
 });
 
+test("half of a vowel sign written in 2 parts is not a match, so replacing never splits one", () => {
+  const E = "\u0CC6";
+  // ಕೊ, ಕೇ, ಕೀ and ಕೋ, each written with its sign in parts.
+  const KO = `ಕ${E}\u0CC2`;
+  const KEE = `ಕ${E}\u0CD5`;
+  const KII = "ಕ\u0CBF\u0CD5";
+  const KOO = `ಕ${E}\u0CC2\u0CD5`;
+  assert.deepEqual(matches("ಕೆ", `${KO} ${KEE} ಕೆ`), [[8, "ಕೆ"]]);
+  assert.deepEqual(matches("ಕಿ", `${KII} ಕಿ`), [[4, "ಕಿ"]]);
+  assert.deepEqual(matches("ಕೊ", `${KOO} ${KO}`), [[5, KO]]);
+  // A sign on its own is not found in the second half of one either.
+  assert.deepEqual(matches("\u0CC2", `${KO} ಕು\u0CC2`), [[6, "\u0CC2"]]);
+  // Not even with an invisible character between the halves, which the search form takes out.
+  assert.deepEqual(matches("ಕೆ", `ಕ${E}${ZWNJ}\u0CC2`), []);
+  // And the halves still make the whole sign with an invisible character or a nukta between them.
+  assert.equal(matches("ಕೀ", `ಕ\u0CBF${ZWNJ}\u0CD5`).length, 1);
+  assert.equal(matches("ಕೀ", `ಕ\u0CBF${NUKTA}\u0CD5`).length, 1);
+  let state = searched([`${KO}ಡು ಕೆಲಸ`], "ಕೆ");
+  replaceAllWith(state, (tr) => (state = state.apply(tr)), "ಕಿ");
+  assert.equal(textOf(state.doc), `${KO}ಡು ಕಿಲಸ`);
+});
+
 test("ZWNJ, ZWJ and other invisible characters count for nothing, in the text and in the query", () => {
   // ಕನ್ ZWNJ ನಡ, with a ZWNJ for an explicit virama, is ಕನ್ನಡ in the search form.
   assert.deepEqual(matches("ಕನ್ನಡ", `ಕನ್${ZWNJ}ನಡ ಕನ್ನಡ`), [
@@ -103,6 +125,9 @@ test("old letters are found by their modern ones", () => {
   assert.equal(matches("ಶ್ರೀ", "\u0CDC ಶ್ರೀ").length, 2);
   // And the old letter in a query finds both.
   assert.equal(matches("ಬಾೞ್", "ಬಾೞ್ ಬಾಳ್").length, 2);
+  // An old letter inside a longer old spelling, as ಱ in ಶ್ಱೀ.
+  assert.equal(matches("ಶ್ರೀ", "ಶ್ಱೀ").length, 1);
+  assert.equal(matches("ಶ್ಱೀ", "ಶ್ಱೀ ಶ್ರೀ \u0CDC").length, 3);
   assert.equal(searchForm(`ಅವೝ ಜ${NUKTA}ೀ`), "ಅವನ್ ಜೀ");
 });
 

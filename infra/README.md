@@ -90,22 +90,26 @@ Read submissions with `npx wrangler d1 execute openkannada-interest --remote --c
 
 `/review/` is where invited Kannada readers check the lines, words and answers that wait on a reader, 1 at a time: converter lines against their original, dictionary words, the analyzer's readings and the LLM suite's answer keys. Each reader answers Correct, Fix (with the right text) or Not sure (with an optional note). The page is in no sitemap, menu, `llms.txt` or markdown mirror, and is always served noindex.
 
-It uses what the interest form already has: the D1 database `openkannada-interest` (bound as `DB`, tables from `migrations/0002_review.sql`) and the Turnstile widget `openkannada.org` with its secret `TURNSTILE_SECRET`. Review stays closed until the Worker also has the secret `REVIEW_SECRET`: until then `/review/` is the 404 page and every `/api/review/` request answers 503.
+It uses what the interest form already has: the D1 database `openkannada-interest` (bound as `DB`, tables from `migrations/0002_review.sql` and `0003_review_retire.sql`) and the Turnstile widget `openkannada.org` with its secret `TURNSTILE_SECRET`. Review stays closed until the Worker also has the secret `REVIEW_SECRET`: until then `/review/` is the 404 page and every `/api/review/` request answers 503.
 
-- **Sign-in:** an invite code per reader, 80 random bits, sent as a link (`/review/#invite=CODE`). The code stays after `#`, so it never reaches a server log. The database keeps only its SHA-256. On another device the reader types the code. Each sign-in passes a Turnstile check, and the browser keeps a signed, HttpOnly cookie for 180 days.
-- **Turnstile on writes:** signing in needs a Turnstile check, and so does saving an answer once the last check is 12 hours old; the page then runs the check again in the background. Answers are limited to 40 a minute a reader.
+- **Sign-in:** an invite code per reader, 80 random bits, sent as a link (`/review/#invite=CODE`). The code stays after `#`, so it never reaches a server log. The database keeps only its SHA-256. On another device the reader types the code. Each sign-in passes a Turnstile check, and the browser keeps a signed, HttpOnly cookie for 180 days. The Worker refuses a cookie signed more than 180 days ago; each new Turnstile check signs a new one, so a reader who keeps answering stays signed in.
+- **Turnstile on writes:** signing in needs a Turnstile check, and so does saving an answer once the last check is 12 hours old; the page then runs the check again in the background. Saves are limited to 40 a minute a reader, counting a save of the same item again.
 - **Batches:** each item belongs to a batch in `BATCHES` in `src/content/review.ts` (R1, R2, R3, R8, R11, R12). A reader can be limited to some batches. Glyph candidates fit the same item format (an image on each side) once a batch for them is added there.
 - **Admin:** import, invites and export take the bearer token `REVIEW_ADMIN_TOKEN`.
 
 ### Opening it
 
-1. Apply the migration: `npx wrangler d1 migrations apply openkannada-interest --remote`. The API token needs Account, D1, Edit. Without it, paste `migrations/0002_review.sql` into the database's console in the dashboard (Storage and databases, D1, openkannada-interest, Console).
+1. Apply the migrations: `npx wrangler d1 migrations apply openkannada-interest --remote`. The API token needs Account, D1, Edit. Without it, paste `migrations/0002_review.sql` and then `migrations/0003_review_retire.sql` into the database's console in the dashboard (Storage and databases, D1, openkannada-interest, Console), followed by this, so a later `wrangler d1 migrations apply` knows they ran:
+   ```sql
+   INSERT OR IGNORE INTO d1_migrations (name) VALUES ('0002_review.sql'), ('0003_review_retire.sql');
+   ```
+   Set the secrets only after the tables exist; until then every review request answers 502. The same goes for a later change that adds a migration: once review is open, apply it before merging, since the merge deploys a Worker that expects it.
 2. Set the 2 secrets. The second is the admin token; keep it in a password manager.
    ```bash
    openssl rand -hex 32 | npx wrangler secret put REVIEW_SECRET
    openssl rand -hex 32 > review-admin.txt && npx wrangler secret put REVIEW_ADMIN_TOKEN < review-admin.txt
    ```
-3. Build the items from local checkouts and load them. A rerun skips items already loaded, so it never touches answers.
+3. Build the items from local checkouts and load them. A rerun skips items already loaded, so it never touches answers, and lists any loaded item whose output has changed since. Add `--retire` when each file is the whole of its batches: items those batches no longer have are retired (left out of the queue, the pictures and the export, with their answers kept), and an item that comes back is restored.
    ```bash
    npm run review:build -- --root <folder with the checkouts> --nudi-html <kannada-nudi-verification.html>
    REVIEW_ADMIN_TOKEN=$(cat review-admin.txt) npm run review:load -- --url https://openkannada.org out/review/*.jsonl
@@ -119,7 +123,9 @@ curl -H "authorization: Bearer $(cat review-admin.txt)" "https://openkannada.org
 curl -H "authorization: Bearer $(cat review-admin.txt)" "https://openkannada.org/api/review/admin/export?batch=R2&answers=all" > R2-answers.tsv
 ```
 
-The first gives 1 row per item: `key`, `batch`, `kind`, `ref` (the file and line, word or item id in its own repository), `output` (our text), `status`, `answer` (the text to keep), the counts and the readers. `status` is `accepted` when every reader who answered said Correct, `fixed` when they all gave the same fix, `conflict` when they disagree, `unsure` when all said Not sure, and `open` with no answer yet. Lines of a multi-line answer are joined with ` | `. The second gives every answer with its reader.
+Both name readers by id. Add `&labels=1` for the names they were invited under, and `&disabled=include` to count answers from readers you have disabled, which are left out otherwise. Keep names out of anything you commit to a public repository.
+
+The first gives 1 row per item: `key`, `batch`, `kind`, `ref` (the file and line, word or item id in its own repository), `output` (our text), `status`, `answer` (the text to keep), the counts and the readers. `status` is `accepted` when every reader who answered said Correct, `fixed` when they all gave the same fix, `conflict` when they disagree, `unsure` when all said Not sure, and `open` with no answer yet. Lines of a multi-line answer are joined with ` | `. Retired items are left out. The second gives every answer with its reader.
 
 To stop a reader: `curl -X POST -H "authorization: Bearer ..." https://openkannada.org/api/review/admin/readers/<id>/disable`; `GET /api/review/admin/readers` lists them. To close review, delete `REVIEW_SECRET` with `npx wrangler secret delete REVIEW_SECRET`; answers stay in D1.
 

@@ -4,10 +4,14 @@ import { DatabaseSync } from "node:sqlite";
 
 import type { ReviewDb, Stmt } from "../src/lib/review/store.ts";
 
-export function reviewDb(): ReviewDb & { sqlite: DatabaseSync } {
+/** With `interleave`, each statement waits a turn of the event loop first, as a statement sent to D1 does, so
+ *  statements from requests made at once run in between each other's. */
+export function reviewDb(opts: { interleave?: boolean } = {}): ReviewDb & { sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(":memory:");
   const dir = new URL("../migrations/", import.meta.url);
   for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql")).sort()) sqlite.exec(readFileSync(new URL(f, dir), "utf8"));
+  let inBatch = false;
+  const turn = () => (opts.interleave && !inBatch ? new Promise((r) => setTimeout(r, 0)) : Promise.resolve());
   const stmt = (sql: string, values: unknown[] = []): Stmt => {
     const s = () => sqlite.prepare(sql);
     // D1 refuses undefined with D1_TYPE_ERROR, so the stand-in does too.
@@ -15,15 +19,17 @@ export function reviewDb(): ReviewDb & { sqlite: DatabaseSync } {
     const args = () => values as never[];
     return {
       bind: (...v) => stmt(sql, v),
-      first: async <T>() => (s().get(...args()) ?? null) as T | null,
-      all: async <T>() => ({ results: s().all(...args()) as T[] }),
-      run: async () => ({ meta: { changes: Number(s().run(...args()).changes) } }),
+      first: async <T>() => (await turn(), (s().get(...args()) ?? null) as T | null),
+      all: async <T>() => (await turn(), { results: s().all(...args()) as T[] }),
+      run: async () => (await turn(), { meta: { changes: Number(s().run(...args()).changes) } }),
     };
   };
   return {
     sqlite,
     prepare: (sql) => stmt(sql),
     async batch(statements) {
+      await turn();
+      inBatch = true;
       sqlite.exec("BEGIN");
       try {
         const out = [];
@@ -33,6 +39,8 @@ export function reviewDb(): ReviewDb & { sqlite: DatabaseSync } {
       } catch (e) {
         sqlite.exec("ROLLBACK");
         throw e;
+      } finally {
+        inBatch = false;
       }
     },
   };

@@ -113,6 +113,10 @@ export const REVIEW_COPY = {
   slow: "That was fast. Wait a moment, then save again.",
   empty: "There is nothing for you to check yet. We will tell you when there is.",
   signOut: "Sign out on this device",
+  signedInAs: "Signed in as",
+  switchAsk: "You are signed in on this device as {label}. Sign in with the code in this link instead?",
+  switchYes: "Use the code in this link",
+  switchNo: "Stay signed in",
   keys: "Keys: 1 correct, 2 fix, 3 not sure, Backspace back.",
   closed: "Reader review is not open.",
 } as const;

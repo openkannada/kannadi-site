@@ -17,6 +17,7 @@ import {
   type Reader,
   readerByCodeHash,
   readerById,
+  retireMissing,
   type ReviewDb,
   saveAnswer,
   setDisabled,
@@ -81,10 +82,20 @@ async function readJson(request: Request, max: number): Promise<Record<string, u
 }
 
 export async function handleReview(request: Request, env: ReviewEnv, options: ReviewOptions): Promise<Response> {
+  if (!reviewOpen(env)) return json(503, { error: "closed" });
+  try {
+    return await route(request, env, options);
+  } catch (e) {
+    // A D1 error, such as a missing table when the secret was set before the migration ran.
+    console.error("reader review", e);
+    return json(502, { error: "unavailable" });
+  }
+}
+
+async function route(request: Request, env: ReviewEnv, options: ReviewOptions): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.slice(REVIEW_API.length);
   const now = (options.now ?? (() => new Date()))();
-  if (!reviewOpen(env)) return json(503, { error: "closed" });
   const db = env.DB!;
   const secret = env.REVIEW_SECRET!;
 
@@ -100,7 +111,8 @@ export async function handleReview(request: Request, env: ReviewEnv, options: Re
     return json(200, { siteKey: env.REVIEW_TURNSTILE_SITE_KEY || options.siteKey, batches: Object.entries(BATCHES).map(([id, b]) => ({ id, name: b.name, kind: b.kind })) });
   }
 
-  const session = await readSession(secret, cookieFrom(request.headers.get("cookie")));
+  const cookie = cookieFrom(request.headers.get("cookie"));
+  const session = await readSession(secret, cookie, now.getTime());
 
   if (path === "session" && request.method === "POST") {
     const body = await readJson(request, MAX_BODY);
@@ -127,7 +139,7 @@ export async function handleReview(request: Request, env: ReviewEnv, options: Re
 
   // Everything below needs a signed-in reader whose invite is still valid.
   const reader = session ? await readerById(db, session.reader) : null;
-  if (!session || !reader) return json(401, { error: "signin" }, session ? { "set-cookie": clearCookie() } : {});
+  if (!session || !reader) return json(401, { error: "signin" }, cookie ? { "set-cookie": clearCookie() } : {});
 
   if (path === "me" && request.method === "GET") {
     return json(200, { label: reader.label, fresh: checkFresh(session, now.getTime()), batches: await progress(db, reader) });
@@ -156,7 +168,7 @@ export async function handleReview(request: Request, env: ReviewEnv, options: Re
 
   const mediaMatch = /^media\/([0-9a-f]{64})$/.exec(path);
   if (mediaMatch && request.method === "GET") {
-    const m = await media(db, mediaMatch[1]!);
+    const m = await media(db, reader, mediaMatch[1]!);
     if (!m) return json(404, { error: "media" });
     return new Response(m.bytes, {
       headers: {
@@ -194,6 +206,18 @@ async function admin(request: Request, env: ReviewEnv, db: ReviewDb, path: strin
     return json(200, await importItems(db, items, now));
   }
 
+  if (path === "retire" && request.method === "POST") {
+    const body = await readJson(request, MAX_ADMIN_BODY);
+    const batch = body?.batch;
+    const keys = body?.keys;
+    if (!isBatch(batch)) return json(400, { error: "batch" });
+    // An empty list would retire the whole batch; that is never what a full import means.
+    if (!Array.isArray(keys) || !keys.length || !keys.every((k) => typeof k === "string" && k.startsWith(`${batch}/`))) {
+      return json(400, { error: `send { batch, keys: [...] } with every key of a full import of ${batch}` });
+    }
+    return json(200, await retireMissing(db, batch, keys, now));
+  }
+
   if (path === "readers" && request.method === "POST") {
     const body = await readJson(request, MAX_BODY);
     const label = typeof body?.label === "string" ? body.label.trim() : "";
@@ -215,8 +239,10 @@ async function admin(request: Request, env: ReviewEnv, db: ReviewDb, path: strin
   if (path === "export" && request.method === "GET") {
     const batch = url.searchParams.get("batch");
     if (batch !== null && !isBatch(batch)) return json(400, { error: "batch" });
-    const rows = await answerRows(db, batch);
-    const body = url.searchParams.get("answers") === "all" ? answersTsv(rows) : itemsTsv(rows);
+    // Reader labels and disabled readers' answers only when asked for, so a default export can go to a public repo.
+    const rows = await answerRows(db, batch, { disabled: url.searchParams.get("disabled") === "include" });
+    const opts = { labels: url.searchParams.get("labels") === "1" };
+    const body = url.searchParams.get("answers") === "all" ? answersTsv(rows, opts) : itemsTsv(rows, opts);
     return new Response(body, { headers: { "content-type": "text/tab-separated-values; charset=utf-8", ...BASE_HEADERS } });
   }
 

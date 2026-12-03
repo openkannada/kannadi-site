@@ -15,7 +15,7 @@ if (!INTEREST.open) {
 }
 const { twin: _twin, ...home } = HOME;
 const page = { ...home, title: C.title, description: C.description };
-const copy = { kinds: KIND_COPY, verdicts: C.verdicts, done: C.done, left: C.left, allDone: C.allDone, saved: C.saved, failed: C.failed, wrong: C.invite.wrong, checking: C.invite.checking, checkAgain: C.checkAgain, checkFailed: C.checkFailed, slow: C.slow, empty: C.empty, correction: C.correction, unsureNote: C.unsureNote, correctionHint: C.correctionHint };
+const copy = { kinds: KIND_COPY, verdicts: C.verdicts, done: C.done, left: C.left, allDone: C.allDone, saved: C.saved, failed: C.failed, wrong: C.invite.wrong, checking: C.invite.checking, checkAgain: C.checkAgain, checkFailed: C.checkFailed, slow: C.slow, empty: C.empty, signedInAs: C.signedInAs, switchAsk: C.switchAsk, correction: C.correction, unsureNote: C.unsureNote, correctionHint: C.correctionHint };
 ---
 <Base page={page} noindex>
   <div class="wrap-column rv" id="review" data-copy={JSON.stringify(copy)}>
@@ -23,6 +23,14 @@ const copy = { kinds: KIND_COPY, verdicts: C.verdicts, done: C.done, left: C.lef
     <p class="rv-intro">{C.intro}</p>
 
     <p class="rv-closed" id="rv-closed" hidden>{C.closed}</p>
+
+    <section class="rv-switch" id="rv-switch" hidden>
+      <p class="rv-switch-text" id="rv-switch-text"></p>
+      <div class="rv-row">
+        <button type="button" class="btn btn-primary" id="rv-switch-yes">{C.switchYes}</button>
+        <button type="button" class="btn btn-quiet" id="rv-switch-no">{C.switchNo}</button>
+      </div>
+    </section>
 
     <form class="rv-signin" id="rv-signin" hidden>
       <h2 class="rv-h2">{C.invite.heading}</h2>
@@ -93,6 +101,7 @@ const copy = { kinds: KIND_COPY, verdicts: C.verdicts, done: C.done, left: C.lef
         <p class="rv-status" id="rv-status" role="status" aria-live="polite"></p>
       </div>
       <p class="rv-hint rv-keys">{C.keys}</p>
+      <p class="rv-hint rv-who" id="rv-who"></p>
       <button type="button" class="rv-signout" id="rv-signout">{C.signOut}</button>
     </section>
   </div>
@@ -138,6 +147,7 @@ const copy = { kinds: KIND_COPY, verdicts: C.verdicts, done: C.done, left: C.lef
     color: var(--accent-foreground);
   }
   .rv-signin,
+  .rv-switch,
   .rv-card {
     display: grid;
     gap: 1rem;
@@ -332,6 +342,9 @@ const copy = { kinds: KIND_COPY, verdicts: C.verdicts, done: C.done, left: C.lef
     border-radius: var(--radius);
     background: var(--accent);
     color: var(--accent-foreground);
+  }
+  .rv-switch-text {
+    margin: 0;
   }
   .rv-keys {
     display: none;

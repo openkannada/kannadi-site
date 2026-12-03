@@ -18,6 +18,8 @@ interface Copy {
   checkFailed: string;
   slow: string;
   empty: string;
+  signedInAs: string;
+  switchAsk: string;
   correction: string;
   unsureNote: string;
   correctionHint: string;
@@ -134,6 +136,7 @@ export async function start(root: HTMLElement): Promise<void> {
   async function refreshProgress() {
     const me = await api("me");
     if (me.status === 401) return showSignin();
+    $("rv-who").textContent = `${copy.signedInAs} ${String(me.data.label ?? "")}`;
     batches = (me.data.batches as BatchProgress[]) ?? [];
     showProgress();
   }
@@ -271,11 +274,13 @@ export async function start(root: HTMLElement): Promise<void> {
 
   function showSignin() {
     work.hidden = true;
+    $("rv-switch").hidden = true;
     signin.hidden = false;
   }
 
   async function showWork() {
     signin.hidden = true;
+    $("rv-switch").hidden = true;
     work.hidden = false;
     await refreshProgress();
     batchSelect.replaceChildren(
@@ -302,18 +307,47 @@ export async function start(root: HTMLElement): Promise<void> {
   const codeInput = signin.querySelector<HTMLInputElement>("input[name=code]")!;
   const signinStatus = signin.querySelector<HTMLElement>(".rv-status")!;
   const fromLink = inviteFrom(location.hash);
-  if (fromLink) {
-    codeInput.value = fromLink;
-    history.replaceState(null, "", location.pathname);
+  if (fromLink) history.replaceState(null, "", location.pathname);
+
+  /** Signs in with a link's code, but asks first when this device is already signed in, maybe as someone else. */
+  let linkCode = "";
+  async function useLink(code: string) {
+    const me = await api("me");
+    if (me.status !== 200) return signInWith(code);
+    linkCode = code;
+    work.hidden = true;
+    signin.hidden = true;
+    $("rv-switch-text").textContent = copy.switchAsk.replace("{label}", String(me.data.label ?? ""));
+    $("rv-switch").hidden = false;
+    $("rv-switch").scrollIntoView({ block: "nearest" });
   }
+  /** Set while a link's code is replacing a session, so a code that fails goes back to that session. */
+  let switching = false;
+  function signInWith(code: string) {
+    codeInput.value = code;
+    showSignin();
+    signin.requestSubmit();
+  }
+  $("rv-switch-yes").addEventListener("click", () => {
+    switching = true;
+    signInWith(linkCode);
+  });
+  $("rv-switch-no").addEventListener("click", () => void showWork());
   signin.addEventListener("submit", async (e) => {
     e.preventDefault();
     signinStatus.textContent = copy.checking;
+    const wasSwitching = switching;
+    switching = false;
     try {
       const tok = await token(siteKey, $("rv-signin-check"));
       const r = await api("session", { method: "POST", body: { code: codeInput.value, turnstile: tok } });
       if (r.status !== 200) {
         signinStatus.textContent = copy.wrong;
+        // The session the link was to replace still works, so go back to it.
+        if (wasSwitching && (await api("me")).status === 200) {
+          await showWork();
+          say(copy.wrong);
+        }
         return;
       }
       signinStatus.textContent = "";
@@ -375,15 +409,11 @@ export async function start(root: HTMLElement): Promise<void> {
   addEventListener("hashchange", () => {
     const code = inviteFrom(location.hash);
     if (!code) return;
-    codeInput.value = code;
     history.replaceState(null, "", location.pathname);
-    showSignin();
-    signin.requestSubmit();
+    void useLink(code);
   });
 
-  if (fromLink) {
-    showSignin();
-    signin.requestSubmit();
-  } else if ((await api("me")).status === 200) await showWork();
+  if (fromLink) await useLink(fromLink);
+  else if ((await api("me")).status === 200) await showWork();
   else showSignin();
 }

@@ -51,11 +51,11 @@ export const LIVE = {
 } as const;
 
 /**
- * The developer docs at /docs/, built with Starlight from src/content/docs/docs. Held until they are published:
- * only KANNADA_DRAFTS=1 builds build them, as for draft pages.
+ * The developer docs at /docs/, built with Starlight from src/content/docs/docs. Set published to false to hold
+ * them again: then only KANNADA_DRAFTS=1 builds build them, as for draft pages.
  */
 export const DOCS = {
-  published: false,
+  published: true,
 } as const;
 
 /** Whether this build includes the developer docs. */

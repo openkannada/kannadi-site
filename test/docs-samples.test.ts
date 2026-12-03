@@ -68,8 +68,8 @@ test("links to /paths in the docs get the site's base path, and other links stay
   assert.equal(root.url, "/docs/");
 });
 
-test("the docs are held: only a drafts build builds them until they are published", () => {
-  assert.equal(DOCS.published, false);
-  assert.equal(buildsDocs({}), false);
+test("the docs are published: every build builds them", () => {
+  assert.equal(DOCS.published, true);
+  assert.equal(buildsDocs({}), true);
   assert.equal(buildsDocs({ KANNADA_DRAFTS: "1" }), true);
 });

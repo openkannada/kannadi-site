@@ -18,7 +18,7 @@ With Rust 1.89 or later, from crates.io:
 cargo install --locked kannadi-cli
 ```
 
-Prebuilt binaries of release 0.1.0 convert TXT, HTML, DOCX and PDF files. `normalize`, `type`, and DOC and RTF input are in the crates.io build above and come to the binaries with the next release.
+Or install a prebuilt binary with Homebrew or the installer scripts. `normalize`, `type`, and DOC and RTF input need kannadi 0.2.0 or later.
 
 ```sh test os=macos title="macOS"
 brew install openkannada/tap/kannadi
@@ -155,4 +155,4 @@ The [command reference](/docs/kannadi/cli-reference/) has every command and opti
 
 ## License
 
-The code and the glyph tables are under MIT or Apache-2.0, at your choice. The typing model and its Dakshina test sets are under CC BY-SA 4.0, and the search word lists under CC BY 4.0. The [license section of the README](https://github.com/openkannada/kannadi#license) lists every exception, and [REUSE.toml](https://github.com/openkannada/kannadi/blob/main/REUSE.toml) gives the license of every file.
+The code and the glyph tables are under MIT or Apache-2.0, at your choice. The typing model in `kannadi-typing` and its Dakshina test sets are under CC BY-SA 4.0, so `kannadi-typing` and `kannadi-cli`, which bundle the model, are under `(MIT OR Apache-2.0) AND CC-BY-SA-4.0`. The search word lists are under CC BY 4.0. The [license section of the README](https://github.com/openkannada/kannadi#license) lists every exception, and [REUSE.toml](https://github.com/openkannada/kannadi/blob/main/REUSE.toml) gives the license of every file.

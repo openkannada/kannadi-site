@@ -1,0 +1,90 @@
+---
+title: kannada-ocr
+description: Read printed Kannada from scans with Tesseract and the kan_ft_ofl4 model, trained for old letterpress books. Install, run and accuracy.
+sidebar:
+  label: OCR model
+  order: 1
+fixtures:
+  - src/assets/docs/page.png
+---
+
+import page from "../../../../assets/docs/page.png";
+
+kannada-ocr is open OCR for printed Kannada, built for the old letterpress books that stock OCR reads worst. Its model, `kan_ft_ofl4`, is a fine-tuned Tesseract model: 1 file that any Tesseract 5 install can load. It gets 5.8% of characters wrong on 60 pages of Kannada books printed 1868 to 1948, against 8.7% for Tesseract's stock `kan` model.
+
+## Install Tesseract
+
+```sh test os=macos title="macOS"
+brew install tesseract
+```
+
+```sh test os=linux title="Debian and Ubuntu"
+sudo apt-get install -y tesseract-ocr
+```
+
+The model was tested with Tesseract 5.5.5. On Windows, use the [installer the Tesseract project links to](https://tesseract-ocr.github.io/tessdoc/Installation.html).
+
+## Get the model
+
+```sh test
+mkdir -p tessdata
+curl -sSL -o tessdata/kan_ft_ofl4.traineddata https://github.com/openkannada/kannada-ocr/releases/download/v0.3.0/kan_ft_ofl4.traineddata
+shasum -a 256 tessdata/kan_ft_ofl4.traineddata
+```
+
+```text output
+4b7610d43b65e152ae0d093f2303df7c22ca516bf1745c9816d42222c63bbf30  tessdata/kan_ft_ofl4.traineddata
+```
+
+The checksum must match. On Linux without `shasum`, `sha256sum` prints the same line. In Windows PowerShell, download the file from the same link and check it with:
+
+```powershell norun="Windows only" title="Windows PowerShell"
+Get-FileHash -Algorithm SHA256 tessdata\kan_ft_ofl4.traineddata
+```
+
+## Read a page
+
+Save this image as `page.png`, or use a scan of your own:
+
+<a href={page.src} download="page.png"><img src={page.src} width={page.width} height={page.height} alt="2 lines of printed Kannada text, black on white." /></a>
+
+```sh test
+tesseract page.png stdout --tessdata-dir tessdata -l kan_ft_ofl4 --oem 1 --psm 4
+```
+
+```text output
+ಕನ್ನಡದ ಹಳೆಯ ಪುಸ್ತಕಗಳನ್ನು ಓದಲು ಈ ಮಾದರಿ ನೆರವಾಗುತ್ತದೆ.
+ಒಂದು ಪುಟದ ಚಿತ್ರವನ್ನು ಕೊಟ್ಟರೆ ಅದರ ಪಠ್ಯ ಸಿಗುತ್ತದೆ.
+```
+
+Tesseract also prints a line such as `Estimating resolution as 596` to standard error; the text goes to standard output. Write to a file by giving a base name in place of `stdout`: `tesseract page.png out ...` writes `out.txt`. Tesseract also writes searchable PDF (`pdf`), hOCR (`hocr`) and TSV with word boxes (`tsv`) when you add those names at the end of the command.
+
+## Options that matter
+
+| Option | Use |
+|---|---|
+| `--psm 4` | Old books set in 1 column, and single blocks of text |
+| `--psm 3` | Pages set in 2 columns; Tesseract finds the columns |
+| `--oem 1` | The LSTM engine, which the model is |
+| `--tessdata-dir DIR` | Where the `.traineddata` file is, if it is not in Tesseract's own tessdata folder |
+
+## Accuracy
+
+Character error rate on the test split, lower is better, on the samples shared by every model, as the [model card](https://github.com/openkannada/kannada-ocr/blob/main/docs/model-card.md#results) states it. `kan_ft_ofl4` was measured with Tesseract 5.5.5 and stock `kan` with Tesseract 5.5.4.
+
+| Set | Stock `kan` | `kan_ft_ofl4` |
+|---|---|---|
+| Old print 1868 to 1948, 60 Wikisource pages, psm 4 | 8.7% | 5.8% |
+| Degraded words from old books, 400 | 24.4% | 14.8% |
+| Modern print, 600 MILE lines | 3.8% | 2.7% |
+| Modern print, 30 MILE pages, psm 3 | 7.3% | 5.5% |
+
+`kan_ft_ofl4` beats stock `kan` on every set, by 1.1 to 9.6 points. Against `kan_ft_ofl3`, the model of release v0.2.0, degraded words improve from 17.0% to 14.8% and modern print is level within 0.1 points. [docs/results.md](https://github.com/openkannada/kannada-ocr/blob/main/docs/results.md) has word and akshara error rates, timings and how the sets are defined, and the [model card](https://github.com/openkannada/kannada-ocr/blob/main/docs/model-card.md) its training data and how it compares with `kan_ft_ofl3`.
+
+## Train or measure your own
+
+The repository also has the benchmark of 4 evaluation sets, a pipeline that renders Kannada in openly licensed fonts and degrades it to look like scans, and a CPU recipe that fine-tunes Tesseract. The [README](https://github.com/openkannada/kannada-ocr#setup) and [docs/training.md](https://github.com/openkannada/kannada-ocr/blob/main/docs/training.md) cover them.
+
+## License
+
+The model files are under Apache-2.0; if you redistribute the model, include `LICENSE-MODEL` and `NOTICE` from the [release](https://github.com/openkannada/kannada-ocr/releases/tag/v0.3.0). The code is under MIT or Apache-2.0, at your choice, and the docs and results under CC BY 4.0. The sample image on this page was made for these docs from Tiro Kannada, a font under the SIL Open Font License, and is under CC BY 4.0.

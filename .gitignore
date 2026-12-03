@@ -13,3 +13,5 @@ dist-site/
 dist-drafts
 test-results/
 playwright-report/
+out/
+.docs-run/

@@ -1,9 +1,10 @@
 // Tests for the reader review importers, 1 per backlog source: npm test
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { checkItem } from "../src/lib/review/items.ts";
-import { analyses, contentKey, converterFixture, readersFirst, dictionaryChecklist, legacyImages, llmSuite, nudiVerification, sourceLink, tsvLines } from "../scripts/review/sources.ts";
+import { checkItem, decodeImage } from "../src/lib/review/items.ts";
+import { analyses, contentKey, converterFixture, readersFirst, dictionaryChecklist, fixturePictures, PICTURES, llmSuite, nudiVerification, sourceLink, tsvLines } from "../scripts/review/sources.ts";
 
 const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==";
 const valid = (items: unknown[]) => items.forEach((it) => assert.deepEqual(checkItem(it).ok, true, JSON.stringify(checkItem(it))));
@@ -57,11 +58,20 @@ test("sourceLink keeps archive links and finds the page", () => {
   assert.deepEqual(sourceLink("written for kannadi"), {});
 });
 
-test("pictures from the legacy-encodings review page are found by glyph codes", () => {
-  const review = `<div class="item" data-id="kan-eng-0007"><div class="num">1</div><img alt="line 1" src="data:image/png;base64,${PNG}">`;
-  const lines = "id\tstatus\tcodes\texpected\nkan-eng-0007\tconfirmed\tC4 DE\tರಾ\nkan-eng-0008\tconfirmed\tC9 DC\tಮ\n";
-  const map = legacyImages(review, [lines]);
-  assert.deepEqual([...map], [["C4 DE", PNG]]);
+test("pictures drawn from the archived PDFs are found by glyph codes", () => {
+  const map = fixturePictures(`# Pictures.\n# Columns: glyph codes, PNG in base64.\nC4 DE 20 C9\t${PNG}\n`);
+  assert.deepEqual([...map], [["C4 DE 20 C9", PNG]]);
+  const items = converterFixture("kan-eng.tsv", "C4 DE 20 C9\tರಾ ಮ\thttps://web.archive.org/web/2004/http://kar.nic.in/b.pdf\n", "R12", map);
+  assert.equal(items[0]!.source.image?.data, PNG);
+});
+
+test("every committed converter picture is a PNG reader review accepts", () => {
+  const map = fixturePictures(readFileSync(PICTURES, "utf8"));
+  assert.ok(map.size > 300, `only ${map.size} pictures`);
+  for (const [codes, data] of map) {
+    assert.match(codes, /^[0-9A-F]{2}( [0-9A-F]{2})*$/);
+    assert.equal(decodeImage({ type: "image/png", data }).ok, true, codes);
+  }
 });
 
 test("R3: each dictionary check-list row is an item with the English word, the main word and the next ones", () => {

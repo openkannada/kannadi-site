@@ -11,6 +11,7 @@ This site is part of Open Kannada. Copyright 2026 The Open Kannada Authors: ever
 | Images we make: logos, icons, Open Graph cards, screenshots | CC BY 4.0 | The letters in the logos are Noto Sans Kannada outlines, and the Open Graph cards are set in Neha Sans and Noto Sans, all under the SIL Open Font License. Names and logos are also covered by the section below. |
 | Photos of the founding members in `src/assets/people/` and of our family in `src/assets/family/` | All rights reserved | `LICENSES/LicenseRef-AllRightsReserved.txt`. Not for reuse without permission. |
 | `data/words.tsv` | CC BY-SA 4.0 | See below. |
+| `data/review/converter-pictures.tsv` | Excerpts | `LICENSES/LicenseRef-Excerpts.txt`. See below. |
 | Fonts in `src/fonts/` | SIL Open Font License 1.1 | See below. |
 
 `REUSE.toml` records the same thing per path, and `reuse lint` checks that every file is covered.
@@ -18,6 +19,7 @@ This site is part of Open Kannada. Copyright 2026 The Open Kannada Authors: ever
 ## Third-party material
 
 - **`data/words.tsv`:** the 30,000 most common words in the article text of Kannada Wikipedia, with their counts. It is derived from the work of Kannada Wikipedia contributors, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Its header gives the source dump and the changes made. The share-alike terms apply to this file alone. The site credits it in the footer of every page.
+- **`data/review/converter-pictures.tsv`:** pictures of single lines from Karnataka government documents, each drawn with the document's own embedded font from its Internet Archive copy, for the reader review at /review/. The source of each line is in kannadi's converter fixtures. The licenses of this repository do not cover these excerpts; see `LICENSES/LicenseRef-Excerpts.txt`.
 - **The typing model, `kn.typing`:** built by `scripts/build-wasm.sh` from the kannadi checkout in `kannadi.rev` and served gzipped with the editor for `?typing=next`; it is not in this repository. It is adapted from Aksharantar (AI4Bharat), the Dakshina lexicons (Google) and Kannada Wikipedia, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); kannadi's `crates/kannadi-typing/README.md` lists the sources. The share-alike terms apply to that file alone. The brand page credits it.
 - **Fonts:** all under the SIL Open Font License 1.1. `public/fonts/OFL.txt` has the license and each font's copyright line.
   - Neha Sans and Neha Serif 1.000, from https://github.com/openkannada/neha-fonts/releases/tag/v1.000: copyright 2022 The Noto Project Authors and 2026 The Open Kannada Authors. They are based on Noto Sans Kannada and Noto Serif Kannada. The files are the release's woff2 files, unchanged.

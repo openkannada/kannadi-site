@@ -96,6 +96,8 @@ let settings: Settings = { mode: "kannada", font: "sans", autoConvert: true, zer
 let fileName = S.files.defaultName;
 let countTimer: ReturnType<typeof setTimeout> | undefined;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/** What onChange last saw of the problems a person kept or ignored. */
+let lastKept = "";
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 const files = () => import("./files.ts");
@@ -211,11 +213,14 @@ const issues = new Issues(editor, kannadi, {
   scheme: () => (composer.mode === "iso15919" ? "iso15919" : "baraha"),
   onChange(i) {
     ui.chip.hidden = i.total === 0;
-    ui.chip.dataset.kind = i.unknown.length ? "unknown" : "malformed";
+    ui.chip.dataset.kind = i.unknown.length ? "unknown" : i.malformed.length || i.typos.length ? "malformed" : "spelling";
     ui.problemCount.textContent = num(i.total);
     ui.chip.setAttribute("aria-label", count(i.total, S.problems.chipLabel));
     if (i.total === 0) byId("problems-panel").hidePopover?.();
-    // Keeping a spelling changes no text, so save here too.
+    // Keeping a glyph or a spelling, or ignoring a word, changes no text, so save here when one of those changed.
+    const kept = `${i.unknown.length} ${i.kept.length} ${spelling.ignoredWords.length}`;
+    if (kept === lastKept) return;
+    lastKept = kept;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => void save(), 500);
   },

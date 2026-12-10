@@ -49,6 +49,8 @@ export class Issues {
   kept: Anchor[] = [];
   /** Words the spell checker does not know, followed through edits until it checks again. */
   spelling: SpellMark[] = [];
+  /** The spelling marks shown, worked out once per draw. */
+  private shown: SpellMark[] = [];
   open: Problem | null = null;
   private timer: ReturnType<typeof setTimeout> | 0 = 0;
   /** Counts fix cards asked for, so suggestions that arrive late open only the latest. */
@@ -76,7 +78,7 @@ export class Issues {
   }
 
   get total(): number {
-    return this.unknown.length + this.malformed.length / 2 + this.typos.length + this.spelled().length;
+    return this.unknown.length + this.malformed.length / 2 + this.typos.length + this.shown.length;
   }
 
   /** Takes the spell checker's latest marks. */
@@ -86,13 +88,31 @@ export class Issues {
     this.list();
   }
 
-  /** The spelling marks, except where another problem covers the word: that problem says more, and its fix comes first. */
+  /** The spelling marks shown, as of the last draw. */
   spelled(): SpellMark[] {
-    const others: number[] = [...this.unknown.flatMap((u) => [u.offset, u.offset + u.glyph.length]), ...this.malformed, ...this.typos.flatMap((t) => [t.start, t.end])];
-    if (!others.length) return this.spelling;
-    return this.spelling.filter((m) => {
-      for (let i = 0; i + 1 < others.length; i += 2) if (others[i]! < m.end && others[i + 1]! > m.start) return false;
-      return true;
+    return this.shown;
+  }
+
+  /**
+   * The spelling marks, except where another problem covers the word, or a likely typo the writer kept: that problem
+   * says more, and its fix comes first.
+   */
+  private spellingShown(): SpellMark[] {
+    const others: [number, number][] = [
+      ...this.unknown.map((u): [number, number] => [u.offset, u.offset + u.glyph.length]),
+      ...this.typos.map((t): [number, number] => [t.start, t.end]),
+      ...this.kept.map((k): [number, number] => [k.offset, k.offset + k.glyph.length]),
+    ];
+    for (let i = 0; i + 1 < this.malformed.length; i += 2) others.push([this.malformed[i]!, this.malformed[i + 1]!]);
+    if (!others.length || !this.spelling.length) return this.spelling;
+    others.sort((a, b) => a[0] - b[0]);
+    // Each range ends no earlier than the ones before it, so one pass over the sorted marks finds every overlap.
+    for (let i = 1; i < others.length; i++) others[i]![1] = Math.max(others[i]![1], others[i - 1]![1]);
+    const marks = [...this.spelling].sort((a, b) => a.start - b.start);
+    let i = 0;
+    return marks.filter((m) => {
+      while (i < others.length && others[i]![1] <= m.start) i++;
+      return !(i < others.length && others[i]![0] < m.end);
     });
   }
 
@@ -169,9 +189,10 @@ export class Issues {
       "typo",
       this.typos.flatMap((t) => [t.start, t.end]),
     );
+    this.shown = this.spellingShown();
     this.editor.highlight(
       "spelling",
-      this.spelled().flatMap((m) => [m.start, m.end]),
+      this.shown.flatMap((m) => [m.start, m.end]),
     );
     this.ui.onChange(this);
   }
@@ -183,7 +204,7 @@ export class Issues {
       out.push({ kind: "malformed", start: this.malformed[i]!, end: this.malformed[i + 1]! });
     }
     for (const t of this.typos) out.push({ kind: "typo", start: t.start, end: t.end });
-    for (const m of this.spelled()) out.push({ kind: "spelling", start: m.start, end: m.end });
+    for (const m of this.shown) out.push({ kind: "spelling", start: m.start, end: m.end });
     return out.sort((a, b) => a.start - b.start);
   }
 

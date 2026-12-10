@@ -9,7 +9,7 @@ import { parseHTML } from "linkedom";
 import { Issues } from "../src/editor/issues.ts";
 import { fixes, malformed, transliterate, typos } from "../src/editor/kannadi.ts";
 import type { Keep } from "../src/editor/sources.ts";
-import { ADDED, addedWords, answer, type SpellBackend, type SpellMark, Spelling, type SpellState } from "../src/editor/spell.ts";
+import { ADDED, addedWords, answer, type SpellBackend, type SpellMark, type SpellRequest, SpellerStopped, Spelling, type SpellState, workerBackend } from "../src/editor/spell.ts";
 import type { Edit } from "../src/editor/text.ts";
 import { initSync as initKannadi } from "../src/editor/wasm/kannadi_wasm.js";
 import { initSync, Speller } from "../src/editor/spell/kannada_spell_wasm.js";
@@ -182,6 +182,105 @@ test("a speller that fails to load leaves no marks and says so only in its state
   assert.deepEqual(await spelling.suggest("ಕನನಡ"), []);
 });
 
+test("a document of more than 4000 lines keeps the marks on every line, and an edit checks only the line it changed", async () => {
+  const lines = Array.from({ length: 5000 }, (_, i) => `ಇದು ಕನನಡ ${i}`);
+  const { doc, spelling, be, settle } = setup(lines.join("\n"));
+  spelling.changed();
+  await settle();
+  assert.equal(spelling.marks.length, 5000);
+  assert.equal(spelling.marks[0]!.start, 4, "the first line keeps its mark");
+  lines[2500] = "ಇದು ಕನ್ನಡ 2500";
+  doc.text = lines.join("\n");
+  be.checked.length = 0;
+  spelling.changed();
+  await settle();
+  assert.deepEqual(be.checked, ["ಇದು ಕನ್ನಡ 2500"]);
+  assert.equal(spelling.marks.length, 4999);
+});
+
+test("results for a paragraph no longer in the text are forgotten", async () => {
+  const { doc, spelling, be, settle } = setup("ಇದು ಕನನಡ\nಮರಗಳಲ್ಲೀ");
+  spelling.changed();
+  await settle();
+  doc.text = "ಇದು ಕನ್ನಡ\nಮರಗಳಲ್ಲೀ";
+  spelling.changed();
+  await settle();
+  doc.text = "ಇದು ಕನನಡ\nಮರಗಳಲ್ಲೀ";
+  spelling.changed();
+  await settle();
+  assert.deepEqual(be.checked, ["ಇದು ಕನನಡ", "ಮರಗಳಲ್ಲೀ", "ಇದು ಕನ್ನಡ", "ಇದು ಕನನಡ"], "the first line was checked again");
+});
+
+/** A module worker stand-in whose speller loads, then answers checks only when told to. */
+class StandInWorker extends EventTarget {
+  posted: SpellRequest[] = [];
+  terminated = false;
+  postMessage(request: SpellRequest) {
+    this.posted.push(request);
+    if (request.type === "load") this.reply(request.id, null);
+  }
+  reply(id: number, value: unknown) {
+    queueMicrotask(() => this.dispatchEvent(Object.assign(new Event("message"), { data: { id, ok: true, value } })));
+  }
+  crash() {
+    this.dispatchEvent(new Event("error", { cancelable: true }));
+  }
+  terminate() {
+    this.terminated = true;
+  }
+}
+
+test("a worker that crashes rejects the call it was on and every call after, and spell check stops quietly", async () => {
+  const worker = new StandInWorker();
+  let backend: SpellBackend | undefined;
+  const { doc, spelling, states, settle } = setup("ಇದು ಕನನಡ", {
+    load: async (words) => (backend = await workerBackend(worker as unknown as Worker, words)),
+  });
+  spelling.changed();
+  await settle();
+  assert.equal(states.at(-1), "ready");
+  worker.reply(worker.posted.at(-1)!.id, [[[4, 8]]]);
+  await settle();
+  assert.deepEqual(spelling.marks.map((m) => m.word), ["ಕನನಡ"]);
+  doc.text = "ಇದು ಕನನಡ\nಮರಗಳಲ್ಲೀ";
+  spelling.changed();
+  await settle();
+  assert.equal(worker.posted.at(-1)!.type, "check", "a check is waiting on the worker");
+  worker.crash();
+  await settle();
+  assert.equal(worker.terminated, true);
+  assert.equal(states.at(-1), "failed");
+  assert.deepEqual(spelling.marks, []);
+  await assert.rejects(backend!.check(["ಕನನಡ"]), SpellerStopped, "a later call rejects at once, not never");
+  const posted = worker.posted.length;
+  doc.text = "ಇದು ಕನನಡ ಪದ\nಮರಗಳಲ್ಲೀ";
+  spelling.changed();
+  await settle();
+  assert.equal(worker.posted.length, posted, "nothing more is sent");
+  assert.deepEqual(await spelling.suggest("ಕನನಡ"), []);
+  spelling.setEnabled(false);
+  spelling.setEnabled(true);
+  assert.equal(states.at(-1), "failed", "turned on again, it is still failed, not off");
+});
+
+test("a loader that throws, as new Worker can, fails like one that rejects", async () => {
+  const { spelling, states, settle } = setup("ಇದು ಕನನಡ", {
+    load: () => {
+      throw new Error("blocked by policy");
+    },
+  });
+  spelling.changed();
+  await settle();
+  assert.deepEqual(states, ["loading", "failed"]);
+});
+
+test("turned on again before any Kannada, spell check is idle, not off", () => {
+  const { spelling, states } = setup("English only");
+  spelling.setEnabled(false);
+  spelling.setEnabled(true);
+  assert.deepEqual(states, ["off", "idle"]);
+});
+
 class StandInEditor {
   text: string;
   marks: Record<string, number[]> = {};
@@ -249,6 +348,15 @@ test("a word another problem covers is not marked for spelling as well", () => {
     ["typo"],
   );
   assert.deepEqual(editor.marks.spelling, []);
+});
+
+test("a likely typo the writer kept is not marked for spelling instead", () => {
+  const { issues } = withIssues("ದಿಕ್ಕು ನೈರೃತ್ಯ");
+  const typo = issues.items()[0]!;
+  assert.equal(typo.kind, "typo");
+  issues.keep([typo.start]);
+  assert.deepEqual(issues.items(), []);
+  assert.equal(issues.total, 0);
 });
 
 test("an edit to a marked word takes its mark away until the speller checks again, and moves the others", () => {

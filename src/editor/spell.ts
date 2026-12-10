@@ -36,18 +36,24 @@ export type SpellRequest = SpellCall & { id: number };
 
 export type SpellReply = { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string };
 
-export type SpellState = "loading" | "ready" | "failed" | "off";
+/** idle: on, but not loaded yet, since the text has had no Kannada. */
+export type SpellState = "idle" | "loading" | "ready" | "failed" | "off";
 
 /** Words added to the dictionary on this device, oldest first. */
 export const ADDED = "kannadi.spell.words.v1";
 /** Suggestions shown for a word. */
 export const SUGGESTIONS = 5;
-/** Paragraphs whose results are kept; the oldest go first. */
-const CACHE = 4000;
 /** Characters sent to the worker at once, so marks in a long document appear part by part. */
 const BATCH = 40_000;
 
 const KANNADA = /[ಀ-೿]/;
+
+/** A speller that can answer no more, such as a worker that crashed. */
+export class SpellerStopped extends Error {
+  constructor() {
+    super("The speller stopped.");
+  }
+}
 
 /** The worker's answer to a request other than load. */
 export function answer(speller: SpellerLike, request: Exclude<SpellCall, { type: "load" }>): unknown {
@@ -72,12 +78,17 @@ export function addedWords(keep: Keep): string[] {
   }
 }
 
-/** The speller in `worker`, once it has loaded with `words` added. A worker that fails rejects every call. */
+/** The speller in `worker`, once it has loaded with `words` added. After a worker error every call rejects at once. */
 export function workerBackend(worker: Worker, words: string[]): Promise<SpellBackend> {
   let next = 0;
+  let stopped = false;
   const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
   const call = <T>(request: SpellCall): Promise<T> =>
     new Promise<T>((resolve, reject) => {
+      if (stopped) {
+        reject(new SpellerStopped());
+        return;
+      }
       const id = ++next;
       waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
       worker.postMessage({ ...request, id });
@@ -92,7 +103,9 @@ export function workerBackend(worker: Worker, words: string[]): Promise<SpellBac
   });
   worker.addEventListener("error", (e) => {
     e.preventDefault();
-    for (const w of waiting.values()) w.reject(new Error("The speller stopped."));
+    stopped = true;
+    worker.terminate();
+    for (const w of waiting.values()) w.reject(new SpellerStopped());
     waiting.clear();
   });
   return call({ type: "load", words }).then(
@@ -157,8 +170,8 @@ export class Spelling {
     this.enabled = on;
     clearTimeout(this.timer);
     if (on) {
+      this.deps.onState?.(this.failed ? "failed" : this.backend ? "ready" : this.loading ? "loading" : "idle");
       this.changed();
-      if (this.backend) this.deps.onState?.("ready");
       return;
     }
     this.deps.onState?.("off");
@@ -216,7 +229,8 @@ export class Spelling {
     if (!this.backend) return [];
     try {
       return await this.backend.suggest(word, SUGGESTIONS);
-    } catch {
+    } catch (e) {
+      if (e instanceof SpellerStopped) this.stop();
       return [];
     }
   }
@@ -227,31 +241,43 @@ export class Spelling {
     this.loading = true;
     this.deps.onState?.("loading");
     (this.deps.idle ?? whenIdle)(() => {
-      this.deps.load([...this.added]).then(
+      // A loader that throws, such as new Worker under a strict policy, fails like one that rejects.
+      new Promise<SpellBackend>((resolve) => resolve(this.deps.load([...this.added]))).then(
         (backend) => {
           this.backend = backend;
           if (this.enabled) this.deps.onState?.("ready");
           void this.check();
         },
-        () => {
-          // Spell check is an extra: without it the editor works as before, and says nothing.
-          this.failed = true;
-          this.deps.onState?.("failed");
-        },
+        () => this.stop(),
       );
     });
   }
 
+  /** Spell check is an extra: without a speller the editor works as before, with no spelling marks, and says nothing. */
+  private stop(): void {
+    if (this.failed) return;
+    this.failed = true;
+    this.backend = null;
+    this.cache.clear();
+    clearTimeout(this.timer);
+    this.deps.onState?.("failed");
+    if (this.marks.length) this.publish();
+  }
+
   /** Checks the paragraphs not seen yet, a batch at a time, then marks the whole text. */
   async check(): Promise<void> {
-    if (!this.backend || !this.enabled) return;
+    const backend = this.backend;
+    if (!backend || !this.enabled) return;
     if (this.checking) {
       this.again = true;
       return;
     }
     this.checking = true;
     try {
-      const missing = [...new Set(this.deps.text().split("\n"))].filter((p) => KANNADA.test(p) && !this.cache.has(p));
+      const paragraphs = new Set(this.deps.text().split("\n"));
+      // Results for paragraphs no longer in the text go, so the cache is as large as the document and no larger.
+      for (const p of this.cache.keys()) if (!paragraphs.has(p)) this.cache.delete(p);
+      const missing = [...paragraphs].filter((p) => KANNADA.test(p) && !this.cache.has(p));
       while (missing.length) {
         const batch: string[] = [];
         for (let size = 0; missing.length && (size < BATCH || !batch.length); ) {
@@ -259,13 +285,17 @@ export class Spelling {
           batch.push(p);
           size += p.length;
         }
-        const results = await this.backend.check(batch);
-        batch.forEach((p, i) => this.remember(p, results[i] ?? []));
-        if (!this.enabled) return;
+        const results = await backend.check(batch);
+        batch.forEach((p, i) => this.cache.set(p, results[i] ?? []));
+        if (!this.enabled || this.failed) return;
         if (missing.length) this.publish();
       }
-    } catch {
-      // A failed check leaves the marks as they were; the next edit checks again.
+    } catch (e) {
+      // A failed check leaves the marks as they were and the next edit checks again, unless the speller is gone.
+      if (e instanceof SpellerStopped) {
+        this.stop();
+        return;
+      }
     } finally {
       this.checking = false;
     }
@@ -276,15 +306,10 @@ export class Spelling {
     }
   }
 
-  private remember(paragraph: string, ranges: Ranges): void {
-    this.cache.set(paragraph, ranges);
-    if (this.cache.size > CACHE) this.cache.delete(this.cache.keys().next().value!);
-  }
-
   /** Marks every word of the text the speller knows to be wrong, except added, ignored and half-typed ones. */
   private publish(): void {
     const out: SpellMark[] = [];
-    if (this.enabled) {
+    if (this.enabled && !this.failed) {
       let offset = 0;
       for (const p of this.deps.text().split("\n")) {
         for (const [s, e] of this.cache.get(p) ?? []) {

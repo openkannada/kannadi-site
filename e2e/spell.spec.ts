@@ -35,6 +35,7 @@ test("a misspelled word gets a spelling mark, and a correct one does not", async
   await spellReady(page);
   await expect.poll(() => marked(page)).toEqual(["ಕನನಡ", "ಮರಗಳಲ್ಲೀ"]);
   await expect(page.locator("#problem-count")).toHaveText("2");
+  await expect(page.locator("#problems")).toHaveAttribute("data-kind", "spelling");
 });
 
 test("picking a suggestion replaces the word", async ({ page }) => {

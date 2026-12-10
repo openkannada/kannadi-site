@@ -78,3 +78,10 @@ path = "data/scorecard/**"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The Open Kannada Authors"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# Pictures of short lines of Karnataka government documents, kept for reader review with their sources.
+[[annotations]]
+path = "data/review/converter-pictures.tsv"
+precedence = "override"
+SPDX-FileCopyrightText = "Government of Karnataka"
+SPDX-License-Identifier = "LicenseRef-Excerpts"

@@ -63,14 +63,14 @@ const HOME_EN = {
     hint: "It opens in the editor, converted to Unicode. Nothing is uploaded.",
     failed: "This browser would not pass the text on. Open the editor and paste it there.",
     button: "Convert in the editor",
-    open: "Open the editor",
+    open: "Open the Kannada editor",
   },
   tools: {
     heading: "Tools",
     soon: "Coming soon",
     also: "Also",
     items: [
-      { slug: "editor", icon: "edit", art: "typing", name: "Editor", text: "Type Kannada in English letters, convert old documents and save Word files, in your browser." },
+      { slug: "editor", icon: "edit", art: "typing", name: "Kannada editor", text: "Type Kannada in English letters, convert old documents and save Word files, in your browser." },
       { slug: "nudi-to-unicode", icon: "convert", art: "convert", name: "Converters", text: "Nudi, Baraha and Akruti to Unicode, and Unicode back to Nudi.", also: CONVERTERS },
       { slug: "fonts", icon: "type", art: "font", name: "Fonts", text: "Neha Sans, Neha Serif and Gari, 3 open Kannada fonts." },
       { slug: "spell-check", icon: "spell", art: "spell", name: "Spell check", text: "A Hunspell dictionary for LibreOffice and Firefox that accepts 88.9% of the words in Kannada Wikipedia text.", soon: true },

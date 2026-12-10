@@ -47,6 +47,8 @@ bindgen() {
 
 checkout "$src" "$rev" https://github.com/openkannada/kannadi.git "${KANNADI_DIR:-}"
 checkout "$spell_src" "$spell_rev" https://github.com/openkannada/kannada-spell-rs.git "${KANNADA_SPELL_DIR:-}"
+# The speller build below runs from inside its checkout, so its paths must not be relative.
+spell_src=$(cd "$spell_src" && pwd)
 bindgen "$src"
 bindgen "$spell_src"
 

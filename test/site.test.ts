@@ -36,7 +36,8 @@ test("every page has the structured data the strategy asks for", () => {
 test("/editor/ is named for what people search, and the home page links to it by name", () => {
   for (const want of ["Kannada editor", "Nudi to Unicode"]) assert.ok(EDITOR.title.includes(want), `the editor title lacks ${want}`);
   assert.ok(EDITOR.description.includes("online Kannada editor"));
-  assert.ok(HOME.intro.includes('<a href="/editor/">online Kannada editor</a>'), "the home intro links to the editor by name");
+  assert.equal(HOME_COPY.en.paste.open, "Open the Kannada editor", "the home button names the editor");
+  assert.equal(HOME_COPY.en.tools.items.find((t) => t.slug === "editor")!.name, "Kannada editor");
 });
 
 test("the editor moved to /editor/ as it was, and the home page is Open Kannada's front door", () => {

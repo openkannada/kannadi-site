@@ -63,7 +63,7 @@ const HOME_EN = {
     hint: "It opens in the editor, converted to Unicode. Nothing is uploaded.",
     failed: "This browser would not pass the text on. Open the editor and paste it there.",
     button: "Convert in the editor",
-    open: "Open the editor",
+    open: "Open the Kannada editor",
   },
   tools: {
     heading: "Tools",

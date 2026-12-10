@@ -208,7 +208,7 @@ export const ALL_PAGES: Page[] = [
       "Free, open-source tools so that Kannada works properly on computers: an editor that converts Nudi and Baraha text, fonts, spell check, a dictionary and OCR.",
     h1: TAGLINE.en,
     intro:
-      'Open Kannada makes free, open-source tools so that Kannada works properly on computers. Start with the <a href="/editor/">online Kannada editor</a>: type Kannada in English letters, or convert Nudi text to Unicode.',
+      "Open Kannada makes free, open-source tools so that Kannada works properly on computers.",
     faq: [],
     og: { from: "Kannada", to: "ಕನ್ನಡ" },
     keywords: "",

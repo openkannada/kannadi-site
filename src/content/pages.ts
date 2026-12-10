@@ -224,12 +224,12 @@ export const ALL_PAGES: Page[] = [
     twin: "kn",
     kind: "tool",
     name: "Editor",
-    title: "Kannada editor and converter: Nudi to Unicode, typing and more",
+    title: "Kannada editor online: type Kannada, convert Nudi to Unicode",
     description:
-      "A free Kannada editor in your browser. Convert Nudi, Baraha and Akruti text to Unicode, fix what did not convert, and type Kannada in English letters.",
+      "A free online Kannada editor. Type Kannada in English letters, convert Nudi, Baraha and Akruti text to Unicode, and save Word files. Nothing is uploaded.",
     h1: "Kannada editor and converter",
     intro:
-      "kannadi is a free Kannada editor that converts text typed in the old Nudi, Baraha and Akruti fonts to Unicode, types Kannada from English letters, and saves Word, web, text and Nudi files, all in your browser.",
+      "kannadi is a free online Kannada editor. Type Kannada in English letters, convert text typed in the old Nudi, Baraha and Akruti fonts to Unicode, and save Word, web, text and Nudi files, all in your browser.",
     welcome: "Type here, or paste or drop old Nudi, Baraha and Akruti text to get Unicode.",
     mode: "kannada",
     howTitle: "How to use the Kannada editor",

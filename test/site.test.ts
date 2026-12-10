@@ -33,11 +33,17 @@ test("every page has the structured data the strategy asks for", () => {
   for (const want of ["WebApplication", "HowTo", "SoftwareSourceCode", "FAQPage"]) assert.ok(editor.includes(want), `/editor/ lacks ${want}`);
 });
 
+test("/editor/ is named for what people search, and the home page links to it by name", () => {
+  for (const want of ["Kannada editor", "Nudi to Unicode"]) assert.ok(EDITOR.title.includes(want), `the editor title lacks ${want}`);
+  assert.ok(EDITOR.description.includes("online Kannada editor"));
+  assert.ok(HOME.intro.includes('<a href="/editor/">online Kannada editor</a>'), "the home intro links to the editor by name");
+});
+
 test("the editor moved to /editor/ as it was, and the home page is Open Kannada's front door", () => {
   assert.equal(HOME.slug, "");
   assert.equal(HOME.kind, "home");
   assert.equal(HOME.h1, "Kannada should be as easy to use on a computer as English.");
-  assert.equal(EDITOR.title, "Kannada editor and converter: Nudi to Unicode, typing and more");
+  assert.equal(EDITOR.title, "Kannada editor online: type Kannada, convert Nudi to Unicode");
   assert.equal(EDITOR.h1, "Kannada editor and converter");
   assert.equal(EDITOR.faq.length, 8);
   assert.equal(EDITOR.twin, "kn");

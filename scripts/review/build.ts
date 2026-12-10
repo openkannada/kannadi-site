@@ -1,7 +1,7 @@
 // Writes 1 JSONL file of reader review items per batch, from local checkouts of the source repositories.
 // node scripts/review/build.ts --root <folder with the checkouts> [--nudi-html <Nudi verification page>] [--out out/review]
-// The root holds kannadi, kannada-dictionary, kannada-spell and kannada-llm-bench, and optionally legacy-encodings,
-// whose review page has pictures of some converter lines.
+// The root holds kannadi, kannada-dictionary, kannada-spell and kannada-llm-bench. Pictures of converter lines come
+// from data/review/converter-pictures.tsv, which scripts/review/pictures.py draws from the archived PDFs.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";

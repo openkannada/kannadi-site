@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { ItemIn } from "../../src/lib/review/items.ts";
 
@@ -45,21 +46,9 @@ export function nudiVerification(html: string): ItemIn[] {
   return items;
 }
 
-/** Pictures of converter lines from legacy-encodings' review page, by their glyph codes. */
-export function legacyImages(reviewHtml: string, lineFiles: string[]): Map<string, string> {
-  const byId = new Map<string, string>();
-  for (const m of reviewHtml.matchAll(/data-id="([^"]+)"><div class="num">\d+<\/div><img alt="[^"]*" src="data:image\/png;base64,([A-Za-z0-9+/=]+)"/g)) byId.set(m[1]!, m[2]!);
-  const byCodes = new Map<string, string>();
-  for (const text of lineFiles) {
-    const [header, ...rows] = tsvLines(text);
-    const id = header!.cells.indexOf("id");
-    const codes = header!.cells.indexOf("codes");
-    for (const r of rows) {
-      const img = byId.get(r.cells[id]!);
-      if (img) byCodes.set(r.cells[codes]!.trim(), img);
-    }
-  }
-  return byCodes;
+/** Pictures of converter lines drawn from their archived PDFs by pictures.py, by their glyph codes. */
+export function fixturePictures(tsv: string): Map<string, string> {
+  return new Map(tsvLines(tsv).map(({ cells }) => [cells[0]!.trim(), cells[1]!.trim()]));
 }
 
 /** Where a converter line came from: an archived page or PDF, with the PDF page when the fixture gives one. */
@@ -222,17 +211,13 @@ export function llmSuite(jsonl: string): ItemIn[] {
   return items;
 }
 
+export const PICTURES = fileURLToPath(new URL("../../data/review/converter-pictures.tsv", import.meta.url));
+
 /** Every batch from local checkouts under `root`, plus the Nudi verification page when its path is given. */
 export function buildAll(opts: { root: string; nudiHtml?: string | undefined }): Record<string, ItemIn[]> {
   const read = (...p: string[]) => readFileSync(join(opts.root, ...p), "utf8");
   const fixtures = (name: string) => read("kannadi", "crates", "kannadi", "tests", "fixtures", name);
-  let images = new Map<string, string>();
-  try {
-    const lines = ["akruti", "kan-eng", "nudi-b", "nudi", "shree-lipi"].map((l) => read("legacy-encodings", "benchmark", "lines", `${l}.tsv`));
-    images = legacyImages(read("legacy-encodings", "benchmark", "review", "index.html"), lines);
-  } catch {
-    // Pictures are optional; without the legacy-encodings checkout every line links to its source instead.
-  }
+  const images = fixturePictures(readFileSync(PICTURES, "utf8"));
   const r12 = readersFirst(["kan-eng.tsv", "nudi-b.tsv", "shree-lipi.tsv"].flatMap((name) => converterFixture(name, fixtures(name), "R12", images)));
   return {
     ...(opts.nudiHtml ? { R1: nudiVerification(readFileSync(opts.nudiHtml, "utf8")) } : {}),

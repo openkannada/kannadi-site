@@ -53,6 +53,7 @@ export const EDITOR_EN = {
     typeface: "Typeface",
     sans: "Sans",
     serif: "Serif",
+    spell: "Check spelling",
     whenConverting: "When converting",
     autoConvert: "Convert pasted legacy text",
     zero: "Read 0 inside a word as anusvara: {from} to {to}",
@@ -83,7 +84,7 @@ export const EDITOR_EN = {
     heading: "Marked in the text",
     nextKey: "{key} jumps to the next one.",
     more: "Showing the first {shown} of {total}.",
-    names: { unknown: "Unknown glyph", malformed: "Malformed syllable", typo: "Likely typo" },
+    names: { unknown: "Unknown glyph", malformed: "Malformed syllable", typo: "Likely typo", spelling: "Not in the dictionary" },
     line: "Line {line}",
     itemLabel: "Line {line}: {problem} {codes}",
     here: "{problem} here. Press F8 for its fixes.",
@@ -93,11 +94,15 @@ export const EDITOR_EN = {
     dialog: "Fix this problem",
     /** {sample} is the marked text in Kannada; {codes} its code points, such as U+0CCD. */
     title: "{problem} {sample} {codes}",
+    /** The title for a whole word, with no code points. */
+    titleWord: "{problem} {sample}",
     why: {
       unknown: "The converter has no Kannada letter for this glyph. It was kept so nothing is lost.",
       malformed: "These marks cannot form a Kannada syllable here.",
       typo: "This spelling is usually a typing mistake.",
+      spelling: "The spell checker does not know this word. Pick a spelling, or add the word if it is right.",
     },
+    noSuggestions: "The spell checker does not know this word and has no spelling to suggest. Add it if it is right.",
     typoWhy: {
       "ra-vocalic-r": "Kannada writes this sound with the letter ಋ, as in ನೈಋತ್ಯ.",
       "ra-virama-vocalic-r": "Kannada writes this sound as the single letter ಋ, as in ನೈಋತ್ಯ.",
@@ -112,6 +117,8 @@ export const EDITOR_EN = {
     fallback: "Fix",
     use: "Use {letter}",
     keep: "Keep it",
+    addWord: "Add to dictionary",
+    ignore: "Ignore",
     deleteGlyph: "Delete the glyph",
     replaceWith: "Replace with",
     placeholder: "jna or ಜ್ಞ",

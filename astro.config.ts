@@ -66,5 +66,10 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     build: { assetsInlineLimit: 0 },
+    // The speller's worker is a module worker; its files are named like every other build file, name.hash.ext.
+    worker: {
+      format: "es",
+      rollupOptions: { output: { entryFileNames: "_astro/[name].[hash].js", chunkFileNames: "_astro/[name].[hash].js", assetFileNames: "_astro/[name].[hash][extname]" } },
+    },
   },
 });

@@ -214,6 +214,12 @@ body.dragging .drop-hint {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.35em;
 }
+/* A word the spell checker does not know: a wavy line with no tint, softer than a broken syllable. */
+::highlight(spelling) {
+  text-decoration: underline wavy var(--mark-malformed-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.35em;
+}
 ::highlight(composing) {
   background-color: oklch(from var(--primary) l c h / 0.1);
   text-decoration: underline dotted var(--primary);
@@ -336,6 +342,13 @@ body.dragging .drop-hint {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 0.35em;
 }
+.issue-spelling .issue-sample,
+.pop-sample.pop-sample-spelling {
+  background: none;
+  text-decoration: underline wavy var(--mark-malformed-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.35em;
+}
 
 /* Suggestions for the word being typed: above the word on desktop, a keyboard-style bar above the dock on phones. */
 .suggest {
@@ -441,6 +454,13 @@ body.dragging .drop-hint {
 }
 .pop-actions button:hover {
   @apply border-primary/40 bg-accent text-accent-foreground;
+}
+/* Suggested spellings, as a row of pills above the other fixes. */
+.pop-actions .pop-words {
+  @apply mb-1 flex flex-wrap gap-1.5;
+}
+.pop-actions .pop-words button {
+  @apply w-auto rounded-full px-3.5 py-1.5 text-lg font-normal;
 }
 .pop-preview {
   @apply min-w-16 text-lg font-normal;

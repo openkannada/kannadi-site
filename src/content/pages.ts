@@ -5,6 +5,7 @@ import type { TypingMode } from "../editor/text.ts";
 import type { Lang } from "../i18n/core.ts";
 import type { IllustrationName } from "../lib/illustrations.ts";
 import { TAGLINE } from "./story.ts";
+import { SPELLER_CREDITS } from "./credits.ts";
 import { CONSONANTS, SIGNS, VOWELS, YOGAVAHAS } from "./letters.ts";
 
 export interface Faq {
@@ -166,6 +167,11 @@ const TYPING_LINK = '<a href="/english-to-kannada-typing/">English to Kannada ty
 
 /** The credit Alar's ODbL asks for, word for word, on every page and download that uses it. */
 const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
+const SPELL_REPO = "https://github.com/openkannada/kannada-spell-rs";
+const SPELLING: Faq = {
+  q: "How does spell check work?",
+  a: `Kannada words the spell checker does not know get a wavy underline. Select one, or press <kbd>F8</kbd>, to pick from up to 5 spellings, add the word to your dictionary on this device, or ignore it in this document. The checker knows how Kannada words change: <span lang="kn">ಮರಗಳಲ್ಲಿ</span> is right because <span lang="kn">ಮರ</span> takes <span lang="kn">ಗಳಲ್ಲಿ</span>. It runs on your device, so nothing you type is uploaded, and you can turn it off under <b>More tools</b>. The <a href="/spell-check/">spell check page</a> says how it is measured. ${SPELLER_CREDITS.join(" ")}`,
+};
 const SOON = "Coming soon.";
 const SOON_KN = "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ.";
 const MIT = "https://opensource.org/license/mit";
@@ -249,6 +255,7 @@ export const ALL_PAGES: Page[] = [
       MANY_FILES,
       PRIVATE,
       CHECKED,
+      SPELLING,
       OPEN_SOURCE,
     ],
     og: { from: "PÀ£ÀßqÀ", to: "ಕನ್ನಡ" },
@@ -635,7 +642,7 @@ export const ALL_PAGES: Page[] = [
       "A Kannada spell-check dictionary for LibreOffice and Firefox that accepts 88.9% of the words in Kannada Wikipedia text.",
     h1: "Kannada spell check",
     intro:
-      "A Kannada Hunspell dictionary for LibreOffice and Firefox, with an analyzer, a stemmer and sound-alike keys generated from the same paradigm rules.",
+      'A Kannada Hunspell dictionary for LibreOffice and Firefox, with an analyzer, a stemmer and sound-alike keys generated from the same paradigm rules. It now also checks spelling as you type in the <a href="/editor/">Kannada editor</a>.',
     art: "spell",
     schema: "CreativeWork",
     licenses: [MIT, APACHE, ODBL, CC_BY],
@@ -644,6 +651,7 @@ export const ALL_PAGES: Page[] = [
         id: "what",
         paragraphs: [
           "The dictionary checks Kannada spelling in LibreOffice and Firefox. The analyzer, the stemmer and the sound-alike keys are generated from the same paradigm rules as the dictionary.",
+          `The <a href="/editor/">editor</a> checks spelling with the same dictionary and word forms. Words it does not know get a wavy underline; select one for up to 5 spellings, or add it to your own dictionary. It runs on your device, and nothing you type is uploaded. The engine is ${repoLink(SPELL_REPO)}, compiled to WebAssembly.`,
         ],
       },
       {
@@ -667,6 +675,8 @@ export const ALL_PAGES: Page[] = [
           "Code: MIT OR Apache-2.0.",
           "The dictionary, <code>kn_IN</code>: ODbL-1.0, derived from Alar by V. Krishna.",
           "The Wikipedia word list: CC BY 4.0.",
+          "The speller the editor loads, built from both lists: ODbL-1.0 as a whole.",
+          ...SPELLER_CREDITS,
         ],
       },
     ],
@@ -998,6 +1008,11 @@ export const ALL_PAGES: Page[] = [
         q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
         a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ, ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರದ ಪ್ರತಿ ಚಿಹ್ನೆಯನ್ನೂ ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಗುರುತನ್ನು ಆರಿಸಿದರೆ ಅದು ಏನು ಎಂದು ಕಾಣುತ್ತದೆ, ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಬಹುದು. ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ ಪರಿವರ್ತನೆಯಾಗಿದೆ.",
       },
+      // Spell check, not yet read by a native reader.
+      {
+        q: "ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?",
+        a: `ಕಾಗುಣಿತ ಪರೀಕ್ಷಕಕ್ಕೆ ತಿಳಿಯದ ಕನ್ನಡ ಪದಗಳ ಕೆಳಗೆ ಅಲೆಯಂಥ ಗೆರೆ ಬರುತ್ತದೆ. ಅಂಥ ಪದವನ್ನು ಆರಿಸಿ, ಅಥವಾ <kbd>F8</kbd> ಒತ್ತಿ, 5 ರವರೆಗಿನ ಕಾಗುಣಿತಗಳಿಂದ ಒಂದನ್ನು ಆರಿಸಿ, ಪದವನ್ನು ಈ ಸಾಧನದಲ್ಲಿರುವ ನಿಮ್ಮ ನಿಘಂಟಿಗೆ ಸೇರಿಸಿ, ಅಥವಾ ಈ ದಾಖಲೆಯಲ್ಲಿ ಕಡೆಗಣಿಸಿ. ಪರೀಕ್ಷಕಕ್ಕೆ ಕನ್ನಡ ಪದರೂಪಗಳು ತಿಳಿದಿವೆ: ಮರ ಎಂಬುದಕ್ಕೆ ಗಳಲ್ಲಿ ಸೇರುವುದರಿಂದ ಮರಗಳಲ್ಲಿ ಸರಿ. ಇದು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಹೀಗಾಗಿ ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದು ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ; <b>ಇನ್ನಷ್ಟು ಉಪಕರಣಗಳು</b> ಅಡಿಯಲ್ಲಿ ಇದನ್ನು ನಿಲ್ಲಿಸಬಹುದು. <span lang="en">${SPELLER_CREDITS.join(" ")}</span>`,
+      },
       {
         q: "ಇದನ್ನು ಮಾಡಿದವರು ಯಾರು?",
         a: 'ಪ್ರಸಾದ್ ಸುಬ್ರಹ್ಮಣ್ಯ, ಕನ್ನಡ ಪಠ್ಯಕ್ಕಾಗಿ ಅವರು ಬರೆದ ಮುಕ್ತ ಮೂಲದ Rust ಲೈಬ್ರರಿ <a href="https://github.com/openkannada/kannadi">ಕನ್ನಡಿ</a> ಯನ್ನು ಬಳಸಿ. ಅದು MIT ಅಥವಾ Apache-2.0 ಲೈಸೆನ್ಸ್ ಅಡಿಯಲ್ಲಿದೆ. ಕನ್ನಡ ಫಾಂಟ್‌ಗಳು <a href="/fonts/">Neha Sans ಮತ್ತು Neha Serif</a>, ಲ್ಯಾಟಿನ್ ಅಕ್ಷರಗಳಿಗೆ Noto Sans. ಎಲ್ಲವೂ SIL Open Font License ಅಡಿಯಲ್ಲಿ.',
@@ -1156,7 +1171,7 @@ export const ALL_PAGES: Page[] = [
       "ಕನ್ನಡ ವಿಕಿಪೀಡಿಯ ಪಠ್ಯದ 88.9% ಪದಗಳನ್ನು ಒಪ್ಪುವ, LibreOffice ಮತ್ತು Firefox ಗಾಗಿ ಕನ್ನಡ Hunspell ನಿಘಂಟು.",
     h1: "ಕನ್ನಡ ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ",
     intro:
-      "LibreOffice ಮತ್ತು Firefox ಗಾಗಿ ಕನ್ನಡ Hunspell ನಿಘಂಟು. ಅದರ ಜೊತೆಗೆ ಒಂದು ಪದ ವಿಶ್ಲೇಷಕ, ಒಂದು ಪದಮೂಲ ಶೋಧಕ ಮತ್ತು ಉಚ್ಚಾರ ಹೋಲಿಕೆಯ ಕೀಲಿಗಳು ಇವೆ, ಎಲ್ಲವೂ ಒಂದೇ ರೂಪನಿಯಮಗಳಿಂದ ರಚಿತವಾದವು.",
+      'LibreOffice ಮತ್ತು Firefox ಗಾಗಿ ಕನ್ನಡ Hunspell ನಿಘಂಟು. ಅದರ ಜೊತೆಗೆ ಒಂದು ಪದ ವಿಶ್ಲೇಷಕ, ಒಂದು ಪದಮೂಲ ಶೋಧಕ ಮತ್ತು ಉಚ್ಚಾರ ಹೋಲಿಕೆಯ ಕೀಲಿಗಳು ಇವೆ, ಎಲ್ಲವೂ ಒಂದೇ ರೂಪನಿಯಮಗಳಿಂದ ರಚಿತವಾದವು. ಈಗ ಇದು <a href="/kn/">ಕನ್ನಡ ಸಂಪಾದಕ</a>ದಲ್ಲಿ ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ ಕಾಗುಣಿತವನ್ನೂ ಪರೀಕ್ಷಿಸುತ್ತದೆ.',
     art: "spell",
     schema: "CreativeWork",
     licenses: [MIT, APACHE, ODBL, CC_BY],
@@ -1165,6 +1180,7 @@ export const ALL_PAGES: Page[] = [
         id: "what",
         paragraphs: [
           "ಈ ನಿಘಂಟು LibreOffice ಮತ್ತು Firefox ನಲ್ಲಿ ಕನ್ನಡ ಕಾಗುಣಿತವನ್ನು ಪರೀಕ್ಷಿಸುತ್ತದೆ. ಪದ ವಿಶ್ಲೇಷಕ, ಪದಮೂಲ ಶೋಧಕ ಮತ್ತು ಉಚ್ಚಾರ ಹೋಲಿಕೆಯ ಕೀಲಿಗಳು ನಿಘಂಟಿನ ರೂಪನಿಯಮಗಳಿಂದಲೇ ರಚಿತವಾಗಿವೆ.",
+          `<a href="/kn/">ಸಂಪಾದಕ</a> ಇದೇ ನಿಘಂಟು ಮತ್ತು ಇದರ ಪದರೂಪಗಳೊಂದಿಗೆ ಕಾಗುಣಿತ ಪರೀಕ್ಷಿಸುತ್ತದೆ. ಅದಕ್ಕೆ ತಿಳಿಯದ ಪದಗಳ ಕೆಳಗೆ ಅಲೆಯಂಥ ಗೆರೆ ಬರುತ್ತದೆ; ಅಂಥ ಪದವನ್ನು ಆರಿಸಿದರೆ 5 ರವರೆಗೆ ಕಾಗುಣಿತಗಳು ಕಾಣುತ್ತವೆ, ಅಥವಾ ಅದನ್ನು ನಿಮ್ಮ ನಿಘಂಟಿಗೆ ಸೇರಿಸಬಹುದು. ಇದು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ನೀವು ಟೈಪ್ ಮಾಡಿದ್ದು ಎಲ್ಲಿಗೂ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ. ಇದರ ಎಂಜಿನ್ ${repoLink(SPELL_REPO)}, WebAssembly ಆಗಿ ಕಂಪೈಲ್ ಮಾಡಿದ್ದು.`,
         ],
       },
       {
@@ -1188,6 +1204,8 @@ export const ALL_PAGES: Page[] = [
           "ಕೋಡ್: MIT OR Apache-2.0.",
           "ನಿಘಂಟು <code>kn_IN</code>: ODbL-1.0, ವಿ. ಕೃಷ್ಣ ಅವರ ಅಲರ್ ನಿಘಂಟಿನಿಂದ ಪಡೆದದ್ದು.",
           "ವಿಕಿಪೀಡಿಯ ಪದಪಟ್ಟಿ: CC BY 4.0.",
+          "ಸಂಪಾದಕ ಬಳಸುವ, ಎರಡೂ ಪಟ್ಟಿಗಳಿಂದ ಕಟ್ಟಿದ ಕಾಗುಣಿತ ಪರೀಕ್ಷಕ: ಒಟ್ಟಾರೆಯಾಗಿ ODbL-1.0.",
+          ...SPELLER_CREDITS,
         ],
       },
     ],

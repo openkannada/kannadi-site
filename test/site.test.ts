@@ -39,7 +39,8 @@ test("the editor moved to /editor/ as it was, and the home page is Open Kannada'
   assert.equal(HOME.h1, "Kannada should be as easy to use on a computer as English.");
   assert.equal(EDITOR.title, "Kannada editor and converter: Nudi to Unicode, typing and more");
   assert.equal(EDITOR.h1, "Kannada editor and converter");
-  assert.equal(EDITOR.faq.length, 8);
+  assert.equal(EDITOR.faq.length, 9);
+  assert.ok(EDITOR.faq.some((f) => f.q === "How does spell check work?" && f.a.includes("Open Database License 1.0") && f.a.includes("CC BY 4.0")), "the editor page credits the speller's data");
   assert.equal(EDITOR.twin, "kn");
   assert.equal(HOME.twin, undefined, "the English home has no twin until the Kannada home is read");
   assert.equal(HOMES.kn.slug, "kn", "the language switch on / goes to the Kannada home");

@@ -37,9 +37,10 @@ test("the deploy runs the unit tests without SITE_URL, as CI does, and builds wi
   assert.equal(stepEnv(build, env).SITE_URL, URL_ROOT);
 });
 
-test("the deploy builds the library from kannadi.rev, never from a local checkout", () => {
-  const env = deployEnv({ KANNADI_DIR: "/somewhere", PATH: "/bin" }, new URL(URL_ROOT));
+test("the deploy builds the library and the speller from their rev files, never from a local checkout", () => {
+  const env = deployEnv({ KANNADI_DIR: "/somewhere", KANNADA_SPELL_DIR: "/elsewhere", PATH: "/bin" }, new URL(URL_ROOT));
   assert.equal(env.KANNADI_DIR, undefined);
+  assert.equal(env.KANNADA_SPELL_DIR, undefined);
   assert.equal(env.SITE_URL, URL_ROOT);
   assert.equal(env.PATH, "/bin");
 });

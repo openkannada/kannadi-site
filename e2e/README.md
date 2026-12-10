@@ -44,6 +44,8 @@ under it, the suggestions and the caret line, and fail when:
 - `open.spec.ts`: Word (.docx, .doc and RTF), text and web pages in Nudi and in each text encoding; files that
   cannot open (cut short, garbled, locked, empty, PDF, Word 95, Excel, a picture renamed .txt), which must say why
   and leave the text as it was; a 40 MB file; and Convert on text that is not in a legacy font.
+- `spell.spec.ts`: spell check: marks for misspelled words, picking a suggestion, F8, Add to dictionary across a
+  reload, the off switch in the menu, and an editor whose speller fails to load.
 - `find.spec.ts`: find and replace on the ProseMirror editor: every spelling kannadi's search form treats as the same,
   whole aksharas, Replace and Replace all as 1 undo step, the bar's keys, phones and the Kannada page.
 - `layout.spec.ts`: the layout checks, and the Kannada editor at `/kn/`.

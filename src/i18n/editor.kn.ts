@@ -58,6 +58,7 @@ export const EDITOR_KN: EditorStrings = {
     zeroTo: "ಪ್ರಾರಂಭ",
     digits: "ಕನ್ನಡ ಅಂಕಿಗಳನ್ನು ಬಳಸಿ (ಹೆಸರು k ಯಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುವ ನುಡಿ ಫಾಂಟ್‌ಗಳಿಗೆ)",
     shortcuts: "ಕೀಬೋರ್ಡ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳು",
+    source: "GitHub ನಲ್ಲಿ ಕನ್ನಡಿ",
   },
   save: {
     label: "ಉಳಿಸು",

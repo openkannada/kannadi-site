@@ -6,6 +6,7 @@ import { EDITOR_EN, type EditorStrings } from "../i18n/editor.en.ts";
 import "../styles/editor.css";
 
 import Icon from "./Icon.astro";
+import { SITE } from "../content/site.ts";
 
 interface Props {
   mode: TypingMode;
@@ -101,6 +102,8 @@ const counts = [
     <label class="menu-check"><input type="checkbox" id="digits" /> {t.menu.digits}</label>
     <div class="menu-sep hidden md:block" role="separator"></div>
     <button type="button" class="menu-item hidden md:flex" data-run="shortcuts">{t.menu.shortcuts} <small data-shortcut>Ctrl /</small></button>
+    <div class="menu-sep" role="separator"></div>
+    <a class="menu-item" href={SITE.repository} target="_blank" rel="noopener">{t.menu.source}</a>
   </div>
 
   <div id="format-menu" popover class="menu format-menu" role="group" aria-label={t.toolbar.format}>

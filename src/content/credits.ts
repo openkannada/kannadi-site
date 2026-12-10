@@ -2,6 +2,6 @@
 
 /** The notices kannada-spell-rs's DATA-LICENSE.md asks for wherever its speller ships. */
 export const SPELLER_CREDITS = [
-  'Contains information from Alar by V. Krishna (<a href="https://alar.ink">https://alar.ink</a>), made available under the Open Database License 1.0 (<a href="https://opendatacommons.org/licenses/odbl/1-0/">https://opendatacommons.org/licenses/odbl/1-0/</a>).',
-  'Includes words counted in Kannada Wikipedia (<a href="https://kn.wikipedia.org">https://kn.wikipedia.org</a>), written by its contributors, licensed under CC BY 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>).',
+  'Contains information from Alar by V. Krishna (<a class="url" href="https://alar.ink">https://alar.ink</a>), made available under the Open Database License 1.0 (<a class="url" href="https://opendatacommons.org/licenses/odbl/1-0/">https://opendatacommons.org/licenses/odbl/1-0/</a>).',
+  'Includes words counted in Kannada Wikipedia (<a class="url" href="https://kn.wikipedia.org">https://kn.wikipedia.org</a>), written by its contributors, licensed under CC BY 4.0 (<a class="url" href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a>).',
 ];

@@ -19,8 +19,7 @@ const reload = async (page: Page) => {
 
 /** Opens the fix card of the first marked word through the problems list, as on phones and desktops alike. */
 async function openFirstMark(page: Page): Promise<void> {
-  await page.locator("#problems").click();
-  await expect(page.locator("#problems-panel")).toBeVisible();
+  await openMenu(page, "problems-panel");
   await page.locator("#problem-list .issue-spelling").first().click();
   await expect(page.locator("#popover")).toBeVisible();
 }

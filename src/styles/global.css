@@ -298,6 +298,10 @@
   .prose-kn p {
     @apply my-3 max-w-[68ch];
   }
+  /* An address printed as the link's text, as a license notice asks, wraps anywhere rather than widen a phone page. */
+  a.url {
+    overflow-wrap: anywhere;
+  }
   /* Words or photos still to come; once launched, the deploy fails while any remain. */
   mark.todo {
     @apply rounded-md px-1.5 py-0.5;

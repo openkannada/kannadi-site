@@ -11,5 +11,10 @@ export async function fetched(url: string, what: string): Promise<Response> {
 export async function gunzipped(res: Response): Promise<ArrayBuffer> {
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.buffer;
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  // Not through a Blob: WebKit reads one by URL, and logs an error when the page goes mid-read.
+  const gunzip = new DecompressionStream("gzip");
+  const writer = gunzip.writable.getWriter();
+  writer.write(bytes).catch(() => {});
+  writer.close().catch(() => {});
+  return new Response(gunzip.readable).arrayBuffer();
 }

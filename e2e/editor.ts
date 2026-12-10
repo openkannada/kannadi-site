@@ -71,7 +71,7 @@ export async function chooseMode(page: Page, mode: Mode): Promise<void> {
 }
 
 /** Opens a toolbar menu and waits until it has risen into place; a click while it moves can land outside and close it. */
-export async function openMenu(page: Page, id: "save-menu" | "tools-menu" | "format-menu"): Promise<void> {
+export async function openMenu(page: Page, id: "save-menu" | "tools-menu" | "format-menu" | "problems-panel"): Promise<void> {
   await page.locator(`[popovertarget="${id}"]`).click();
   await expect(page.locator(`#${id}`)).toBeVisible();
   // An animation cut short rejects its promise; it is over all the same.

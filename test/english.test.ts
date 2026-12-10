@@ -257,4 +257,5 @@ test("a gzipped file is unpacked, and one already unpacked on the way is taken a
   const packed = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
   assert.deepEqual(new Uint8Array(await gunzipped(new Response(packed))), bytes);
   assert.deepEqual(new Uint8Array(await gunzipped(new Response(bytes))), bytes);
+  await assert.rejects(gunzipped(new Response(new Uint8Array([0x1f, 0x8b, 1, 2, 3]))), "a broken gzip file fails, and does not hang");
 });

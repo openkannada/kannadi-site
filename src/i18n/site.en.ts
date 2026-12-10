@@ -53,7 +53,7 @@ export const SITE_EN = {
     madeBy: 'Made by {author} with the open-source {library} library.',
     started: "Started by {founders}. Supported by {supporter}.",
     and: " and ",
-    credit: "If kannadi helps your project, a mention or a link to {site} is appreciated.",
+    credit: "If kannadi helps your project, a mention, a link to {site} or a star on {github} is appreciated.",
     licenses: "Code: MIT or Apache-2.0. Text and the images we make: CC BY 4.0. {details}.",
     details: "Licenses, names and credits",
   },

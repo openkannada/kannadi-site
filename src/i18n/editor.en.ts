@@ -60,6 +60,7 @@ export const EDITOR_EN = {
     zeroTo: "ಪ್ರಾರಂಭ",
     digits: "Use Kannada digits (Nudi fonts whose names end in k)",
     shortcuts: "Keyboard shortcuts",
+    source: "kannadi on GitHub",
   },
   save: {
     label: "Save",

@@ -83,13 +83,13 @@ test("project pages say what each tool does, its license and where to get it, wi
   }
   const text = (slug) => JSON.stringify(PAGES.find((p) => p.slug === slug));
   const ocr = PAGES.find((p) => p.slug === "ocr").sections.find((s) => s.id === "result").compare;
-  assert.deepEqual(ocr.head, ["Test set", "Open Kannada 0.2", "Stock Tesseract"]);
+  assert.deepEqual(ocr.head, ["Test set", "Open Kannada 0.3", "Stock Tesseract"]);
   assert.deepEqual(ocr.rows, [
-    ["Old printed books, 60 Wikisource pages", "6.0%", "8.7%"],
-    ["Degraded words, 400", "17.0%", "24.4%"],
-    ["MILE pages from IISc, 30", "5.4%", "7.3%"],
-    ["MILE lines from IISc, 600", "2.8%", "3.8%"],
-  ], "the v0.2 results as released, and no other");
+    ["Old printed books, 60 Wikisource pages", "5.8%", "8.7%"],
+    ["Degraded words, 400", "14.8%", "24.4%"],
+    ["MILE pages from IISc, 30", "5.5%", "7.3%"],
+    ["MILE lines from IISc, 600", "2.7%", "3.8%"],
+  ], "the v0.3 results as released, and no other");
   assert.doesNotMatch(text("ocr"), /dots/i);
   const BRIEF = ["3,798", "13,887", "10,827", "21.7%", "47.8%", "1.6%", "21.6%", "86", "2.2", "22", "100", "27", "28", "25", "24", "400", "1876", "1894", "20", "7.6%", "12.4%", "22.7%", "30.1%", "60", "6.2%", "7.5%", "10", "0.2", "4", "1", "2"];
   const figures = (html) => plainText(html).replace(/15919|ODbL-1\.0|Apache-2\.0|BY(?:-SA)? 4\.0|License 1\.0/g, "").match(/\d[\d,.]*\d%?|\d%?/g) ?? [];

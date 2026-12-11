@@ -211,7 +211,7 @@ export const ALL_PAGES: Page[] = [
     name: "Home",
     title: "Open Kannada: free Kannada typing, Nudi to Unicode converter and fonts",
     description:
-      "Free, open-source Kannada tools: type Kannada in English letters, convert Nudi and Baraha text to Unicode and back, download Kannada fonts and check spelling.",
+      "Free, open-source Kannada tools: type Kannada in English letters, convert Nudi text to Unicode and Unicode to Nudi, download Kannada fonts and check spelling.",
     h1: TAGLINE.en,
     intro:
       "Open Kannada makes free, open-source tools so that Kannada works properly on computers.",
@@ -667,7 +667,7 @@ export const ALL_PAGES: Page[] = [
       },
     ],
     og: { from: "Neha Sans", to: "ರೃ" },
-    keywords: "kannada font 18,100; kannada fonts download 8,100; kannada unicode font 6,600; nudi font 720",
+    keywords: "",
   },
   {
     slug: "spell-check",

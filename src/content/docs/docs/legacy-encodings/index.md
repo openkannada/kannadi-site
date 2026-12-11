@@ -49,7 +49,7 @@ EOF
 
 ```text output
 Nudi | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi
-153 entries, from kannadi 24ccf0a
+153 entries, from kannadi ab6fc8d
 43 letter ಅ
 44 letter ಆ
 45 letter ಇ

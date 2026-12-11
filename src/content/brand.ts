@@ -18,7 +18,7 @@ const BRAND_EN = {
     {
       heading: "What we ask",
       items: [
-        "Do not name a product, fork or service Open Kannada, kannadi or Neha Sans, or use our logos as its own. Forks are welcome under a name of their own.",
+        "Do not name a product, fork or service Open Kannada, kannadi or Neha Sans, or put our logos on it. Forks are welcome under another name.",
         "Keep our copyright notices, as every license here requires.",
         "The licenses cover copying and changing the work. They grant no rights in the names or in the logos as marks of this project.",
       ],

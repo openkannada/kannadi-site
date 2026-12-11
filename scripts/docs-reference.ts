@@ -23,7 +23,7 @@ function kannadiPage(): string {
   const commands = ["to-unicode", "to-nudi", "normalize", "type", "completions", "manpages"];
   return helpPage(
     "kannadi command reference",
-    "Every command and option of the kannadi command-line tool, generated from its own help text.",
+    "Every command and option of the kannadi command-line tool, generated from its help text.",
     `Generated from the help text of \`${version}\`, as \`cargo install --locked kannadi-cli\` installs it. The [command line page](/docs/kannadi/) shows each command at work.`,
     [["kannadi", run("kannadi", ["--help"])], ...commands.map((c): [string, string] => [`kannadi ${c}`, run("kannadi", [c, "--help"])])],
   );
@@ -35,7 +35,7 @@ function kspellPage(): string {
   const commands = ["analyze", "stem", "paradigm", "phonetic"];
   return helpPage(
     "kspell command reference",
-    "The options of kspell, the command that analyzes, stems and matches Kannada words, generated from its own help text.",
+    "The options of kspell, the command that analyzes, stems and matches Kannada words, generated from its help text.",
     `Generated from the help text of \`kspell\` at kannada-spell commit ${commit}. The commands not shown here build and measure the dictionary; [docs/building.md](https://github.com/openkannada/kannada-spell/blob/main/docs/building.md) covers them.`,
     [["kspell", run("kspell", ["--help"])], ...commands.map((c): [string, string] => [`kspell ${c}`, run("kspell", [c, "--help"])])],
   );
@@ -48,7 +48,7 @@ function kbenchPage(): string {
   const commands = ["token-tax", "token-tax-chart", "suite-build", "suite-shortcuts", "run", "report"];
   return helpPage(
     "kbench command reference",
-    "Every command and option of kbench, the kannada-llm-bench command, generated from its own help text.",
+    "Every command and option of kbench, the kannada-llm-bench command, generated from its help text.",
     `Generated from the help text of \`kbench\` at kannada-llm-bench commit ${commit}.`,
     [["kbench", kbench(["--help"])], ...commands.map((c): [string, string] => [`kbench ${c}`, kbench([c, "--help"])])],
   );

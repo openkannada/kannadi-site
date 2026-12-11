@@ -1,6 +1,6 @@
 ---
 title: kannadi command reference
-description: Every command and option of the kannadi command-line tool, generated from its own help text.
+description: Every command and option of the kannadi command-line tool, generated from its help text.
 sidebar:
   label: Command reference
   order: 9

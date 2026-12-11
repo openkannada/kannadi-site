@@ -10,7 +10,7 @@ Open Kannada makes free tools so that Kannada works properly on computers. These
 | Tool | What it does | Start with |
 |---|---|---|
 | [kannadi](/docs/kannadi/) | Converts Kannada typed in the old Nudi, Baraha, Nudi B-Akshara, Kan-Eng, Akruti and Shree-Lipi fonts to Unicode, and back. A Rust crate and a command-line tool | `cargo install --locked kannadi-cli` |
-| [kannadi in Rust](/docs/kannadi/rust/) | The same conversion in your own code, with akshara segmentation, transliteration and search keys | `cargo add kannadi` |
+| [kannadi in Rust](/docs/kannadi/rust/) | The same conversion in your Rust code, with akshara segmentation, transliteration and search keys | `cargo add kannadi` |
 | [kannada-spell](/docs/kannada-spell/) | A Kannada dictionary for Hunspell, LibreOffice and Firefox, with an analyzer and sound-alike keys | `hunspell -d dict/kn_IN,dict/kn_IN-wikipedia` |
 | [kannada-ocr](/docs/kannada-ocr/) | A Tesseract model for printed Kannada, trained for old letterpress books | `tesseract -l kan_ft_ofl4` |
 | [legacy-encodings](/docs/legacy-encodings/) | The glyph tables of 5 legacy font layouts, a reference reader and a conformance suite for any converter | `tables/json/<id>.json` |
@@ -25,8 +25,8 @@ Open Kannada makes free tools so that Kannada works properly on computers. These
 
 ## Try it without installing anything
 
-The [Kannada editor](/editor/), the [Nudi to Unicode converter](/nudi-to-unicode/) and [Kannada typing](/kannada-typing/) run kannadi in your browser. Paste text copied from an old Nudi or Baraha PDF and it becomes Unicode; files never leave your device.
+The [Kannada editor](/editor/), the [Nudi to Unicode converter](/nudi-to-unicode/) and [Kannada typing](/kannada-typing/) run kannadi in your browser. Open an old Nudi or Baraha PDF or Word file, or paste its text, and it becomes Unicode; files never leave your device.
 
 ## Licenses
 
-The code of every tool is under MIT or Apache-2.0, at your choice. Data and models carry their own licenses, which each page lists. These docs are in the [kannadi-site repository](https://github.com/openkannada/kannadi-site) under CC BY 4.0, and their code examples may also be used under MIT or Apache-2.0.
+The code of every tool is under MIT or Apache-2.0, at your choice. Data and models have other licenses, which each page lists. These docs are in the [kannadi-site repository](https://github.com/openkannada/kannadi-site) under CC BY 4.0, and their code examples may also be used under MIT or Apache-2.0.

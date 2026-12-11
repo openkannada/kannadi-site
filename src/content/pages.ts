@@ -168,7 +168,7 @@ const OPEN_SOURCE: Faq = {
 };
 
 const CONVERT_STEPS = [
-  "Choose <b>Open</b> and pick the Word, text or web page file, or paste the text. Word and web files keep their fonts, so only the text set in a legacy font is converted.",
+  "Choose <b>Open</b> and pick the Word, PDF, text or web page file, or paste the text. Word and web files keep their fonts, so only the text set in a legacy font is converted.",
   "Look over the marks. Rose is a glyph with no Kannada letter, amber is a sign that cannot form a syllable, and a dashed line is a likely typo, such as <span lang=\"kn\">ರೃ</span> for <span lang=\"kn\">ಋ</span>. Select one, or press <kbd>F8</kbd>, and pick a fix.",
   "Choose <b>Save</b> for a Word file, plain text or a web page.",
 ];
@@ -244,7 +244,7 @@ export const ALL_PAGES: Page[] = [
     mode: "kannada",
     howTitle: "How to use the Kannada editor",
     steps: [
-      "Paste text, open a TXT, Word or HTML file, or start typing. Text in old Kannada fonts turns into Unicode by itself.",
+      "Paste text, open a Word, PDF, text or web page file, or start typing. Text in old Kannada fonts turns into Unicode by itself.",
       "Fix anything marked: select a mark, or press <kbd>F8</kbd>, and pick a fix.",
       "Choose <b>Save</b> for Word, plain text, a web page, or Nudi text for offices that still use Nudi fonts.",
     ],
@@ -296,11 +296,11 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "How do I convert a Nudi PDF to Unicode?",
-        a: 'Open the PDF, select the text and copy it, then paste it here. Text from a Nudi PDF copies out as symbols such as <code>PÀ£ÀßqÀ</code>, and the editor turns it into Kannada as you paste. If no text can be selected, the PDF is a scanned picture: read it with <a href="/ocr/">Kannada OCR</a> first. To convert whole PDF files, use the kannadi command below.',
+        a: 'Choose <b>Open</b> and pick the PDF. The text set in Nudi, Baraha, Akruti or Shree-Lipi fonts turns into Unicode, and you can save it as a Word or text file. A scanned PDF has no text to read, so run it through <a href="/ocr/">Kannada OCR</a> first.',
       },
       {
         q: "Why does my Kannada text show as symbols or boxes?",
-        a: 'Symbols such as <code>PÀ£ÀßqÀ</code> mean the text was typed in a Nudi or Baraha font, which stores its own codes in place of Kannada letters; convert it here and it reads as Kannada everywhere. Empty boxes mean the text is Unicode but the device has no Kannada font; install one, such as <a href="/fonts/">Neha Sans</a>.',
+        a: 'Symbols such as <code>PÀ£ÀßqÀ</code> mean the text was typed in a Nudi or Baraha font, which stores Latin codes in place of Kannada letters; convert it here and it reads as Kannada everywhere. Empty boxes mean the text is Unicode but the device has no Kannada font; install one, such as <a href="/fonts/">Neha Sans</a>.',
       },
       {
         q: "Do I need Nudi installed to convert?",
@@ -404,7 +404,7 @@ export const ALL_PAGES: Page[] = [
       "Convert Kannada typed in Akruti fonts such as AkrutiKndPadma to Unicode in your browser. Word files, web pages and pasted text all work.",
     h1: "Akruti to Unicode converter",
     intro:
-      "An Akruti to Unicode converter turns Kannada typed in the Akruti fonts, such as AkrutiKndPadma, into Unicode Kannada. Akruti stores each glyph as a Latin symbol in its own layout, different from Nudi's, and the editor tells the 2 apart by itself.",
+      "An Akruti to Unicode converter turns Kannada typed in the Akruti fonts, such as AkrutiKndPadma, into Unicode Kannada. Akruti stores each glyph as a Latin symbol in a layout different from Nudi's, and the editor tells the 2 apart by itself.",
     welcome: "Paste Akruti text or drop a Word file here to get Unicode.",
     mode: "kannada",
     howTitle: "How to convert Akruti text to Unicode",
@@ -420,7 +420,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "My file mixes Akruti, Nudi and English. Will it work?",
-        a: "Yes. Each run of text is converted by its own font, and English text in other fonts is left as it is.",
+        a: "Yes. Each run of text is converted by the font it is set in, and English text in other fonts is left as it is.",
       },
       CHECKED,
       PRIVATE,
@@ -450,11 +450,11 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "Do I need to install a Kannada keyboard?",
-        a: "No. With <b>English</b> chosen, a normal English keyboard is enough. If your phone or computer already has a Kannada keyboard, choose <b>ಕ</b> and type as usual. If you learned on Nudi, type on the KGP layout right here with the <a href=\"/kannada-keyboard/\">Kannada keyboard</a>, or install it free as the <a href=\"https://keyman.com/keyboards/kannada_kgp\">Kannada KGP keyboard</a> in Keyman.",
+        a: "No. With <b>English</b> chosen, a normal English keyboard is enough. If your phone or computer already has a Kannada keyboard, choose <b>ಕ</b> and type as usual. If you learned on Nudi, the <a href=\"/kannada-keyboard/\">Kannada keyboard</a> page has the KGP layout, and Keyman has it free for phones and computers as the <a href=\"https://keyman.com/keyboards/kannada_kgp\">Kannada KGP keyboard</a>.",
       },
       {
         q: "Can I type Kannada by voice?",
-        a: "Yes, in browsers with speech recognition for Kannada, such as Chrome and Edge. The microphone appears in the toolbar where it works: select it and speak in Kannada, and the words appear where the cursor is. Voice typing uses the browser's own speech service, which hears the audio. Everything else on this page stays on your device.",
+        a: "Yes, in browsers with speech recognition for Kannada, such as Chrome and Edge. The microphone appears in the toolbar where it works: select it and speak in Kannada, and the words appear where the cursor is. Voice typing uses the browser's speech service, which hears the audio. Everything else on this page stays on your device.",
       },
       {
         q: "How do I type long vowels and hard consonants?",
@@ -533,10 +533,10 @@ export const ALL_PAGES: Page[] = [
       "Type Kannada on the Nudi KGP keyboard layout in your browser, with an on-screen Kannada key for every letter. Free, nothing to install, and the text is Unicode.",
     h1: "Kannada keyboard online",
     intro:
-      'This is the Kannada keyboard layout Nudi uses, called KGP, on your own keyboard or on the screen. Each key types a Kannada letter: <kbd>k</kbd> <kbd>n</kbd> <kbd>f</kbd> <kbd>n</kbd> <kbd>w</kbd> gives <span lang="kn">ಕನ್ನಡ</span>.',
+      'Type Kannada on KGP, the keyboard layout Nudi uses, with your computer\'s keyboard or the keys on the screen. Each key types a Kannada letter: <kbd>k</kbd> <kbd>n</kbd> <kbd>f</kbd> <kbd>n</kbd> <kbd>w</kbd> gives <span lang="kn">ಕನ್ನಡ</span>.',
     howTitle: "How to type on the Kannada keyboard",
     steps: [
-      "Type on your own keyboard, or tap the keys on the screen. Each key types the Kannada letter shown on it, and <b>Shift</b> types the letter shown above.",
+      "Type on your keyboard, or tap the keys on the screen. Each key types the Kannada letter shown on it, and <b>Shift</b> types the letter shown above.",
       'Type a consonant, then a vowel key for its sign: <kbd>k</kbd> then <kbd>A</kbd> gives <span lang="kn">ಕಾ</span>. For a conjunct, put <kbd>f</kbd> between the consonants: <kbd>k</kbd> <kbd>f</kbd> <kbd>k</kbd> gives <span lang="kn">ಕ್ಕ</span>.',
       "Choose <b>Copy</b> and paste the text into WhatsApp, Word or any other app.",
     ],
@@ -547,7 +547,7 @@ export const ALL_PAGES: Page[] = [
         a: 'The Kannada keyboard layout of the Kannada Ganaka Parishat, which Nudi uses and Karnataka government typists learn. Consonants sit where English letters sound alike, such as <kbd>k</kbd> for <span lang="kn">ಕ</span> and <kbd>g</kbd> for <span lang="kn">ಗ</span>. <kbd>Shift</kbd> gives the aspirated letter, such as <kbd>K</kbd> for <span lang="kn">ಖ</span>, and <kbd>f</kbd> joins 2 consonants into a conjunct.',
       },
       {
-        q: "How do I type a vowel on its own?",
+        q: "How do I type a vowel at the start of a word?",
         a: 'Press its key at the start of a word or after a space: <kbd>a</kbd> gives <span lang="kn">ಅ</span>, <kbd>A</kbd> gives <span lang="kn">ಆ</span>, <kbd>i</kbd> gives <span lang="kn">ಇ</span> and <kbd>e</kbd> gives <span lang="kn">ಎ</span>. After a consonant, the same key adds the vowel sign.',
       },
       {
@@ -581,10 +581,10 @@ export const ALL_PAGES: Page[] = [
     name: "Kannada typing test",
     title: "Kannada typing test online: practice speed and accuracy in Nudi",
     description:
-      "Take a free Kannada typing test online. Type a Kannada passage on the Nudi KGP layout or your own Kannada keyboard and get your words a minute and accuracy.",
+      "Take a free Kannada typing test online. Type a Kannada passage on the Nudi KGP layout or any Kannada keyboard and get your words a minute and accuracy.",
     h1: "Kannada typing test",
     intro:
-      "A Kannada typing test times you on a Kannada passage and counts how many words a minute you type right. Pick a passage and a time, type it on the Nudi KGP layout or your own Kannada keyboard, and see your score.",
+      "Type a Kannada passage against the clock and see how many words a minute you get right. Use the Nudi KGP layout on an English keyboard, or the Kannada keyboard you already have.",
     howTitle: "How to take the Kannada typing test",
     steps: [
       "Pick a passage, a time and your keyboard. <b>Nudi KGP</b> turns your English keyboard into the Nudi layout; the <a href=\"/kannada-keyboard/\">Kannada keyboard</a> page shows every key.",
@@ -599,15 +599,15 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Is this like the Karnataka government typing exam?",
-        a: "It uses the same KGP layout as Nudi and passages of plain Kannada prose, and you can set 10 minutes for a long sitting. Each exam sets its own passage, time and marking, so read the notification for yours.",
+        a: "It uses the KGP layout that Nudi uses, with passages of plain Kannada prose, and you can set it to 10 minutes for a long sitting.",
       },
       {
         q: "Where do the passages come from?",
-        a: 'From <a href="https://kn.wikipedia.org">Kannada Wikipedia</a> articles, written by its contributors and shared under the CC BY-SA 4.0 license. The source of each passage is linked under the test.',
+        a: 'From <a href="https://kn.wikipedia.org">Kannada Wikipedia</a> articles, shared under CC BY-SA 4.0. Each passage links to its article under the test.',
       },
       {
         q: "Can I take the test on my phone?",
-        a: "Yes. On a phone the test uses your phone's own Kannada keyboard. For KGP practice, use a computer or a tablet with a keyboard.",
+        a: "Yes, with your phone's Kannada keyboard. For KGP practice, use a computer or a tablet with a keyboard.",
       },
       {
         q: "How do I get faster at Kannada typing?",
@@ -682,7 +682,7 @@ export const ALL_PAGES: Page[] = [
         a: 'Choose <b>Baraha</b> in the editor and type the spelling under the letter: <kbd>kA</kbd> gives <span lang="kn">ಕಾ</span> and <kbd>kai</kbd> gives <span lang="kn">ಕೈ</span>. To type whole words the way they sound, see '+TYPING_LINK+'.',
       },
       {
-        q: "Where are the vowels on their own?",
+        q: "Where are the vowels?",
         a: 'The vowels, yogavahas and consonants are in the <a href="/kannada-alphabet/">Kannada alphabet</a>.',
       },
     ],
@@ -763,7 +763,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Why does Kannada show as boxes or symbols?",
-        a: 'Empty boxes mean the device has no Kannada font for Unicode text; install one of these. Symbols such as <code>PÀ£ÀßqÀ</code> mean the text was typed in an old Nudi or Baraha font, which stores its own codes in place of letters; the <a href="/nudi-to-unicode/">Nudi to Unicode converter</a> turns it into Kannada that any Unicode font can show.',
+        a: 'Empty boxes mean the device has no Kannada font for Unicode text; install one of these. Symbols such as <code>PÀ£ÀßqÀ</code> mean the text was typed in an old Nudi or Baraha font, which stores Latin codes in place of Kannada letters; the <a href="/nudi-to-unicode/">Nudi to Unicode converter</a> turns it into Kannada that any Unicode font can show.',
       },
       {
         q: "Are Nudi fonts Unicode?",
@@ -771,7 +771,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Where can I download Nudi 6.0?",
-        a: 'From the Kannada Ganaka Parishat, which makes Nudi, at <a href="https://kagapa.com">kagapa.com</a>. To type Kannada without installing anything, use <a href="/kannada-typing/">Kannada typing</a> here. To type on the Nudi KGP layout in your browser, use the <a href="/kannada-keyboard/">Kannada keyboard</a>. To install it on a phone or computer, the free <a href="https://keyman.com/keyboards/kannada_kgp">Kannada KGP keyboard</a> in Keyman works on Windows, Mac, Linux, Android and iPhone.',
+        a: 'From <a href="https://kagapa.com">kagapa.com</a>, the site of the Kannada Ganaka Parishat, which makes Nudi. To type on the same KGP layout without installing anything, use the <a href="/kannada-keyboard/">Kannada keyboard</a>. Keyman has it free for Windows, Mac, Linux, Android and iPhone as the <a href="https://keyman.com/keyboards/kannada_kgp">Kannada KGP keyboard</a>.',
       },
     ],
     og: { from: "Neha Sans", to: "ರೃ" },
@@ -787,7 +787,7 @@ export const ALL_PAGES: Page[] = [
       "A Kannada spell-check dictionary for LibreOffice and Firefox that accepts 88.9% of the words in Kannada Wikipedia text.",
     h1: "Kannada spell check",
     intro:
-      'A Kannada Hunspell dictionary for LibreOffice and Firefox, with an analyzer, a stemmer and sound-alike keys generated from the same paradigm rules. It now also checks spelling as you type in the <a href="/editor/">Kannada editor</a>.',
+      'A Kannada Hunspell dictionary for LibreOffice and Firefox, with an analyzer, a stemmer and sound-alike keys generated from the same paradigm rules. The <a href="/editor/">Kannada editor</a> checks spelling with it as you type.',
     art: "spell",
     schema: "CreativeWork",
     licenses: [MIT, APACHE, ODBL, CC_BY],
@@ -795,8 +795,8 @@ export const ALL_PAGES: Page[] = [
       {
         id: "what",
         paragraphs: [
-          "The dictionary checks Kannada spelling in LibreOffice and Firefox. The analyzer, the stemmer and the sound-alike keys are generated from the same paradigm rules as the dictionary.",
-          `The <a href="/editor/">editor</a> checks spelling with the same dictionary and word forms. Words it does not know get a wavy underline; select one for up to 5 spellings, or add it to your own dictionary. It runs on your device, and nothing you type is uploaded. The engine is ${repoLink(SPELL_REPO)}, compiled to WebAssembly.`,
+          "In LibreOffice and Firefox it underlines the Kannada words it does not know and suggests spellings for them.",
+          `The <a href="/editor/">editor</a> uses the same dictionary and word forms. Words it does not know get a wavy underline; select one for up to 5 spellings, or add it to your dictionary on this device. It runs on your device, and nothing you type is uploaded. The engine is ${repoLink(SPELL_REPO)}, compiled to WebAssembly.`,
         ],
       },
       {

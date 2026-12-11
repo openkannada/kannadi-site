@@ -47,7 +47,7 @@ head -n 1 suite/items/translit.jsonl
 {"answers": ["naḍuvina"], "check": "computed", "choices": [], "id": "translit-to-latin-0001", "kind": "to-latin", "meta": {"kannada": "ನಡುವಿನ"}, "passage": "", "question": "Write this Kannada word in ISO 15919 transliteration, with diacritics. For example, ಕನ್ನಡ is kannaḍa and ಬೆಂಗಳೂರು is beṁgaḷūru.\n\nWord: ನಡುವಿನ", "source": "Words from the Kannada side of WMT24++ (Apache 2.0); answers computed with kannadi", "task": "translit"}
 ```
 
-Multiple-choice items have 4 `choices` and a letter in `answers`; exact-answer items have no choices and the answer itself. To test your own model, replace `ask` in this script:
+Multiple-choice items have 4 `choices` and a letter in `answers`; exact-answer items have no choices and the answer itself. To test another model, replace `ask` in this script:
 
 ```python test title="score.py"
 import json

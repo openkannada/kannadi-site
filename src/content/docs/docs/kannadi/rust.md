@@ -1,6 +1,6 @@
 ---
 title: kannadi in Rust
-description: Use the kannadi crate to convert legacy Kannada font text to Unicode in your own Rust code, split aksharas, transliterate and make search keys.
+description: Use the kannadi crate to convert legacy Kannada font text to Unicode in Rust code, split aksharas, transliterate and make search keys.
 sidebar:
   label: Rust library
   order: 2

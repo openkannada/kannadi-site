@@ -1,6 +1,6 @@
 ---
 title: kspell command reference
-description: The options of kspell, the command that analyzes, stems and matches Kannada words, generated from its own help text.
+description: The options of kspell, the command that analyzes, stems and matches Kannada words, generated from its help text.
 sidebar:
   label: Command reference
   order: 9

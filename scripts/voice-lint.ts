@@ -5,21 +5,7 @@ import { join } from "node:path";
 
 import { parseHTML } from "linkedom";
 
-const RULES: [RegExp, string][] = [
-  [/—/u, "em dash"],
-  [/\s–\s/u, "en dash used as a dash"],
-  [/·/u, "middle dot"],
-  [/\p{Extended_Pictographic}/u, "emoji"],
-  [/\b(actually|really|just|simply|basically|literally|truly|very)\b/i, "filler word"],
-  [/\b(seamless(ly)?|effortless(ly)?|leverage|delve|robust|cutting-edge|game[- ]changer|revolutionary|unlock|supercharge|blazing|world-class|best-in-class|powerful|magical?|next-generation|state-of-the-art)\b/i, "hype word"],
-  [/\b(in today's|it's worth noting|whether you're)\b/i, "stock phrase"],
-  [/\b\w+(ise|ised|ising|isation)s?\b/i, "British spelling"],
-  [/\b(colour|behaviour|favour|honour|centre|analyse|analysing|modelling|labelled|travelled|catalogue|licence)s?\b/i, "British spelling"],
-  [/\b(two|three|four|five|six|seven|eight|nine|ten|twenty|hundred|thousand)\b/i, "number in words"],
-  [/, not (?!only\b)(a |an |the )?\w+\b/i, '"X, not Y" construction'],
-];
-// Words the rules would catch that are right here.
-const ALLOWED = [/\b(precise|wise|otherwise|likewise|rise|surprise|exercise|advise|devise|revise|promise|premise|expertise|enterprise|concise|noise|raise|praise|franchise|merchandise|compromise|demise|despise)\b|\bvery few\b/gi];
+import { voiceProblems } from "./voice-rules.ts";
 
 const dist = process.argv[2] ?? "dist";
 const files = readdirSync(dist, { recursive: true, withFileTypes: true })
@@ -45,15 +31,7 @@ function visibleText(path: string): string {
 
 const problems: string[] = [];
 for (const file of [...files, ...runtime]) {
-  const text = visibleText(file)
-    .replace(/`[^`]*`/g, "")
-    .replace(ALLOWED[0]!, "");
-  for (const [line, i] of text.split("\n").map((l, n) => [l, n + 1] as const)) {
-    for (const [rule, name] of RULES) {
-      const m = line.match(rule);
-      if (m) problems.push(`${file}:${i}: ${name}: "${m[0]}" in "${line.trim().slice(0, 100)}"`);
-    }
-  }
+  for (const p of voiceProblems(visibleText(file))) problems.push(`${file}:${p.line}: ${p.rule}: "${p.match}" in "${p.text}"`);
 }
 if (problems.length) {
   console.error(problems.join("\n"));

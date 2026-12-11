@@ -44,7 +44,7 @@ Get-FileHash -Algorithm SHA256 tessdata\kan_ft_ofl4.traineddata
 
 ## Read a page
 
-Save this image as `page.png`, or use a scan of your own:
+Save this image as `page.png`, or use any scan of Kannada print:
 
 <a href={page.src} download="page.png"><img src={page.src} width={page.width} height={page.height} alt="2 lines of printed Kannada text, black on white." /></a>
 
@@ -81,7 +81,7 @@ Character error rate on the test split, lower is better, on the samples shared b
 
 `kan_ft_ofl4` beats stock `kan` on every set, by 1.1 to 9.6 points. Against `kan_ft_ofl3`, the model of release v0.2.0, degraded words improve from 17.0% to 14.8% and modern print is level within 0.1 points. [docs/results.md](https://github.com/openkannada/kannada-ocr/blob/main/docs/results.md) has word and akshara error rates, timings and how the sets are defined, and the [model card](https://github.com/openkannada/kannada-ocr/blob/main/docs/model-card.md) its training data and how it compares with `kan_ft_ofl3`.
 
-## Train or measure your own
+## Train or measure a model
 
 The repository also has the benchmark of 4 evaluation sets, a pipeline that renders Kannada in openly licensed fonts and degrades it to look like scans, and a CPU recipe that fine-tunes Tesseract. The [README](https://github.com/openkannada/kannada-ocr#setup) and [docs/training.md](https://github.com/openkannada/kannada-ocr/blob/main/docs/training.md) cover them.
 

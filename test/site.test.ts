@@ -509,7 +509,9 @@ test("released tools link their files and source instead of saying they are comi
       assert.ok(downloads.includes(`github.com/openkannada/${repo}`), `${slug} does not link ${repo}`);
     }
   }
-  for (const lang of ["en", "kn"]) assert.equal(HOME_COPY[lang].tools.items.find((t) => t.slug === "ocr").soon, undefined, `the ${lang} home card still says OCR is coming`);
+  for (const lang of ["en", "kn"]) {
+    for (const slug of ["ocr", "spell-check"]) assert.equal(HOME_COPY[lang].tools.items.find((t) => t.slug === slug).soon, undefined, `the ${lang} home card still says ${slug} is coming`);
+  }
 });
 
 test("the privacy page's cookie and analytics claims hold in the site's code", async () => {

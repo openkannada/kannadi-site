@@ -1,6 +1,6 @@
 ---
 title: kbench command reference
-description: Every command and option of kbench, the kannada-llm-bench command, generated from its own help text.
+description: Every command and option of kbench, the kannada-llm-bench command, generated from its help text.
 sidebar:
   label: Command reference
   order: 9

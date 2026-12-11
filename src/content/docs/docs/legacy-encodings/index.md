@@ -31,7 +31,7 @@ nudi ಕರ್ನಾಟಕ ರಾಜ್ಯಪತ್ರ
 
 The reader works on glyph codes: the Windows-1252 bytes of the text. `kle.detect` finds the layout and `kle.read` returns the text, with `unknown` code positions and `malformed` text ranges.
 
-## Use the tables in your own code
+## Use the tables in code
 
 Each layout is 1 JSON file, `tables/json/<id>.json`, described by [schema/layout.schema.json](https://github.com/openkannada/legacy-encodings/blob/main/schema/layout.schema.json):
 
@@ -81,14 +81,14 @@ Edge cases: 82 of 82 exact.
 Conforming (section 8): yes.
 ```
 
-To measure your own converter, wrap it in an adapter. This one wraps the reference reader; replace the `kle` calls with yours:
+To measure another converter, wrap it in an adapter. This one wraps the reference reader; replace the `kle` calls with yours:
 
 ```python test title="my_adapter.py"
 import json
 import sys
 
 sys.path.insert(0, "reference")
-import kle  # replace with your own converter
+import kle  # replace with the converter to measure
 
 tables = kle.load_tables()
 for line in sys.stdin:

@@ -23,7 +23,7 @@ const first = list[0]!;
     <label class="tt-field">Keyboard
       <select data-tt-mode>
         <option value="kgp" selected>Nudi KGP on this keyboard</option>
-        <option value="own">My own Kannada keyboard</option>
+        <option value="own">The Kannada keyboard on my device</option>
       </select>
     </label>
   </div>
@@ -120,7 +120,7 @@ const first = list[0]!;
   }
 
   const pad = kgpPad(area, changed);
-  // A phone's own keyboard sends no key names to read, so there the test takes its text as typed.
+  // A phone keyboard sends no key names to read, so there the test takes its text as typed.
   if (matchMedia("(pointer: coarse)").matches) {
     modeSel.value = "own";
     pad.enabled = false;

@@ -771,7 +771,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Where can I download Nudi 6.0?",
-        a: 'From the Kannada Ganaka Parishat, which makes Nudi, at <a href="https://kagapa.com">kagapa.com</a>. To type Kannada without installing anything, use <a href="/kannada-typing/">Kannada typing</a> here. For the Nudi KGP layout on a phone or computer, the free <a href="https://keyman.com/keyboards/kannada_kgp">Kannada KGP keyboard</a> in Keyman works on Windows, Mac, Linux, Android and iPhone.',
+        a: 'From the Kannada Ganaka Parishat, which makes Nudi, at <a href="https://kagapa.com">kagapa.com</a>. To type Kannada without installing anything, use <a href="/kannada-typing/">Kannada typing</a> here. To type on the Nudi KGP layout in your browser, use the <a href="/kannada-keyboard/">Kannada keyboard</a>. To install it on a phone or computer, the free <a href="https://keyman.com/keyboards/kannada_kgp">Kannada KGP keyboard</a> in Keyman works on Windows, Mac, Linux, Android and iPhone.',
       },
     ],
     og: { from: "Neha Sans", to: "ರೃ" },

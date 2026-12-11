@@ -49,7 +49,7 @@ EOF
 
 ```text output
 Nudi | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi
-153 entries, from kannadi ab6fc8d
+154 entries, from kannadi a9110a9
 43 letter ಅ
 44 letter ಆ
 45 letter ಇ
@@ -77,7 +77,7 @@ python3 conformance/run.py --markdown -- python3 reference/adapter.py | tail -n 
 
 ```text output
 Font names: 47 of 47 examples right.
-Edge cases: 70 of 70 exact.
+Edge cases: 82 of 82 exact.
 Conforming (section 8): yes.
 ```
 
@@ -112,13 +112,13 @@ python3 conformance/run.py --markdown --no-detect --no-fonts --layouts nudi,akru
 ```text output
 | Layout | Lines | Exact | Exact, normalized | Character accuracy | Normalized | Clean | Layout found, whole line | First 8 codes | First 16 codes | First 32 codes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| nudi | 12 | 12 (100.0%) | 12 (100.0%) | 100.00% | 100.00% | 12 | not tested | | | |
-| nudi, all statuses | 209 | 209 (100.0%) | 209 (100.0%) | 100.00% | 100.00% | 208 | not tested | | | |
+| nudi | 14 | 14 (100.0%) | 14 (100.0%) | 100.00% | 100.00% | 14 | not tested | | | |
+| nudi, all statuses | 211 | 211 (100.0%) | 211 (100.0%) | 100.00% | 100.00% | 210 | not tested | | | |
 | akruti | 125 | 125 (100.0%) | 125 (100.0%) | 100.00% | 100.00% | 125 | not tested | | | |
 
 Font names: not tested.
 Detection: not tested.
-Edge cases: 31 of 31 exact.
+Edge cases: 36 of 36 exact.
 Conforming (section 8): not assessed, since --layouts or --cases limits the run.
 ```
 
@@ -126,18 +126,18 @@ A limited run exits with 1, since it cannot show conformance. The protocol, with
 
 ## Results
 
-As the [legacy-encodings README](https://github.com/openkannada/legacy-encodings#results) states them. The benchmark set, by layout. The expected text of each line is the converter output that OCR of the line, drawn with the PDF's own font, supports; a 400-line sample waits for Kannada readers.
+As the [legacy-encodings README](https://github.com/openkannada/legacy-encodings#results) states them. The benchmark set, by layout. The expected text of each line is the converter output that OCR of the line, drawn with the PDF's own font, supports; a 382-line sample waits for Kannada readers ([Limitations](https://github.com/openkannada/legacy-encodings/blob/main/benchmark/README.md#limitations)).
 
 | Layout | Lines | Documents | Confirmed | Likely | Unresolved |
 |---|---:|---:|---:|---:|---:|
-| Nudi and Baraha | 2,210 | 223 | 1,711 | 213 | 286 |
-| Akruti | 953 | 25 | 853 | 66 | 34 |
-| Shree-Lipi | 421 | 8 | 337 | 19 | 65 |
+| Nudi and Baraha | 2,194 | 222 | 1,711 | 213 | 270 |
+| Akruti | 951 | 24 | 853 | 66 | 32 |
+| Shree-Lipi | 373 | 3 | 337 | 19 | 17 |
 | Nudi B-Akshara | 1,000 | 36 | 682 | 123 | 195 |
-| Kan-Eng | 514 | 17 | 447 | 24 | 43 |
-| **All** | **5,098** | **275** | **4,030** | **445** | **623** |
+| Kan-Eng | 514 | 17 | 463 | 28 | 23 |
+| **All** | **5,032** | **274** | **4,046** | **449** | **537** |
 
-On the conformance suite, the reference reader and kannadi give the same response to all 3,773 requests and to 82,500 random code sequences, and both conform to section 8 of the specification: 782 test lines (642 from public documents, 140 written for the tests), 70 edge cases and 47 font names.
+On the conformance suite, the reference reader and kannadi give the same response to all 3,826 requests and to 82,500 random code sequences, and both conform to section 8 of the specification: 791 test lines (651 from public documents, 140 written for the tests), 82 edge cases and 47 font names ([conformance/RESULTS.md](https://github.com/openkannada/legacy-encodings/blob/main/conformance/RESULTS.md)).
 
 ## License
 

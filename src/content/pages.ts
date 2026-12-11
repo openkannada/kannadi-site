@@ -57,6 +57,8 @@ export interface PracticePage extends PageBase {
   steps: string[];
   /** What the widget does, for the structured data. */
   features: string[];
+  /** The rules of the exam the widget practices for, with their source. */
+  exam?: { title: string; paragraphs: string[]; source: string };
 }
 
 /** A page to read and look things up in, with no editor. */
@@ -584,14 +586,23 @@ export const ALL_PAGES: Page[] = [
       "Take a free Kannada typing test online. Type a Kannada passage on the Nudi KGP layout or any Kannada keyboard and get your words a minute and accuracy.",
     h1: "Kannada typing test",
     intro:
-      "Type a Kannada passage against the clock and see how many words a minute you get right. Use the Nudi KGP layout on an English keyboard, or the Kannada keyboard you already have.",
+      "Type a Kannada passage against the clock and see how many words a minute you get right. Use the Nudi KGP layout on an English keyboard, or the Kannada keyboard you already have. For a court typist exam, pick an exam-length passage: it runs for 15 minutes.",
     howTitle: "How to take the Kannada typing test",
     steps: [
       "Pick a passage, a time and your keyboard. <b>Nudi KGP</b> turns your English keyboard into the Nudi layout; the <a href=\"/kannada-keyboard/\">Kannada keyboard</a> page shows every key.",
       "Start typing. The clock starts with your first key, and each word is marked once you press space.",
       "The test ends when the time is up or the passage is done. Choose <b>Start again</b> for another try.",
     ],
-    features: ["Timed Kannada passages", "Words a minute and accuracy", "Nudi KGP layout on any keyboard"],
+    features: ["Timed Kannada passages", "15-minute exam-length passages", "Words a minute and accuracy", "Nudi KGP layout on any keyboard"],
+    exam: {
+      title: "The Karnataka court typist exam",
+      paragraphs: [
+        "In the typist recruitment of the Kalaburagi District Court, notified in 2026, the skill test is a passage dictated for 15 minutes, once in Kannada and once in English, typed on a typewriter or a computer. Each language is marked out of 100, and a candidate needs at least 50 in both. An interview adds 10 marks. Candidates need the Senior Grade typewriting certificate from KSEEB in Kannada and in English.",
+        'The Bengaluru Rural District Court gives candidates a <a href="https://cdnbbsr.s3waas.gov.in/s3ec0224ec8468b67314c2013d215b7703/uploads/2025/03/2025032155.pdf">keyboard chart for its skill test</a>. It shows the Kannada typewriter layout, where w types ತ and q types ಶ. On Nudi KGP, t types ತ and Shift and s type ಶ. Check which layout your exam uses: this test takes Nudi KGP, or any Kannada keyboard set up on your device.',
+        "To practice, pick one of the exam-length passages. The time switches to 15 minutes. Here the passage is on screen rather than read out, so type it at the pace you would take down dictation.",
+      ],
+      source: 'Karnataka Gazette, 25 August 2026: <a href="https://cdnbbsr.s3waas.gov.in/s3ec03ca793d8b79c1b6665cf109d6077a/uploads/2026/08/2026082812.pdf">Kalaburagi District Court, notification 03/2026</a> (PDF).',
+    },
     faq: [
       {
         q: "How is my speed counted?",
@@ -599,7 +610,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Is this like the Karnataka government typing exam?",
-        a: "It uses the KGP layout that Nudi uses, with passages of plain Kannada prose, and you can set it to 10 minutes for a long sitting.",
+        a: 'Its exam-length passages run for 15 minutes, as the dictated passage in the Karnataka court typist test does. <a href="#exam-heading">The court exam</a> on this page gives the rules, the keyboard layout and their sources.',
       },
       {
         q: "Where do the passages come from?",

@@ -21,11 +21,22 @@ const illo = illustrationFor(page);
   {page.widget === "typing-test" && <TypingTest />}
   <div class="wrap-column prose-kn">
     <HowSteps title={page.howTitle} steps={page.steps} />
+    {page.exam && (
+      <section aria-labelledby="exam-heading">
+        <h2 id="exam-heading">{page.exam.title}</h2>
+        {page.exam.paragraphs.map((p) => <p set:html={p} />)}
+        <p class="exam-source" set:html={`Source: ${page.exam.source}`} />
+      </section>
+    )}
     <Faq faq={page.faq} lang={page.lang ?? "en"} />
   </div>
 </Base>
 
 <style>
+  .exam-source {
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+  }
   .widget-gap {
     height: 0.75rem;
   }

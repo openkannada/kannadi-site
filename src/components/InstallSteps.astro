@@ -1,0 +1,55 @@
+---
+import { INSTALL } from "../content/fonts.ts";
+
+interface Props {
+  /** The font's name, or none on the catalog. */
+  name?: string;
+}
+const { name } = Astro.props;
+---
+<section aria-labelledby="install-heading">
+  <h2 id="install-heading">{name ? `How to install ${name}` : "How to install a Kannada font"}</h2>
+  <ul class="install" role="list" data-cards="install">
+    {INSTALL.map((i) => (
+      <li class="install-card">
+        <h3>{i.system}</h3>
+        <p set:html={i.steps} />
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .install {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 48rem) {
+    .install {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 80rem) {
+    .install {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .install-card {
+    padding: 1rem 1.125rem 1.125rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--card);
+    line-height: 1.6;
+  }
+  .install-card h3 {
+    margin: 0 0 0.375rem;
+    font-size: 1rem;
+  }
+  .install-card p {
+    margin: 0;
+    color: var(--muted-foreground);
+  }
+</style>

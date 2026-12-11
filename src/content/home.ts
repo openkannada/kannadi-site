@@ -3,6 +3,7 @@ import type { Lang } from "../i18n/core.ts";
 import type { IconName } from "../icons/icons.ts";
 import type { IllustrationName } from "../lib/illustrations.ts";
 import { ABOUT } from "./about.ts";
+import { FONTS } from "./fonts.ts";
 import { STORY } from "./story.ts";
 
 /** The story paragraph that opens "How to help". */
@@ -72,7 +73,7 @@ const HOME_EN = {
     items: [
       { slug: "editor", icon: "edit", art: "typing", name: "Kannada editor", text: "Type Kannada in English letters, convert old documents and save Word files, in your browser." },
       { slug: "nudi-to-unicode", icon: "convert", art: "convert", name: "Converters", text: "Nudi, Baraha and Akruti to Unicode, and Unicode back to Nudi.", also: CONVERTERS },
-      { slug: "fonts", icon: "type", art: "font", name: "Fonts", text: "Neha Sans, Neha Serif and Gari, 3 open Kannada fonts." },
+      { slug: "fonts", icon: "type", art: "font", name: "Fonts", text: `${FONTS.length} free Kannada fonts to preview and download, with our Neha Sans, Neha Serif and Gari.` },
       { slug: "spell-check", icon: "spell", art: "spell", name: "Spell check", text: "Underlines misspelled Kannada in the editor, LibreOffice and Firefox, and accepts 88.9% of the words in Kannada Wikipedia text." },
       { slug: "dictionary", icon: "book", art: "dictionary", name: "Dictionary", text: "English to Kannada, with the spellings to read and type each word.", soon: true },
       { slug: "ocr", icon: "scan", art: "scan", name: "OCR", text: "A Tesseract model for Kannada print, especially old print." },

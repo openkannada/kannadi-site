@@ -209,9 +209,9 @@ export const ALL_PAGES: Page[] = [
     twin: "kn/home",
     kind: "home",
     name: "Home",
-    title: "Open Kannada: free, open-source tools for Kannada on computers",
+    title: "Open Kannada: free Kannada typing, Nudi to Unicode converter and fonts",
     description:
-      "Free, open-source tools so that Kannada works properly on computers: an editor that converts Nudi and Baraha text, fonts, spell check, a dictionary and OCR.",
+      "Free, open-source Kannada tools: type Kannada in English letters, convert Nudi text to Unicode and Unicode to Nudi, download Kannada fonts and check spelling.",
     h1: TAGLINE.en,
     intro:
       "Open Kannada makes free, open-source tools so that Kannada works properly on computers.",
@@ -283,6 +283,18 @@ export const ALL_PAGES: Page[] = [
       {
         q: "How can I tell if my text is Nudi or Unicode?",
         a: "Paste a few words into a phone message or a web form. Unicode shows as Kannada letters everywhere. Nudi shows as Latin letters and symbols such as <code>PÀ£ÀßqÀ</code> unless a Nudi font is installed.",
+      },
+      {
+        q: "How do I convert a Nudi PDF to Unicode?",
+        a: 'Open the PDF, select the text and copy it, then paste it here. Text from a Nudi PDF copies out as symbols such as <code>PÀ£ÀßqÀ</code>, and the editor turns it into Kannada as you paste. If no text can be selected, the PDF is a scanned picture: read it with <a href="/ocr/">Kannada OCR</a> first. To convert whole PDF files, use the kannadi command below.',
+      },
+      {
+        q: "Why does my Kannada text show as symbols or boxes?",
+        a: 'Symbols such as <code>PÀ£ÀßqÀ</code> mean the text was typed in a Nudi or Baraha font, which stores its own codes in place of Kannada letters; convert it here and it reads as Kannada everywhere. Empty boxes mean the text is Unicode but the device has no Kannada font; install one, such as <a href="/fonts/">Neha Sans</a>.',
+      },
+      {
+        q: "Do I need Nudi installed to convert?",
+        a: "No. The converter carries the Nudi, Baraha and Akruti layouts itself, so it works on any phone or computer without the fonts.",
       },
       {
         q: "Can it translate Nudi Kannada to English?",
@@ -439,6 +451,10 @@ export const ALL_PAGES: Page[] = [
         a: 'With <b>English</b>, type them the way they sound and pick from the suggestions. With <b>Baraha</b>, use capital letters: <kbd>A</kbd> gives <span lang="kn">ಆ</span>, <kbd>I</kbd> gives <span lang="kn">ಈ</span>, <kbd>T</kbd> gives <span lang="kn">ಟ</span> and <kbd>D</kbd> gives <span lang="kn">ಡ</span>. The chart on this page lists every letter.',
       },
       {
+        q: "How do I type Kannada in Microsoft Word?",
+        a: "Type here, then choose <b>Save</b> and <b>Word document</b>, or <b>Copy all</b> and paste into Word. To type straight into Word, add a Kannada keyboard to the computer: on Windows, Settings, Time and language, Language and region, Add a language, Kannada, which includes a phonetic keyboard; on a Mac, System Settings, Keyboard, Input Sources, Kannada. Set the text in a Unicode Kannada font such as <a href=\"/fonts/\">Neha Sans</a>, Nirmala UI or Tunga.",
+      },
+      {
         q: "Can I type Kannada on my phone here?",
         a: "Yes. Phone keyboards that suggest words commit each word with its space, and the word turns into Kannada at that moment.",
       },
@@ -570,12 +586,12 @@ export const ALL_PAGES: Page[] = [
     twin: "kn/fonts",
     kind: "project",
     name: "Fonts",
-    title: "Kannada fonts: download Neha Sans, Neha Serif and Gari",
+    title: "Kannada Unicode fonts: free download of Neha Sans, Neha Serif and Gari",
     description:
-      "Download Neha Sans, Neha Serif and Gari, 3 open Kannada fonts under the SIL Open Font License. Neha is built from Noto, and Gari from Navilu.",
-    h1: "Kannada fonts",
+      "Download 3 free Kannada Unicode fonts for Word, phones and websites: Neha Sans, Neha Serif and Gari, under the SIL Open Font License.",
+    h1: "Kannada Unicode fonts",
     intro:
-      "Neha Sans, Neha Serif and Gari are open Kannada fonts, released and free to download under the SIL Open Font License. The Kannada on this site is set in Neha Sans.",
+      "Neha Sans, Neha Serif and Gari are open Kannada Unicode fonts, free to download under the SIL Open Font License. They work in Word, LibreOffice, Photoshop and on websites. The Kannada on this site is set in Neha Sans.",
     art: "font",
     schema: "CreativeWork",
     licenses: [OFL],
@@ -628,7 +644,28 @@ export const ALL_PAGES: Page[] = [
         paragraphs: ["All 3 fonts are under the SIL Open Font License 1.1. Use them, embed them and share them in free or paid work."],
       },
     ],
-    faq: [],
+    faq: [
+      {
+        q: "How do I install a Kannada font?",
+        a: "Download the zip and open it. On Windows, right-click each .ttf file and choose <b>Install</b>. On a Mac, double-click the file and choose <b>Install Font</b>. Restart Word or any open app, and the font appears in its font list.",
+      },
+      {
+        q: "Which Kannada font should I use in Word?",
+        a: "Any Unicode Kannada font: Neha Sans or Neha Serif from this page, or Nirmala UI and Tunga, which come with Windows, or Kannada Sangam MN on a Mac. Text set in a Unicode font stays Kannada when you send it, search it or open it on a phone.",
+      },
+      {
+        q: "Why does Kannada show as boxes or symbols?",
+        a: 'Empty boxes mean the device has no Kannada font for Unicode text; install one of these. Symbols such as <code>PÀ£ÀßqÀ</code> mean the text was typed in an old Nudi or Baraha font, which stores its own codes in place of letters; the <a href="/nudi-to-unicode/">Nudi to Unicode converter</a> turns it into Kannada that any Unicode font can show.',
+      },
+      {
+        q: "Are Nudi fonts Unicode?",
+        a: 'Nudi 1 to 5 and the Baraha ANSI fonts such as BRH Kannada are not: they draw Kannada shapes over Latin codes, so the text only reads right in those fonts. Convert such text with the <a href="/nudi-to-unicode/">Nudi to Unicode converter</a>, or produce it with the <a href="/unicode-to-nudi/">Unicode to Nudi converter</a>. Nudi 6.0 types Unicode.',
+      },
+      {
+        q: "Where can I download Nudi 6.0?",
+        a: 'From the Kannada Ganaka Parishat, which makes Nudi, at <a href="https://kagapa.com">kagapa.com</a>. To type Kannada without installing anything, use <a href="/kannada-typing/">Kannada typing</a> here. For the Nudi KGP layout on a phone or computer, the free <a href="https://keyman.com/keyboards/kannada_kgp">Kannada KGP keyboard</a> in Keyman works on Windows, Mac, Linux, Android and iPhone.',
+      },
+    ],
     og: { from: "Neha Sans", to: "ರೃ" },
     keywords: "",
   },

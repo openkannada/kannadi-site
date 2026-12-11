@@ -133,17 +133,17 @@ ui.toast.addEventListener("focusout", () => {
 const convert = (text: string, layout: Layout | "auto" = "auto", kannadaDigits = false) =>
   kannadi.convertLegacy(text, { zeroAsAnusvara: settings.zero, kannadaDigits: settings.digits || kannadaDigits, layout });
 
-const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, readWord: kannadi.readWord };
+const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, readWord: kannadi.readWord, readPdf: kannadi.readPdf };
 
 function layoutNames(layouts: Layout[] = []): string {
   const names = layouts.map((l) => S.convert.layouts[l] ?? l);
   return names.length ? names.reduce((first, second) => fmt(S.convert.andFrom, { first, second })) : S.convert.legacyFont;
 }
 
-function report(result: Result, what: string): void {
+function report(result: Result, what: string, note = ""): void {
   const issues = result.unknown.length;
   const done = count(result.converted ?? 0, S.convert.report, { what, from: layoutNames(result.layouts) });
-  say(issues ? `${done} ${count(issues, S.convert.glyphs)}` : done);
+  say([done, issues ? count(issues, S.convert.glyphs) : "", note].filter(Boolean).join(" "));
 }
 
 // The document stays read-only until the converter has loaded.
@@ -333,6 +333,8 @@ function insert(result: Result, what?: string): number {
 async function open(file: File | undefined): Promise<void> {
   if (!file) return;
   try {
+    // The first PDF loads the PDF reader, which takes a moment on a slow connection.
+    if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") say(fmt(S.files.opening, { name: file.name }));
     const f = await files();
     // A Word file keeps its headings, lists, quotes and formats on the ProseMirror editor.
     const rich = pm ? await f.openRich(file, io) : null;
@@ -346,8 +348,9 @@ async function open(file: File | undefined): Promise<void> {
     editor.focus();
     editor.select(0);
     fileName = file.name.replace(/\.[^.]*$/, "") || S.files.defaultName;
-    if (result.converted) report(result, fmt(S.convert.opened, { name: file.name }));
-    else say(fmt(S.files.nothingToConvert, { name: file.name }));
+    const note = "unread" in result && result.unread ? S.files.unread : "";
+    if (result.converted) report(result, fmt(S.convert.opened, { name: file.name }), note);
+    else say([fmt(S.files.nothingToConvert, { name: file.name }), note].filter(Boolean).join(" "));
   } catch (e) {
     const kind = (e as { kind?: unknown }).kind;
     if (typeof kind === "string" && Object.hasOwn(S.files.notText, kind)) say(fmt(S.files.notText[kind as keyof typeof S.files.notText], { name: file.name }));

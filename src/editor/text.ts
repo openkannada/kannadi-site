@@ -140,6 +140,9 @@ function contains(bytes: Uint8Array, part: Uint8Array): boolean {
   return false;
 }
 
+/** The name of the error readPdf throws when the PDF reader's module could not load, as when offline. */
+export const PDF_READER_LOAD = "PdfReaderLoad";
+
 /** What a file that is not text is, from its first bytes or its control characters, or null for text. */
 export function notText(bytes: Uint8Array): "doc" | "locked" | "pdf" | "rtf" | "other" | null {
   const starts = (...b: number[]) => b.every((v, i) => bytes[i] === v);

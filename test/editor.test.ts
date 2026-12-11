@@ -90,8 +90,13 @@ test("Windows and old Mac line endings become the editor's 1 line break, in past
   assert.equal(opened.text, "ಒಂದು\nಎರಡು\n");
 });
 
-test("a PDF or other binary is refused and a .doc is found by its first bytes, never opened as text", async () => {
-  const io = { convert: () => assert.fail("no text"), bestLayout: () => assert.fail("no text"), decodeWindows1252: () => assert.fail("no text") };
+test("a PDF goes to the PDF reader, other binaries are refused and a .doc is found by its first bytes, never opened as text", async () => {
+  const io = {
+    convert: () => assert.fail("no text"),
+    bestLayout: () => assert.fail("no text"),
+    decodeWindows1252: () => assert.fail("no text"),
+    readPdf: () => Promise.reject(new Error("the PDF has no text layer; its pages may be scanned images, which need OCR")),
+  };
   const bytes = (...b) => new Uint8Array([...b, ...new Array(200).fill(0x41)]);
   assert.equal(notText(bytes(0x25, 0x50, 0x44, 0x46, 0x2d)), "pdf");
   assert.equal(notText(bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1)), "doc");
@@ -100,7 +105,7 @@ test("a PDF or other binary is refused and a .doc is found by its first bytes, n
   assert.equal(notText(new TextEncoder().encode("ಕನ್ನಡ\r\n\tline\f")), null);
   assert.equal(notText(new Uint8Array([0xff, 0xfe, 0x95, 0x0c, 0, 0])), null, "UTF-16 has NULs and is text");
   assert.equal(notText(new Uint8Array([0xc0, 0xe0, 0xa3, 0x20, 0x50])), null, "Windows-1252 Nudi bytes are text");
-  await assert.rejects(openFile(new File([bytes(0x25, 0x50, 0x44, 0x46)], "scan.pdf"), io), (e) => e instanceof NotText && e.kind === "pdf");
+  await assert.rejects(openFile(new File([bytes(0x25, 0x50, 0x44, 0x46)], "scan.pdf"), io), (e) => e instanceof NotText && e.kind === "pdfScanned");
 });
 
 test("HTML saved by the editor opens with every line, blank line and space as typed", async () => {

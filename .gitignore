@@ -3,6 +3,7 @@ dist/
 .astro/
 .kannadi/
 src/editor/wasm/
+src/editor/pdf/
 src/editor/typing/
 src/editor/spell/
 .kannada-spell/

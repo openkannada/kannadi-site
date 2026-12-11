@@ -87,6 +87,7 @@ export const EDITOR_EN = {
     names: { unknown: "Unknown glyph", malformed: "Malformed syllable", typo: "Likely typo", spelling: "Not in the dictionary" },
     line: "Line {line}",
     itemLabel: "Line {line}: {problem} {codes}",
+    itemLabelWord: "Line {line}: {problem}: {word}",
     here: "{problem} here. Press F8 for its fixes.",
     noneMarked: "Nothing is marked.",
   },

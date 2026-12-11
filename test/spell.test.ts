@@ -359,6 +359,12 @@ test("a misspelled word is a problem with its own mark, listed with the others",
   assert.match(document.getElementById("list")!.textContent ?? "", /Not in the dictionary/);
 });
 
+test("a screen reader hears the misspelled word in the problems list, not its code points", () => {
+  withIssues("ಇದು ಕನನಡ ಪದ");
+  const label = document.querySelector("#list .issue-spelling")!.getAttribute("aria-label");
+  assert.equal(label, "Line 1: Not in the dictionary: ಕನನಡ");
+});
+
 test("a word another problem covers is not marked for spelling as well", () => {
   const { editor, issues } = withIssues("ದಿಕ್ಕು ನೈರೃತ್ಯ");
   assert.ok(issues.spelling.length, "the speller does not know the word");

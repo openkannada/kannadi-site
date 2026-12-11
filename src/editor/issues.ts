@@ -261,7 +261,8 @@ export class Issues {
       sample.lang = "kn";
       sample.textContent = text.slice(item.start, item.end);
       button.append(line, what, sample);
-      button.setAttribute("aria-label", fmt(S.problems.itemLabel, { line: lineOf(item.start), problem: NAMES[item.kind], codes: codePoints(sample.textContent) }));
+      const label = item.kind === "spelling" ? S.problems.itemLabelWord : S.problems.itemLabel;
+      button.setAttribute("aria-label", fmt(label, { line: lineOf(item.start), problem: NAMES[item.kind], word: sample.textContent, codes: codePoints(sample.textContent) }));
       button.addEventListener("click", () => this.show(item, true));
       li.append(button);
       return li;

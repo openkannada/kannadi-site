@@ -86,6 +86,7 @@ export const EDITOR_KN: EditorStrings = {
     names: { unknown: "ಅಪರಿಚಿತ ಗ್ಲಿಫ್", malformed: "ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರ", typo: "ಟೈಪಿಂಗ್ ತಪ್ಪಿರಬಹುದು", spelling: "ನಿಘಂಟಿನಲ್ಲಿ ಇಲ್ಲ" },
     line: "ಸಾಲು {line}",
     itemLabel: "ಸಾಲು {line}: {problem} {codes}",
+    itemLabelWord: "ಸಾಲು {line}: {problem}: {word}",
     here: "ಇಲ್ಲಿ {problem}. ಸರಿಪಡಿಕೆಗಳಿಗೆ F8 ಒತ್ತಿ.",
     noneMarked: "ಯಾವುದನ್ನೂ ಗುರುತಿಸಿಲ್ಲ.",
   },

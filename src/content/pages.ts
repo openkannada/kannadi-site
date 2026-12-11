@@ -49,6 +49,16 @@ export interface ToolPage extends PageBase {
   chart?: "letters" | "words";
 }
 
+/** A page built around a typing widget of its own instead of the editor. */
+export interface PracticePage extends PageBase {
+  kind: "practice";
+  widget: "keyboard" | "typing-test";
+  howTitle: string;
+  steps: string[];
+  /** What the widget does, for the structured data. */
+  features: string[];
+}
+
 /** A page to read and look things up in, with no editor. */
 export interface ReferencePage extends PageBase {
   kind: "reference";
@@ -134,7 +144,7 @@ export interface ScorecardPage extends PageBase {
   quarter: string;
 }
 
-export type Page = ToolPage | ReferencePage | InfoPage | HomePage | ProjectPage | ScorecardPage;
+export type Page = ToolPage | PracticePage | ReferencePage | InfoPage | HomePage | ProjectPage | ScorecardPage;
 
 const PRIVATE: Faq = {
   q: "Is my text uploaded anywhere?",
@@ -428,7 +438,7 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "Do I need to install a Kannada keyboard?",
-        a: "No. With <b>English</b> chosen, a normal English keyboard is enough. If your phone or computer already has a Kannada keyboard, choose <b>ಕ</b> and type as usual. If you learned on Nudi, the KGP layout is free for phones and computers as the <a href=\"https://keyman.com/keyboards/kannada_kgp\">Kannada KGP keyboard</a> in Keyman.",
+        a: "No. With <b>English</b> chosen, a normal English keyboard is enough. If your phone or computer already has a Kannada keyboard, choose <b>ಕ</b> and type as usual. If you learned on Nudi, type on the KGP layout right here with the <a href=\"/kannada-keyboard/\">Kannada keyboard</a>, or install it free as the <a href=\"https://keyman.com/keyboards/kannada_kgp\">Kannada KGP keyboard</a> in Keyman.",
       },
       {
         q: "Can I type Kannada by voice?",
@@ -496,6 +506,104 @@ export const ALL_PAGES: Page[] = [
     ],
     og: { from: "namaskAra", to: "ನಮಸ್ಕಾರ" },
     keywords: "english to kannada typing 49,500; kannada transliteration 135,000",
+  },
+  {
+    slug: "kannada-keyboard",
+    kind: "practice",
+    widget: "keyboard",
+    name: "Kannada keyboard",
+    title: "Kannada keyboard online: type Nudi Kannada on the KGP layout",
+    description:
+      "Type Kannada on the Nudi KGP keyboard layout in your browser, with an on-screen Kannada key for every letter. Free, nothing to install, and the text is Unicode.",
+    h1: "Kannada keyboard online",
+    intro:
+      'This is the Kannada keyboard layout Nudi uses, called KGP, on your own keyboard or on the screen. Each key types a Kannada letter: <kbd>k</kbd> <kbd>n</kbd> <kbd>f</kbd> <kbd>n</kbd> <kbd>w</kbd> gives <span lang="kn">ಕನ್ನಡ</span>.',
+    howTitle: "How to type on the Kannada keyboard",
+    steps: [
+      "Type on your own keyboard, or tap the keys on the screen. Each key types the Kannada letter shown on it, and <b>Shift</b> types the letter shown above.",
+      'Type a consonant, then a vowel key for its sign: <kbd>k</kbd> then <kbd>A</kbd> gives <span lang="kn">ಕಾ</span>. For a conjunct, put <kbd>f</kbd> between the consonants: <kbd>k</kbd> <kbd>f</kbd> <kbd>k</kbd> gives <span lang="kn">ಕ್ಕ</span>.',
+      "Choose <b>Copy</b> and paste the text into WhatsApp, Word or any other app.",
+    ],
+    features: ["Nudi KGP keyboard layout", "On-screen Kannada keyboard", "Unicode Kannada text to copy"],
+    faq: [
+      {
+        q: "What is the KGP keyboard?",
+        a: 'The Kannada keyboard layout of the Kannada Ganaka Parishat, which Nudi uses and Karnataka government typists learn. Consonants sit where English letters sound alike, such as <kbd>k</kbd> for <span lang="kn">ಕ</span> and <kbd>g</kbd> for <span lang="kn">ಗ</span>. <kbd>Shift</kbd> gives the aspirated letter, such as <kbd>K</kbd> for <span lang="kn">ಖ</span>, and <kbd>f</kbd> joins 2 consonants into a conjunct.',
+      },
+      {
+        q: "How do I type a vowel on its own?",
+        a: 'Press its key at the start of a word or after a space: <kbd>a</kbd> gives <span lang="kn">ಅ</span>, <kbd>A</kbd> gives <span lang="kn">ಆ</span>, <kbd>i</kbd> gives <span lang="kn">ಇ</span> and <kbd>e</kbd> gives <span lang="kn">ಎ</span>. After a consonant, the same key adds the vowel sign.',
+      },
+      {
+        q: "Is the text in Nudi font or Unicode?",
+        a: 'Unicode, so it shows the same in WhatsApp, Gmail, Word and on any phone. To set it in a Nudi font for an old file, convert it with <a href="/unicode-to-nudi/">Unicode to Nudi</a>.',
+      },
+      {
+        q: "How do I get the Nudi keyboard on my computer?",
+        a: 'On Windows, Nudi 6.0 is a free download from <a href="https://kagapa.com">kagapa.com</a>. On Mac, Linux, Android and iPhone, the same layout is free as the <a href="https://keyman.com/keyboards/kannada_kgp">Kannada KGP keyboard</a> in Keyman.',
+      },
+      {
+        q: "Can I practice for a Kannada typing test here?",
+        a: 'Yes. The <a href="/kannada-typing-test/">Kannada typing test</a> times you on a Kannada passage with this layout and gives your words a minute and accuracy.',
+      },
+      {
+        q: "I do not know KGP. Can I type Kannada another way?",
+        a: 'Yes. On the <a href="/kannada-typing/">Kannada typing</a> page you type words the way they sound in English letters, and they turn into Kannada.',
+      },
+      {
+        q: "Is my text saved anywhere?",
+        a: "Only in this browser, so it is still here when you come back. Nothing you type is uploaded.",
+      },
+    ],
+    og: { from: "knfnw", to: "ಕನ್ನಡ" },
+    keywords: "kannada keyboard 4,400; nudi kannada typing 4,400; kannada typing keyboard 2,400; nudi typing 880",
+  },
+  {
+    slug: "kannada-typing-test",
+    kind: "practice",
+    widget: "typing-test",
+    name: "Kannada typing test",
+    title: "Kannada typing test online: practice speed and accuracy in Nudi",
+    description:
+      "Take a free Kannada typing test online. Type a Kannada passage on the Nudi KGP layout or your own Kannada keyboard and get your words a minute and accuracy.",
+    h1: "Kannada typing test",
+    intro:
+      "A Kannada typing test times you on a Kannada passage and counts how many words a minute you type right. Pick a passage and a time, type it on the Nudi KGP layout or your own Kannada keyboard, and see your score.",
+    howTitle: "How to take the Kannada typing test",
+    steps: [
+      "Pick a passage, a time and your keyboard. <b>Nudi KGP</b> turns your English keyboard into the Nudi layout; the <a href=\"/kannada-keyboard/\">Kannada keyboard</a> page shows every key.",
+      "Start typing. The clock starts with your first key, and each word is marked once you press space.",
+      "The test ends when the time is up or the passage is done. Choose <b>Start again</b> for another try.",
+    ],
+    features: ["Timed Kannada passages", "Words a minute and accuracy", "Nudi KGP layout on any keyboard"],
+    faq: [
+      {
+        q: "How is my speed counted?",
+        a: "Your speed is the words you typed right, divided by the minutes you took. Accuracy is the share of the words you typed that match the passage. A word counts only when it matches letter for letter.",
+      },
+      {
+        q: "Is this like the Karnataka government typing exam?",
+        a: "It uses the same KGP layout as Nudi and passages of plain Kannada prose, and you can set 10 minutes for a long sitting. Each exam sets its own passage, time and marking, so read the notification for yours.",
+      },
+      {
+        q: "Where do the passages come from?",
+        a: 'From <a href="https://kn.wikipedia.org">Kannada Wikipedia</a> articles, written by its contributors and shared under the CC BY-SA 4.0 license. The source of each passage is linked under the test.',
+      },
+      {
+        q: "Can I take the test on my phone?",
+        a: "Yes. On a phone the test uses your phone's own Kannada keyboard. For KGP practice, use a computer or a tablet with a keyboard.",
+      },
+      {
+        q: "How do I get faster at Kannada typing?",
+        a: 'Learn where each letter sits on the <a href="/kannada-keyboard/">Kannada keyboard</a> first, then take a 1-minute test every day and aim for accuracy before speed. Speed follows once you stop looking at the keys.',
+      },
+      {
+        q: "Is my score saved anywhere?",
+        a: "No. The test runs in your browser and nothing you type is uploaded.",
+      },
+    ],
+    og: { from: "Test", to: "ಪರೀಕ್ಷೆ" },
+    keywords: "kannada typing test 1,600; kannada typing practice 720; kannada typing test online 320; kannada typing speed test 170",
   },
   {
     slug: "kannada-alphabet",
@@ -1471,7 +1579,7 @@ export function isEditor(page: Page): boolean {
 export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
-  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-alphabet", "kagunita"],
+  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

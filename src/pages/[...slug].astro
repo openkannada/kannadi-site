@@ -8,6 +8,7 @@ import ReferencePage from "../layouts/ReferencePage.astro";
 import InfoPage from "../layouts/InfoPage.astro";
 import ScorecardPage from "../layouts/ScorecardPage.astro";
 import ToolPage from "../layouts/ToolPage.astro";
+import PracticePage from "../layouts/PracticePage.astro";
 
 export const getStaticPaths = (() =>
   PAGES.filter((page) => page.slug).map((page) => ({ params: { slug: page.slug }, props: { page } }))) satisfies GetStaticPaths;
@@ -18,6 +19,7 @@ interface Props {
 const { page } = Astro.props;
 ---
 {page.kind === "tool" && <ToolPage page={page} />}
+{page.kind === "practice" && <PracticePage page={page} />}
 {page.kind === "reference" && <ReferencePage page={page} />}
 {page.kind === "info" && <InfoPage page={page} />}
 {page.kind === "home" && <HomePage page={page} />}

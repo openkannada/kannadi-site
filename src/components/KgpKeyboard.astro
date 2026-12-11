@@ -1,0 +1,261 @@
+---
+import { KGP_ROWS, label } from "../keyboard/kgp.ts";
+import Icon from "./Icon.astro";
+---
+<section class="kb" aria-label="Kannada keyboard" data-kgp-keyboard>
+  <div class="kb-sheet">
+    <label for="kb-text" class="sr-only">Kannada text</label>
+    <textarea id="kb-text" class="kb-text" lang="kn" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type here: k n f n w gives ಕನ್ನಡ."></textarea>
+    <div class="kb-bar">
+      <p class="kb-count" aria-live="polite"><b data-kb-words>0</b> words</p>
+      <button type="button" class="btn btn-quiet" data-kb-clear>Clear</button>
+      <button type="button" class="btn btn-primary" data-kb-copy><Icon name="copy" />Copy</button>
+    </div>
+    <p class="kb-status" role="status" data-kb-status></p>
+  </div>
+  <div class="kb-keys" role="group" aria-label="Nudi KGP keys">
+    {KGP_ROWS.map((row) => (
+      <div class="kb-row">
+        {row.map(({ key, shift }) => (
+          <button type="button" class="kb-key" data-key={key} data-shift={shift} aria-label={`${label(key)}, key ${key}`}>
+            <span class="kb-out" lang="kn" data-out>{label(key)}</span>
+            <span class="kb-latin" data-latin>{key}</span>
+          </button>
+        ))}
+      </div>
+    ))}
+    <div class="kb-row">
+      <button type="button" class="kb-key kb-wide" data-kb-shift aria-pressed="false">Shift</button>
+      <button type="button" class="kb-key kb-space" data-key=" " aria-label="Space">Space</button>
+      <button type="button" class="kb-key kb-wide" data-kb-erase aria-label="Delete">Delete</button>
+    </div>
+  </div>
+  <label class="kb-own"><input type="checkbox" data-kb-own /> Type with my own Kannada keyboard</label>
+</section>
+
+<script>
+  import { label } from "../keyboard/kgp.ts";
+  import { kgpPad, words } from "../keyboard/pad.ts";
+
+  const root = document.querySelector<HTMLElement>("[data-kgp-keyboard]")!;
+  const area = root.querySelector<HTMLTextAreaElement>("textarea")!;
+  const count = root.querySelector<HTMLElement>("[data-kb-words]")!;
+  const status = root.querySelector<HTMLElement>("[data-kb-status]")!;
+  const shiftKey = root.querySelector<HTMLButtonElement>("[data-kb-shift]")!;
+  const keys = [...root.querySelectorAll<HTMLButtonElement>("[data-shift]")];
+  const STORE = "kgp-keyboard-text";
+  const coarse = matchMedia("(pointer: coarse)").matches;
+
+  const save = () => {
+    count.textContent = String(words(area.value).length);
+    try {
+      localStorage.setItem(STORE, area.value);
+    } catch {}
+  };
+  area.value = localStorage.getItem(STORE) ?? "";
+  save();
+  const pad = kgpPad(area, save);
+  // On a phone the on-screen keys stand in for the system keyboard, which would type English.
+  if (coarse) area.inputMode = "none";
+
+  let shifted = false;
+  const setShift = (on: boolean) => {
+    shifted = on;
+    shiftKey.setAttribute("aria-pressed", String(on));
+    for (const k of keys) {
+      const key = on ? k.dataset.shift! : k.dataset.key!;
+      k.querySelector("[data-out]")!.textContent = label(key);
+      k.querySelector("[data-latin]")!.textContent = key;
+      k.setAttribute("aria-label", `${label(key)}, key ${key}`);
+    }
+  };
+  shiftKey.addEventListener("click", () => setShift(!shifted));
+
+  // Keys keep the focus in the text box, so the caret stays where it was.
+  root.querySelector(".kb-keys")!.addEventListener("pointerdown", (e) => e.preventDefault());
+  root.querySelector(".kb-keys")!.addEventListener("click", (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>("button");
+    if (!b || b === shiftKey) return;
+    if (b.hasAttribute("data-kb-erase")) pad.erase();
+    else pad.press(shifted && b.dataset.shift ? b.dataset.shift : b.dataset.key!);
+    if (shifted && b.dataset.shift) setShift(false);
+    if (!coarse) area.focus();
+  });
+
+  // Lights the on-screen key for a key pressed on the physical keyboard, so the layout is learned by doing.
+  area.addEventListener("keydown", (e) => {
+    const k = keys.find((b) => b.dataset.key === e.key || b.dataset.shift === e.key);
+    if (!k) return;
+    k.classList.add("is-down");
+    setTimeout(() => k.classList.remove("is-down"), 140);
+  });
+
+  root.querySelector("[data-kb-own]")!.addEventListener("change", (e) => {
+    const own = (e.target as HTMLInputElement).checked;
+    pad.enabled = !own;
+    area.inputMode = own || !coarse ? "text" : "none";
+    area.focus();
+  });
+  root.querySelector("[data-kb-clear]")!.addEventListener("click", () => {
+    area.value = "";
+    save();
+    area.focus();
+  });
+  root.querySelector("[data-kb-copy]")!.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(area.value);
+      status.textContent = "Copied. Paste it into WhatsApp, Word or any app.";
+    } catch {
+      area.select();
+      status.textContent = "Select all and copy the text.";
+    }
+  });
+</script>
+
+<style>
+  .kb {
+    display: grid;
+    gap: 1rem;
+    max-width: 52rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  .kb-sheet {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 1.75rem;
+    box-shadow: var(--shadow-sheet);
+    padding: 1rem 1.25rem 0.75rem;
+  }
+  .kb-text {
+    width: 100%;
+    min-height: 9rem;
+    resize: vertical;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: var(--foreground);
+    font-size: var(--type-doc);
+    line-height: var(--type-doc-leading);
+  }
+  .kb-text::placeholder {
+    color: var(--muted-foreground);
+  }
+  .kb-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.75rem;
+  }
+  .kb-count {
+    margin: 0 auto 0 0;
+    color: var(--muted-foreground);
+    font-size: var(--type-ui);
+  }
+  .kb-count b {
+    color: var(--foreground);
+  }
+  .kb-status {
+    margin: 0.25rem 0 0;
+    min-height: 1.25rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+  .kb-keys {
+    display: grid;
+    gap: 0.375rem;
+    padding: 0.5rem;
+    border-radius: calc(var(--radius) + 6px);
+    background: var(--muted);
+    border: 1px solid var(--border);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .kb-row {
+    display: flex;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+  .kb-key {
+    flex: 0 1 3.25rem;
+    min-width: 0;
+    height: 3.25rem;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 0;
+    border-radius: 0.625rem;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--foreground);
+    cursor: pointer;
+    font-size: var(--type-ui);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--duration-quick) var(--ease-standard), transform 90ms var(--ease-standard);
+  }
+  .kb-key:active,
+  .kb-key.is-down {
+    background: var(--accent);
+    transform: scale(0.94);
+  }
+  .kb-key:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  .kb-key[aria-pressed="true"] {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .kb-out {
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+  .kb-latin {
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--muted-foreground);
+  }
+  .kb-wide {
+    flex-basis: 5rem;
+  }
+  .kb-space {
+    flex: 1 1 14rem;
+  }
+  .kb-own {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-self: start;
+    font-size: var(--type-ui);
+    color: var(--muted-foreground);
+  }
+  @media (max-width: 480px) {
+    .kb {
+      padding-inline: 0.5rem;
+    }
+    .kb-keys {
+      padding: 0.375rem 0.25rem;
+      gap: 0.3rem;
+    }
+    .kb-row {
+      gap: 0.2rem;
+    }
+    .kb-key {
+      height: 3rem;
+      border-radius: 0.5rem;
+    }
+    .kb-out {
+      font-size: 1.0625rem;
+    }
+    .kb-latin {
+      font-size: 0.625rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .kb-key {
+      transition: none;
+    }
+  }
+</style>

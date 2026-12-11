@@ -1,6 +1,7 @@
 #!/bin/sh
-# Builds kannadi-wasm at the commit in kannadi.rev into src/editor/wasm, the typing engine with its model into
-# src/editor/typing, and the speller from kannada-spell-rs at the commit in kannada-spell.rev into src/editor/spell.
+# Builds kannadi-wasm at the commit in kannadi.rev into src/editor/wasm, and again with its PDF reader into
+# src/editor/pdf, the typing engine with its model into src/editor/typing, and the speller from kannada-spell-rs at
+# the commit in kannada-spell.rev into src/editor/spell.
 # KANNADI_DIR and KANNADA_SPELL_DIR point at existing checkouts; otherwise they are cloned into .kannadi and
 # .kannada-spell.
 set -eu
@@ -9,6 +10,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 rev=$(tr -d '[:space:]' < "$root/kannadi.rev")
 src=${KANNADI_DIR:-"$root/.kannadi"}
 out="$root/src/editor/wasm"
+pdf="$root/src/editor/pdf"
 typing="$root/src/editor/typing"
 spell_rev=$(tr -d '[:space:]' < "$root/kannada-spell.rev")
 spell_src=${KANNADA_SPELL_DIR:-"$root/.kannada-spell"}
@@ -60,6 +62,8 @@ rm -rf "$out"
 wasm-bindgen --target web --remove-name-section --out-dir "$out" \
   "${CARGO_TARGET_DIR:-$src/target}/wasm32-unknown-unknown/wasm/kannadi_wasm.wasm"
 echo "Built $out at kannadi $(printf '%.7s' "$rev") ($(wc -c < "$out/kannadi_wasm_bg.wasm" | tr -d ' ') bytes of wasm)"
+# The PDF reader makes the module 4 times larger, so the editor loads this build only when a PDF is opened.
+"$src/crates/kannadi-wasm/pdf.sh" "$pdf"
 "$src/crates/kannadi-typing-wasm/build.sh" "$typing"
 # Cloudflare does not compress binary files, so the model ships gzipped and the editor unpacks it.
 gzip -9 -n -c "$typing/kn.typing" > "$typing/kn.typing.gz"

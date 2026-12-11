@@ -1,7 +1,7 @@
 // Thin wrapper over the WebAssembly bindings: plain values in and out, and
 // every wasm object freed before returning.
 import init, * as wasm from "./wasm/kannadi_wasm.js";
-import { type Converted, type Layout, layoutSample, type Segment } from "./text.ts";
+import { type Converted, type Layout, layoutSample, PDF_READER_LOAD, type Segment } from "./text.ts";
 
 export { init };
 
@@ -80,6 +80,46 @@ export function readWord(bytes: Uint8Array): Segment[] {
     return texts.map((text, i) => ({ text, legacy: (layouts[i] || false) as Layout | false, ...(kannadaDigits[i] ? { kannadaDigits: true } : {}) }));
   } finally {
     word.free();
+  }
+}
+
+/** A PDF's segments, and whether it had text the reader could not read, left out or shown as U+FFFD. */
+export interface PdfText {
+  segments: Segment[];
+  unread: boolean;
+}
+
+type PdfModule = typeof import("./pdf/kannadi_wasm.js");
+let pdfModule: Promise<PdfModule> | undefined;
+
+/** The PDF reader's build of the module, loaded the first time a PDF is opened, and tried again after a failure. */
+function pdfWasm(): Promise<PdfModule> {
+  pdfModule ??= import("./pdf/kannadi_wasm.js")
+    .then(async (m) => {
+      await m.default();
+      return m;
+    })
+    .catch((e: unknown) => {
+      pdfModule = undefined;
+      const error = new Error(e instanceof Error ? e.message : String(e));
+      error.name = PDF_READER_LOAD;
+      throw error;
+    });
+  return pdfModule;
+}
+
+/**
+ * A PDF as segments, as readWord gives them, with an empty line between paragraphs and pages. Throws the reader's
+ * error for a PDF with nothing it can open, such as a scan or one that needs a password.
+ */
+export async function readPdf(bytes: Uint8Array): Promise<PdfText> {
+  const pdf = (await pdfWasm()).readPdf(bytes);
+  try {
+    const { texts, layouts, kannadaDigits } = pdf;
+    const segments = texts.map((text, i) => ({ text, legacy: (layouts[i] || false) as Layout | false, ...(kannadaDigits[i] ? { kannadaDigits: true } : {}) }));
+    return { segments, unread: pdf.problemPages.length > 0 || pdf.skippedFonts.length > 0 || pdf.unreadableGlyphs > 0 };
+  } finally {
+    pdf.free();
   }
 }
 

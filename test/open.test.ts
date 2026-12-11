@@ -6,16 +6,20 @@ import { test } from "node:test";
 
 import { writeDocx } from "../src/editor/docx.ts";
 import { MAX_TEXT, NotText, openFile } from "../src/editor/files.ts";
-import { bestLayout, convertLegacy, decodeWindows1252, readWord } from "../src/editor/kannadi.ts";
-import { layoutSample, notText } from "../src/editor/text.ts";
+import { bestLayout, convertLegacy, decodeWindows1252, readPdf, readWord } from "../src/editor/kannadi.ts";
+import { initSync as initPdf } from "../src/editor/pdf/kannadi_wasm.js";
+import { layoutSample, notText, PDF_READER_LOAD } from "../src/editor/text.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { readZip, writeZip } from "../src/editor/zip.ts";
+import { lockedPdf, noTextPdf, pageObjects, pdfFile, textPdf } from "./pdf-files.ts";
 import { compound, rtfFile, wordDoc } from "./word-files.ts";
 
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
+// readPdf loads its own module the first time a PDF opens; set up here, it finds the module ready.
+initPdf({ module: readFileSync(new URL("../src/editor/pdf/kannadi_wasm_bg.wasm", import.meta.url)) });
 
 type Layout = Parameters<typeof convertLegacy>[1]["layout"];
-const io = { convert: (text: string, layout: Layout, kannadaDigits?: boolean) => convertLegacy(text, { layout, kannadaDigits }), bestLayout, decodeWindows1252, readWord };
+const io = { convert: (text: string, layout: Layout, kannadaDigits?: boolean) => convertLegacy(text, { layout, kannadaDigits }), bestLayout, decodeWindows1252, readWord, readPdf };
 const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ"; // ಕನ್ನಡ ನಾಡು
 const LINE = "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.\n";
 const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
@@ -49,7 +53,7 @@ test("the layout of a long text is judged on a sample, in well under a second", 
 });
 
 test("a file with more text than the editor holds is refused before it is converted", async () => {
-  const never = { convert: () => assert.fail("not converted"), bestLayout: () => assert.fail("not judged"), decodeWindows1252, readWord };
+  const never = { convert: () => assert.fail("not converted"), bestLayout: () => assert.fail("not judged"), decodeWindows1252, readWord, readPdf };
   const long = LINE.repeat(Math.ceil((MAX_TEXT + 1) / LINE.length));
   await assert.rejects(openFile(file(long, "book.txt"), never), refused("large"));
   await assert.rejects(openFile(file(await writeDocx(long), "book.docx"), never), refused("large"));
@@ -124,6 +128,46 @@ test("the .doc and RTF files LibreOffice saved for kannadi's own tests open as t
     assert.deepEqual(opened.unknown, [], name);
     assert.deepEqual(new Set(opened.layouts), new Set(["nudi", "akruti"]), name);
   }
+});
+
+test("the PDF LibreOffice exported for kannadi's own tests opens converted, with paragraphs apart", async () => {
+  const fixtures = join(process.env.KANNADI_DIR ?? new URL("../.kannadi", import.meta.url).pathname, "crates/kannadi-cli/tests/fixtures");
+  const opened = await openFile(file(readFileSync(join(fixtures, "legacy.pdf")), "legacy.pdf"), io);
+  const lines = opened.text.split("\n");
+  assert.equal(lines[0], "ಕಾಮಗಾರಿ ಕೈಗೊಳ್ಳವುದು. ಸರ್ಕಾರಿ ಪ್ರೌಢಶಾಲಾ ಕಟ್ಟಡಗಳಿಗೆ ಅಗತ್ಯವಿರುವ");
+  assert.equal(lines[1], "", "an empty line where the next paragraph starts");
+  assert.ok(lines.includes("Rural Development Department, 2002: ಸುಧಾರಣೆಯನ್ನು ಅವಲಂಬಿಸಿದ್ದು, ಮಾನವ"), opened.text);
+  assert.ok(lines.includes("ಶಿಕ್ಷಣ, ಆರೋಗ್ಯ, ವೈದ್ಯಕೀಯ ಶಿಕ್ಷಣ, ನೀರು ಸರಬರಾಜು, ಮತ್ತು"), opened.text);
+  assert.ok(opened.text.endsWith("\n\nTotal\n\nEnd"), opened.text);
+  assert.deepEqual(opened.unknown, []);
+  assert.deepEqual(new Set(opened.layouts), new Set(["nudi", "akruti"]));
+  assert.equal(opened.unread, undefined);
+});
+
+test("PDFs that cannot open say why: password, no text, no Kannada, or damaged", async () => {
+  assert.equal((await openFile(file(textPdf("P\xC0\xA3\xC0\xDFq\xC0"), "nudi.pdf"), io)).text, "ಕನ್ನಡ");
+  await assert.rejects(openFile(file(lockedPdf(), "locked.pdf"), io), refused("pdfLocked"));
+  await assert.rejects(openFile(file(noTextPdf(), "scan.pdf"), io), refused("pdfScanned"));
+  await assert.rejects(openFile(file(textPdf("Annual report", "Arial"), "report.pdf"), io), refused("pdfNoKannada"));
+  const shree = pdfFile(pageObjects("BT /F2 12 Tf 72 700 Td (\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0) Tj ET"));
+  await assert.rejects(openFile(file(shree, "shree.pdf"), io), refused("pdfFonts"));
+  await assert.rejects(openFile(file("%PDF-1.4\ngarbage", "cut.pdf"), io), /damaged or incomplete/);
+  const unreadPage = pdfFile(pageObjects("BT /F3 12 Tf 72 700 Td (P\xC0) Tj ET"));
+  await assert.rejects(openFile(file(unreadPage, "lost.pdf"), io), /damaged or incomplete/, "a page whose only text is in a font it does not define");
+});
+
+test("a PDF with text in a font that cannot be read opens the rest and says some was left out", async () => {
+  const both = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0) Tj ET"));
+  const opened = await openFile(file(both, "mixed.pdf"), io);
+  assert.equal(opened.text, "ಕನ್ನಡ");
+  assert.equal(opened.unread, true);
+  const lost = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F3 12 Tf 0 -14 Td (abc) Tj ET"));
+  assert.equal((await openFile(file(lost, "lost.pdf"), io)).unread, true, "strings in a font the page does not define");
+});
+
+test("a PDF reader that cannot load says so, and is not taken for a damaged file", async () => {
+  const offline = { ...io, readPdf: () => Promise.reject(Object.assign(new Error("Failed to fetch dynamically imported module"), { name: PDF_READER_LOAD })) };
+  await assert.rejects(openFile(file(textPdf("P\xC0"), "nudi.pdf"), offline), /The PDF reader could not load/);
 });
 
 test(".doc files that cannot be read say why: password, Word 95, not Word at all, or damaged", async () => {

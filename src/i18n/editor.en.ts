@@ -21,7 +21,7 @@ export const EDITOR_EN = {
     modeHelp:
       "With English, type Kannada words the way they sound and pick from the suggestions. Baraha and ISO follow their spelling rules exactly. Alt+1 to Alt+4 switch.",
     open: "Open",
-    openTitle: "Open a TXT, Word or HTML file (Ctrl+O)",
+    openTitle: "Open a text, Word, RTF, PDF or HTML file (Ctrl+O)",
     convert: "Convert",
     convertTitle: "Convert the selection, or the whole document, from Nudi, Baraha or Akruti",
     voice: "Type by voice in Kannada, through your browser's speech service",
@@ -184,12 +184,19 @@ export const EDITOR_EN = {
     defaultName: "kannada",
     sampleName: "sample",
     nothingToConvert: "Opened {name}. Nothing in it needed converting.",
+    /** While a PDF opens. */
+    opening: "Opening {name}.",
+    /** After opening a PDF with some text in fonts or on pages that could not be read. */
+    unread: "Some text in the file could not be read.",
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {
       oldWord: "Could not open {name}: it is a Word 6 or Word 95 file, which cannot be opened here. Open it in Word and save it as .docx, then open that.",
-      pdf: "Could not open {name}: PDFs cannot be opened here. Copy the text from the PDF and paste it in.",
-      other: "Could not open {name}: it is not a text, HTML, Word or RTF file.",
+      pdfLocked: "Could not open {name}: the PDF is protected with a password. Open it in a PDF reader, save a copy without the password, then open that.",
+      pdfScanned: "Could not open {name}: the PDF has no text, as happens with a scanned PDF. It needs text recognition (OCR) before it can be opened here.",
+      pdfFonts: "Could not open {name}: the PDF's text is in fonts that cannot be read here. If it was made from a Word file, open that file instead.",
+      pdfNoKannada: "Could not open {name}: the PDF has no Kannada text.",
+      other: "Could not open {name}: it is not a text, HTML, Word, RTF or PDF file.",
       locked: "Could not open {name}: it is protected with a password. Remove the password in Word, save it, then open it here.",
       empty: "Could not open {name}: the file is empty.",
       large: "Could not open {name}: it has more text than the editor can hold. Split it into smaller files and open them one at a time.",
@@ -202,6 +209,7 @@ export const EDITOR_EN = {
     /** Why a Word file could not be read; shown after "Could not open {name}." */
     errors: {
       damaged: "The file is damaged or incomplete.",
+      pdfReader: "The PDF reader could not load. Check your connection and try again.",
       zip64: "This file uses ZIP64, which is not supported.",
       tooLarge: "{name} is too large to read.",
       compression: "It uses ZIP compression method {method}, which is not supported.",

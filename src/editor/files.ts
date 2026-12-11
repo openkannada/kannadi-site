@@ -1,4 +1,4 @@
-// Opening TXT, HTML, DOCX, DOC and RTF files as editor text, and saving the editor text
+// Opening TXT, HTML, DOCX, DOC, RTF and PDF files as editor text, and saving the editor text
 // as TXT, HTML or DOCX.
 import { readDocx, readDocxRich, type RichLine, writeDocx, writeRichDocx } from "./docx.ts";
 import { parseHtml, STYLE } from "./html.ts";
@@ -10,6 +10,7 @@ import {
   joinRich,
   type RichJoined,
   notText,
+  PDF_READER_LOAD,
   unixLines,
   escapeMarkup,
   type Joined,
@@ -28,6 +29,8 @@ export interface Converter {
   decodeWindows1252: (bytes: Uint8Array) => string;
   /** A .doc or RTF file as segments; throws the reader's error for a file it cannot read. */
   readWord: (bytes: Uint8Array) => Segment[];
+  /** A PDF as segments, and whether text was left out; throws the reader's error for a PDF it cannot open. */
+  readPdf: (bytes: Uint8Array) => Promise<{ segments: Segment[]; unread: boolean }>;
 }
 
 interface Font {
@@ -147,9 +150,12 @@ export function htmlSegments(doc: Document): Segment[] {
   return segments.map(({ text, font }): Segment => ({ text, legacy: font === null ? byLooks(text) : font }));
 }
 
-export type NotTextKind = "oldWord" | "locked" | "pdf" | "other" | "empty" | "large";
+export type NotTextKind = "oldWord" | "locked" | "pdfLocked" | "pdfScanned" | "pdfFonts" | "pdfNoKannada" | "other" | "empty" | "large";
 
-/** A file the editor does not open: a PDF, a Word 6 or 95 file, a password-protected Word file, binary, empty or too long. */
+/**
+ * A file the editor does not open: a Word 6 or 95 file, a password-protected Word file or PDF, a PDF with no text or
+ * none it can read, binary, empty or too long.
+ */
 export class NotText extends Error {
   readonly kind: NotTextKind;
   constructor(kind: NotTextKind) {
@@ -194,14 +200,36 @@ function wordSegments(bytes: Uint8Array, readWord: Converter["readWord"]): Segme
   }
 }
 
-/** Opens a TXT, HTML, DOCX, DOC or RTF file as editor text, converting its legacy font text. Throws NotText for anything else. */
-export async function openFile(file: File, { convert, bestLayout, decodeWindows1252, readWord }: Converter): Promise<Joined> {
+/** A PDF's segments, with the reader's errors made the editor's own messages, as for wordSegments. */
+async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Promise<{ segments: Segment[]; unread: boolean }> {
+  try {
+    return await readPdf(bytes);
+  } catch (e) {
+    if (e instanceof Error && e.name === PDF_READER_LOAD) throw new Error(S.files.errors.pdfReader);
+    const error = e instanceof Error ? e.message : String(e);
+    if (/needs a password/.test(error)) throw new NotText("pdfLocked");
+    if (/no text layer/.test(error)) throw new NotText("pdfScanned");
+    if (/fonts that cannot be read|no character map/.test(error)) throw new NotText("pdfFonts");
+    if (/no Kannada text/.test(error)) throw new NotText("pdfNoKannada");
+    throw new Error(S.files.errors.damaged);
+  }
+}
+
+/**
+ * Opens a TXT, HTML, DOCX, DOC, RTF or PDF file as editor text, converting its legacy font text. Throws NotText for
+ * anything else. `unread` is set when a PDF had text the reader could not read.
+ */
+export async function openFile(file: File, { convert, bestLayout, decodeWindows1252, readWord, readPdf }: Converter): Promise<Joined & { unread?: boolean }> {
   const join = (segments: Segment[]) => joinSegments(resolveAuto(fits(segments), bestLayout), convert);
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
   if (isWord(bytes, name)) return join(await readDocx(bytes));
   const kind = notText(bytes);
   if (kind === "doc" || kind === "rtf") return join(wordSegments(bytes, readWord));
+  if (kind === "pdf") {
+    const { segments, unread } = await pdfSegments(bytes, readPdf);
+    return { ...join(segments), ...(unread ? { unread } : {}) };
+  }
   if (kind) throw new NotText(kind);
   const text = unixLines(decodeBytes(bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;

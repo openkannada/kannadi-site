@@ -1,12 +1,15 @@
 // Opening the files people have: Word, text and web pages in Nudi, and the files that cannot open, which must say why
 // and leave the document as it was.
+import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
 import { expect, type Page } from "@playwright/test";
 
 import { writeZip } from "../src/editor/zip.ts";
+import { lockedPdf, noTextPdf, pageObjects, pdfFile, textPdf } from "../test/pdf-files.ts";
 import { compound, rtfFile, wordDoc } from "../test/word-files.ts";
-import { docText, docx, focusDoc, isPhone, newDocument, openEditor, openFile, paste, run, save, test } from "./editor.ts";
+import { docText, docx, focusDoc, isPhone, newDocument, openEditor, openFile, run, save, test } from "./editor.ts";
 
 const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ"; // ಕನ್ನಡ ನಾಡು in Nudi and Baraha (BRH) fonts.
 const KANNADA = "ಕನ್ನಡ ನಾಡು";
@@ -95,14 +98,34 @@ test.describe("real formats", () => {
     await expect(page.locator("#toast-text")).toContainText("letter.rtf");
   });
 
-  test("a PDF is refused with what to do instead, and its text pasted in converts", async ({ page }) => {
-    await page.keyboard.type("abc");
-    await openFile(page, "notice.pdf", "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n%%EOF\n", "application/pdf");
-    await expect(page.locator("#toast-text")).toHaveText("Could not open notice.pdf: PDFs cannot be opened here. Copy the text from the PDF and paste it in.");
-    expect(await docText(page)).toBe("abc");
-    await page.keyboard.press("ControlOrMeta+a");
-    await paste(page, { plain: NUDI });
-    await expect.poll(() => docText(page)).toBe(KANNADA);
+  test("the PDF reader loads only when a PDF is opened", async ({ page }) => {
+    const modules = () => page.evaluate(() => performance.getEntriesByType("resource").filter((e) => /kannadi_wasm_bg\.[^/]*\.wasm$/.test(e.name)).length);
+    expect(await modules()).toBe(1);
+    await openFile(page, "nudi.pdf", Buffer.from(textPdf("P\xC0\xA3\xC0\xDFq\xC0")), "application/pdf");
+    await expect.poll(() => docText(page)).toBe("ಕನ್ನಡ");
+    expect(await modules()).toBe(2);
+  });
+
+  test("a PDF in Nudi and Akruti fonts opens converted, with an empty line between paragraphs", async ({ page }) => {
+    // LibreOffice exported it for kannadi's own tests, in the checkout scripts/build-wasm.sh builds from.
+    const kannadi = process.env.KANNADI_DIR ?? join(import.meta.dirname, "../.kannadi");
+    const pdf = readFileSync(join(kannadi, "crates/kannadi-cli/tests/fixtures/legacy.pdf"));
+    await expect(page.locator("#file")).toHaveAttribute("accept", /(^|,)\.pdf,/);
+    await openFile(page, "budget.pdf", pdf, "application/pdf");
+    await expect.poll(() => docText(page)).toMatch(/^ಕಾಮಗಾರಿ ಕೈಗೊಳ್ಳವುದು\. ಸರ್ಕಾರಿ ಪ್ರೌಢಶಾಲಾ ಕಟ್ಟಡಗಳಿಗೆ ಅಗತ್ಯವಿರುವ\n\nಪೀರಿಕೆ ರಾಜ್ಯದಲ್ಲಿನ/);
+    const text = await docText(page);
+    expect(text).toContain("\nRural Development Department, 2002: ಸುಧಾರಣೆಯನ್ನು ಅವಲಂಬಿಸಿದ್ದು, ಮಾನವ\n");
+    expect(text).toContain("\nಶಿಕ್ಷಣ, ಆರೋಗ್ಯ, ವೈದ್ಯಕೀಯ ಶಿಕ್ಷಣ, ನೀರು ಸರಬರಾಜು, ಮತ್ತು\n");
+    expect(text).toMatch(/\n\nTotal\n\nEnd$/);
+    await expect(page.locator("#toast-text")).toContainText("budget.pdf");
+  });
+
+  test("a PDF with some text in a font that cannot be read opens the rest and says so", async ({ page }) => {
+    const shree = "\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0";
+    const pdf = pdfFile(pageObjects(`BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (${shree}) Tj ET`));
+    await openFile(page, "mixed.pdf", Buffer.from(pdf), "application/pdf");
+    await expect.poll(() => docText(page)).toBe("ಕನ್ನಡ");
+    await expect(page.locator("#toast-text")).toHaveText(/mixed\.pdf.* Some text in the file could not be read\.$/);
   });
 });
 
@@ -120,18 +143,20 @@ test.describe("files that cannot open say why and leave the document as it was",
       /garbled\.docx\. The file is damaged or incomplete\.$/,
     ],
     ["a ZIP named .docx with no Word document in it", "photos.docx", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /no Word document inside/],
-    ["a ZIP that is not a Word file", "photos.zip", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /not a text, HTML, Word or RTF file/],
+    ["a ZIP that is not a Word file", "photos.zip", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /not a text, HTML, Word, RTF or PDF file/],
     ["a Word file with a password", "locked.docx", () => Buffer.concat([OLE, Buffer.alloc(504), Buffer.from("EncryptedPackage", "utf16le"), Buffer.alloc(64)]), /protected with a password/],
     ["a Word 95 file", "old.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]], nFib: 0x0065 })), /^Could not open old\.doc: it is a Word 6 or Word 95 file, which cannot be opened here\. Open it in Word and save it as \.docx, then open that\.$/],
     ["a Word .doc file with a password", "secret.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]], encrypted: true })), /protected with a password/],
     ["a .doc cut short", "cut.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]] })).subarray(0, 1536), /cut\.doc\. The file is damaged or incomplete\.$/],
-    ["an Excel file", "budget.xls", () => Buffer.from(compound([["Workbook", new Uint8Array(100)], ["1Table", new Uint8Array(100)]])), /not a text, HTML, Word or RTF file/],
-    ["a PDF with a password", "locked.pdf", () => Buffer.from("%PDF-1.7\ntrailer << /Encrypt 5 0 R >>\n%%EOF\n"), /PDFs cannot be opened here/],
-    ["a scanned PDF of images only", "scan.pdf", () => Buffer.concat([Buffer.from("%PDF-1.5\n1 0 obj << /Subtype /Image /Filter /DCTDecode >> stream\n"), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])]), /PDFs cannot be opened here/],
+    ["an Excel file", "budget.xls", () => Buffer.from(compound([["Workbook", new Uint8Array(100)], ["1Table", new Uint8Array(100)]])), /not a text, HTML, Word, RTF or PDF file/],
+    ["a PDF with a password", "locked.pdf", () => Buffer.from(lockedPdf()), /^Could not open locked\.pdf: the PDF is protected with a password\. Open it in a PDF reader, save a copy without the password, then open that\.$/],
+    ["a scanned PDF with no text", "scan.pdf", () => Buffer.from(noTextPdf()), /^Could not open scan\.pdf: the PDF has no text, as happens with a scanned PDF\. It needs text recognition \(OCR\) before it can be opened here\.$/],
+    ["a PDF in English only", "report.pdf", () => Buffer.from(textPdf("Annual report", "Arial")), /^Could not open report\.pdf: the PDF has no Kannada text\.$/],
+    ["a PDF cut short", "cut.pdf", () => Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog"), /cut\.pdf\. The file is damaged or incomplete\.$/],
     ["an empty text file", "empty.txt", () => Buffer.alloc(0), /^Could not open empty\.txt: the file is empty\.$/],
     ["an empty PDF", "empty.pdf", () => Buffer.alloc(0), /the file is empty/],
     ["an empty Word file", "empty.docx", () => Buffer.alloc(0), /the file is empty/],
-    ["a picture renamed .txt", "photo.txt", () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]), /not a text, HTML, Word or RTF file/],
+    ["a picture renamed .txt", "photo.txt", () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]), /not a text, HTML, Word, RTF or PDF file/],
   ];
   for (const [what, name, body, message] of cases) {
     test(what, async ({ page }) => {

@@ -7,7 +7,7 @@ import { ABOUT } from "../src/content/about.ts";
 import { HOME_COPY } from "../src/content/home.ts";
 import { PRIVACY_SECTIONS } from "../src/content/privacy.ts";
 import { STORY } from "../src/content/story.ts";
-import { ALL_PAGES, EDITOR, HOME, HOMES, NAV, PAGES, inLanguage, isHome, published } from "../src/content/pages.ts";
+import { ALL_PAGES, EDITOR, HOME, HOMES, NAV, PAGES, inLanguage, isHome, published, type PracticePage } from "../src/content/pages.ts";
 import { pagePath, siteUrl } from "../src/content/site.ts";
 import { llmsFull, llmsIndex, markdownPath, mirror, readPage, robots, sitemap } from "../src/lib/agent-text.ts";
 import { absolute, graphemes, jsonLd, plainText, scriptJson } from "../src/lib/seo.ts";
@@ -18,8 +18,8 @@ const types = (graph) => graph["@graph"].map((n) => n["@type"]);
 test("every page has the structured data the strategy asks for", () => {
   for (const page of published(ALL_PAGES, true)) {
     const t = types(jsonLd(page, null, HOME));
-    const main = { tool: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [page.schema], scorecard: ["Dataset"] }[page.kind];
-    const asks = page.kind === "tool" || page.kind === "reference";
+    const main = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [page.schema], scorecard: ["Dataset"] }[page.kind];
+    const asks = page.kind === "tool" || page.kind === "practice" || page.kind === "reference";
     const faq = asks || page.faq.length ? ["FAQPage"] : [];
     if (asks) assert.ok(page.faq.length, `${page.slug || "home"} has no FAQ`);
     for (const want of ["WebPage", "BreadcrumbList", "Person", ...faq, ...main]) {
@@ -31,6 +31,17 @@ test("every page has the structured data the strategy asks for", () => {
   assert.ok(!home.includes("SoftwareSourceCode") && !home.includes("WebApplication"), "the library and the app moved to /editor/");
   const editor = types(jsonLd(EDITOR, null, HOME));
   for (const want of ["WebApplication", "HowTo", "SoftwareSourceCode", "FAQPage"]) assert.ok(editor.includes(want), `/editor/ lacks ${want}`);
+});
+
+test("a practice page is its own app, with its own features and no claim to the kannadi library", () => {
+  const practice = ALL_PAGES.filter((p): p is PracticePage => p.kind === "practice");
+  assert.deepEqual(practice.map((p) => p.slug), ["kannada-keyboard", "kannada-typing-test"]);
+  for (const page of practice) {
+    const app = (jsonLd(page, null, HOME)["@graph"] as Record<string, unknown>[]).find((n) => n["@type"] === "WebApplication")!;
+    assert.deepEqual(app.featureList, page.features);
+    assert.equal(app.isBasedOn, undefined, `${page.slug} claims the library`);
+    assert.equal(app.browserRequirements, "Requires JavaScript");
+  }
 });
 
 test("/editor/ is named for what people search, and the home page links to it by name", () => {

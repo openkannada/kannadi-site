@@ -31,7 +31,7 @@ export function absolute(path: string, site: URL | null): string {
 }
 
 /** What a page is about, by kind: its main node's id in the page. */
-const MAIN: Record<Page["kind"], string> = { tool: "app", reference: "resource", project: "project", scorecard: "dataset", info: "", home: "" };
+const MAIN: Record<Page["kind"], string> = { tool: "app", practice: "app", reference: "resource", project: "project", scorecard: "dataset", info: "", home: "" };
 
 /**
  * The page's JSON-LD graph: the page, what it offers (the editor with its
@@ -120,7 +120,7 @@ export function jsonLd(page: Page, site: URL | null, home: Page): Node {
   return { "@context": "https://schema.org", "@graph": graph };
 }
 
-/** The editor as a WebApplication with its how-to, a reference page as a LearningResource, or a project as itself. */
+/** The editor or a practice widget as a WebApplication with its how-to, a reference page as a LearningResource, or a project as itself. */
 function mainNodes(page: Page, url: string, id: (name: string, base?: string) => string, author: Node, root: string, library: string): Node[] {
   if (page.kind === "info" || page.kind === "home") return organization(id, author, root);
   if (page.kind === "project") return [project(page, url, id, author, root)];
@@ -142,6 +142,7 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
       },
     ];
   }
+  const practice = page.kind === "practice";
   return [
     {
       "@type": "WebApplication",
@@ -149,15 +150,16 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
       name: isEditor(page) ? SITE_STRINGS[page.lang ?? "en"].appName : `${page.h1} by ${SITE.name}`,
       url,
       description: plainText(page.intro),
-      applicationCategory: "UtilitiesApplication",
+      applicationCategory: practice ? "EducationalApplication" : "UtilitiesApplication",
       operatingSystem: "Any",
-      browserRequirements: "Requires a browser with WebAssembly",
+      browserRequirements: practice ? "Requires JavaScript" : "Requires a browser with WebAssembly",
       inLanguage: ["kn", "en"],
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-      featureList: SITE_STRINGS[page.lang ?? "en"].features,
+      featureList: practice ? page.features : SITE_STRINGS[page.lang ?? "en"].features,
       author,
-      isBasedOn: { "@id": library },
+      // The practice widgets run on their own code, not on the kannadi library.
+      ...(practice ? {} : { isBasedOn: { "@id": library } }),
     },
     {
       "@type": "HowTo",

@@ -1,0 +1,37 @@
+---
+import Faq from "../components/Faq.astro";
+import HowSteps from "../components/HowSteps.astro";
+import KgpKeyboard from "../components/KgpKeyboard.astro";
+import PageHero from "../components/PageHero.astro";
+import TypingTest from "../components/TypingTest.astro";
+import type { PracticePage } from "../content/pages.ts";
+import { illustrationFor } from "../lib/illustrations.ts";
+import Base from "./Base.astro";
+
+interface Props {
+  page: PracticePage;
+}
+const { page } = Astro.props;
+const illo = illustrationFor(page);
+---
+<Base page={page}>
+  <PageHero page={page} illo={illo} art="tool" />
+  <div class="widget-gap"></div>
+  {page.widget === "keyboard" && <KgpKeyboard />}
+  {page.widget === "typing-test" && <TypingTest />}
+  <div class="wrap-column prose-kn">
+    <HowSteps title={page.howTitle} steps={page.steps} />
+    <Faq faq={page.faq} lang={page.lang ?? "en"} />
+  </div>
+</Base>
+
+<style>
+  .widget-gap {
+    height: 0.75rem;
+  }
+  @media (min-width: 48rem) {
+    .widget-gap {
+      height: 2.5rem;
+    }
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 import CompareTable from "../components/CompareTable.astro";
+import Faq from "../components/Faq.astro";
 import Icon from "../components/Icon.astro";
 import PageHero from "../components/PageHero.astro";
 import RatioTable from "../components/RatioTable.astro";
@@ -61,11 +62,13 @@ const illo = illustrationFor(page);
         )}
       </section>
     ))}
+    {page.faq.length > 0 && <Faq faq={page.faq} lang={lang} />}
   </div>
   <nav class="rail" aria-labelledby="rail-heading" data-md-skip>
     <p id="rail-heading" class="rail-heading">{T.onPage}</p>
     <ol role="list">
       {page.sections.map((s) => <li><a href={`#${s.id}-heading`} data-rail={`${s.id}-heading`}>{T[s.id]}</a></li>)}
+      {page.faq.length > 0 && <li><a href="#faq-heading" data-rail="faq-heading">{SITE_STRINGS[lang].faq}</a></li>}
     </ol>
   </nav>
   </div>

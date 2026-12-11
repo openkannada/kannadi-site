@@ -6,17 +6,17 @@ sidebar:
   order: 9
 ---
 
-Generated from legacy-encodings commit bcbf7d9: the layouts from `tables/layouts.json` and `tables/json`, and the functions from `reference/kle.py`. The [specification](https://github.com/openkannada/legacy-encodings/blob/main/spec/kle.md) defines every field and step.
+Generated from legacy-encodings commit 07cc004: the layouts from `tables/layouts.json` and `tables/json`, and the functions from `reference/kle.py`. The [specification](https://github.com/openkannada/legacy-encodings/blob/main/spec/kle.md) defines every field and step.
 
 ## Layouts
 
 | Id | Name | Aliases | Fonts | Entries | From kannadi |
 |---|---|---|---|---|---|
-| `nudi` | Nudi | baraha | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi | 153 | 24ccf0a |
-| `akruti` | Akruti |   | AkrutiKndPadma, AkrutiKndPadmaDemi | 184 | 24ccf0a |
-| `shree-lipi` | Shree-Lipi |   | Shree-Kan-0850 | 174 | 24ccf0a |
-| `nudi-b` | Nudi B-Akshara |   | NudiB-Akshar | 183 | 24ccf0a |
-| `kan-eng` | Kan-Eng |   | Kan-EngPraja, Kan-EngDeepa, Kan-EngKarn, Kan-EngVani, Kan-EngUsha | 178 | 24ccf0a |
+| `nudi` | Nudi | baraha | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi | 153 | ab6fc8d |
+| `akruti` | Akruti |   | AkrutiKndPadma, AkrutiKndPadmaDemi | 184 | ab6fc8d |
+| `shree-lipi` | Shree-Lipi |   | Shree-Kan-0850 | 174 | ab6fc8d |
+| `nudi-b` | Nudi B-Akshara |   | NudiB-Akshar | 183 | ab6fc8d |
+| `kan-eng` | Kan-Eng |   | Kan-EngPraja, Kan-EngDeepa, Kan-EngKarn, Kan-EngVani, Kan-EngUsha | 178 | ab6fc8d |
 
 ## Reference reader
 

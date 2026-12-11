@@ -25,7 +25,7 @@ Open Kannada makes free tools so that Kannada works properly on computers. These
 
 ## Try it without installing anything
 
-The editor at [openkannada.org/editor](/editor/) runs kannadi in your browser. Paste text copied from an old Nudi or Baraha PDF and it becomes Unicode; files never leave your device.
+The [Kannada editor](/editor/), the [Nudi to Unicode converter](/nudi-to-unicode/) and [Kannada typing](/kannada-typing/) run kannadi in your browser. Paste text copied from an old Nudi or Baraha PDF and it becomes Unicode; files never leave your device.
 
 ## Licenses
 

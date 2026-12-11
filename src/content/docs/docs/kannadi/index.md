@@ -8,7 +8,7 @@ sidebar:
 
 For years Karnataka typed its government orders, budgets and newspapers in fonts that store glyph codes in place of letters. Copy text out of such a document and you get `PÀ£ÁðlPÀ` for ಕರ್ನಾಟಕ, which no search engine, screen reader or language model can read as Kannada. kannadi converts it to Unicode, and converts Unicode back to Nudi for offices that still print in Nudi. It reports every glyph it cannot place, so nothing is lost without a trace.
 
-The `kannadi` command converts TXT, HTML, DOCX, DOC, RTF and PDF files and whole folders. The same converter is a [Rust crate](/docs/kannadi/rust/), and it runs in the browser at [openkannada.org/editor](/editor/).
+The `kannadi` command converts TXT, HTML, DOCX, DOC, RTF and PDF files and whole folders. The same converter is a [Rust crate](/docs/kannadi/rust/), and it runs in the browser as the [Nudi to Unicode converter](/nudi-to-unicode/), the [Unicode to Nudi converter](/unicode-to-nudi/) and the [Kannada editor](/editor/).
 
 ## Install
 

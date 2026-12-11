@@ -224,6 +224,14 @@ export class Spelling {
     this.ignored = new Set(Array.isArray(words) ? words.filter((w): w is string => typeof w === "string") : []);
   }
 
+  /** Tries the speller again after it stopped, as when a page stopped it on leaving and comes back from the back-forward cache. */
+  retry(): void {
+    if (!this.failed) return;
+    this.failed = false;
+    this.loading = false;
+    this.changed();
+  }
+
   /** Up to SUGGESTIONS spellings for `word`, best first; none when the speller is not there. */
   async suggest(word: string): Promise<string[]> {
     if (!this.backend) return [];

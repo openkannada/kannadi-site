@@ -14,7 +14,7 @@ import { EnglishTyping } from "./english.ts";
 import { fetched, gunzipped } from "./download.ts";
 import { type Keep, typingEngine, wordList } from "./sources.ts";
 import modelUrl from "./typing/kn.typing.gz?url";
-import { Spelling, workerBackend } from "./spell.ts";
+import { SpellerStopped, Spelling, workerBackend } from "./spell.ts";
 import { SuggestStrip } from "./strip.ts";
 import { View } from "./view.ts";
 import type { Plural } from "../i18n/core.ts";
@@ -198,10 +198,16 @@ const keep: Keep = {
   },
 };
 
+/** The spell checker's worker, once it starts; null once the page is unloading, when it must not start. */
+let spellWorker: Worker | null | undefined;
 const spelling = new Spelling({
   keep,
   text: () => editor.text,
-  load: (words) => workerBackend(new Worker(new URL("./spell-worker.ts", import.meta.url), { type: "module" }), words),
+  load: (words) => {
+    if (spellWorker === null) return Promise.reject(new SpellerStopped());
+    spellWorker = new Worker(new URL("./spell-worker.ts", import.meta.url), { type: "module" });
+    return workerBackend(spellWorker, words);
+  },
   onMarks: (marks) => issues.setSpelling(marks),
   onState: (state) => (ui.section.dataset.spell = state),
 });
@@ -729,6 +735,20 @@ function wire(): void {
     void save();
   };
   addEventListener("pagehide", leaving);
+  // WebKit reports a worker's loads cut off by a navigation as page errors, so the worker goes before the navigation starts.
+  const stopSpellWorker = () => {
+    spellWorker?.terminate();
+    // Its error path settles spell check as failed, quietly, should the page stay after all.
+    spellWorker?.dispatchEvent(new Event("error"));
+    spellWorker = null;
+  };
+  addEventListener("beforeunload", stopSpellWorker);
+  addEventListener("pagehide", (e) => e.persisted || stopSpellWorker());
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted || spellWorker !== null) return;
+    spellWorker = undefined;
+    spelling.retry();
+  });
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && leaving());
   byId("tools-menu").addEventListener("toggle", (e) => (e as ToggleEvent).newState === "open" && void showRecent());
 

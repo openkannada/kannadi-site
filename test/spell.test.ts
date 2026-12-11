@@ -274,6 +274,25 @@ test("a loader that throws, as new Worker can, fails like one that rejects", asy
   assert.deepEqual(states, ["loading", "failed"]);
 });
 
+test("a speller stopped as the page left loads again when the page comes back", async () => {
+  let tries = 0;
+  const be = backend();
+  const { spelling, states, settle, words } = setup("ಇದು ಕನನಡ", {
+    load: async () => {
+      if (++tries === 1) throw new SpellerStopped();
+      return be;
+    },
+  });
+  spelling.changed();
+  await settle();
+  assert.equal(states.at(-1), "failed");
+  spelling.retry();
+  await settle();
+  assert.equal(tries, 2);
+  assert.equal(states.at(-1), "ready");
+  assert.deepEqual(words(), ["ಕನನಡ"]);
+});
+
 test("turned on again before any Kannada, spell check is idle, not off", () => {
   const { spelling, states } = setup("English only");
   spelling.setEnabled(false);

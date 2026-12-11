@@ -7,7 +7,8 @@ import { CLUSTERS, FONTQA_DATA, FONTS, LETTER_NAMES, NUDI_ZIP, SAMPLE, SHAPING_C
 import { CONSONANTS, VOWELS } from "../content/letters.ts";
 import type { FontPage } from "../content/pages.ts";
 import { illustrationFor } from "../lib/illustrations.ts";
-import { withBase } from "../lib/paths.ts";
+import { href, withBase } from "../lib/paths.ts";
+import { pagePath } from "../content/site.ts";
 import Base from "./Base.astro";
 import "../styles/font-previews.css";
 
@@ -28,7 +29,7 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} a
 <Base page={page}>
   {f ? (
     <PageHero page={page} width="wide">
-      <a class="btn btn-primary" href={f.zip} download={f.zip.startsWith("/") ? "" : undefined}><Icon name="save" />Download {f.name}</a>
+      <a class="btn btn-primary" href={f.zip.startsWith("/") ? href(f.zip) : f.zip} download={f.zip.startsWith("/") ? "" : undefined}><Icon name="save" />Download {f.name}</a>
       <a class="btn btn-quiet" href={f.source}><Icon name="external" />Source</a>
       <div slot="aside" class="hero-glyph-box">
         <p lang="kn" class:list={["hero-glyphs", `kf-${f.slug}`]} aria-hidden="true">ಕನ್ನಡ</p>
@@ -37,7 +38,7 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} a
   ) : (
     <PageHero page={page} illo={illustrationFor(page)} width="wide">
       <a class="btn btn-primary" href={NUDI_ZIP}><Icon name="save" />Download from kagapa.in</a>
-      <a class="btn btn-quiet" href="/fonts/">Free Unicode fonts</a>
+      <a class="btn btn-quiet" href={href("/fonts/")}>Free Unicode fonts</a>
     </PageHero>
   )}
   <div class="wrap-wide font-body prose-kn">
@@ -120,14 +121,14 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} a
       <ul class="others" role="list">
         {others.map((o) => (
           <li>
-            <a href={`/fonts/${o.slug}/`}>
+            <a href={href(pagePath(`fonts/${o.slug}`))}>
               <span lang="kn" class:list={["other-glyphs", `kf-${o.slug}`]} aria-hidden="true">ಕನ್ನಡ</span>
               <span class="other-name">{o.name}</span>
             </a>
           </li>
         ))}
       </ul>
-      <p><a href="/fonts/">All Kannada fonts</a></p>
+      <p><a href={href("/fonts/")}>All Kannada fonts</a></p>
     </section>
 
     <Faq faq={page.faq} />

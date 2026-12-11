@@ -167,12 +167,12 @@ test("every font on /fonts/ has its own page, its preview face and a download th
     assert.equal(page.font, f.slug);
     assert.match(css, new RegExp(`\\.kf-${f.slug} \\{\\s*font-family: `), `no class for ${f.slug}`);
     for (const file of Object.values(f.preview).filter(Boolean)) {
-      assert.ok(existsSync(new URL(`public/fonts/preview/${file}`, root)), `${f.slug}: no ${file}`);
+      assert.ok(existsSync(new URL(`src/fonts/preview/${file}`, root)), `${f.slug}: no ${file}`);
       assert.ok(declared.some((d) => d["font-family"] === `"kf-${f.slug}"` && d.src!.includes(`/fonts/preview/${file}"`)), `${f.slug}: no face for ${file}`);
     }
     if (!f.preview[400]) assert.ok(f.ours, `${f.slug} has no preview file, and only our fonts use the site's own faces`);
     if (f.reservedName) {
-      for (const file of Object.values(f.preview)) assert.equal(sha(readFileSync(new URL(`public/fonts/preview/${file}`, root))), UPSTREAM[file!], `${file} is not the designer's file`);
+      for (const file of Object.values(f.preview)) assert.equal(sha(readFileSync(new URL(`src/fonts/preview/${file}`, root))), UPSTREAM[file!], `${file} is not the designer's file`);
     }
     if (!f.zip.startsWith("/")) continue;
     const zip = unzip(readFileSync(new URL(`public${f.zip}`, root)));
@@ -183,7 +183,7 @@ test("every font on /fonts/ has its own page, its preview face and a download th
   }
   const hosted = readdirSync(new URL("public/fonts/download/", root));
   assert.deepEqual(hosted.sort(), FONTS.filter((f) => f.zip.startsWith("/")).map((f) => f.zip.split("/").pop()!).sort(), "a zip no font lists");
-  const previews = readdirSync(new URL("public/fonts/preview/", root));
+  const previews = readdirSync(new URL("src/fonts/preview/", root));
   assert.deepEqual(previews.sort(), FONTS.flatMap((f) => Object.values(f.preview).filter(Boolean) as string[]).sort(), "a preview file no font lists");
 });
 
@@ -213,4 +213,11 @@ test("the catalog filter shows the fonts that match, and the linked fonts only w
   assert.ok(showCard(nudi, { ...all, encoding: "legacy" }));
   assert.ok(!showCard(serif, { ...all, encoding: "legacy" }), "no hosted font is legacy");
   assert.deepEqual(FONTS.filter(hasBold).map((f) => f.slug).filter((s) => ["hubballi", "badami", "kolar", "nanni"].includes(s)), ["kolar", "badami"]);
+});
+
+test("the font pages link and load fonts through the site base, so they work under a subpath", () => {
+  for (const f of ["src/layouts/FontsPage.astro", "src/layouts/FontPage.astro", "src/components/InstallSteps.astro"]) {
+    assert.doesNotMatch(read(f), /href="\/(?!\/)|href=\{`\//, `${f} links past the base`);
+  }
+  for (const face of faces(read("src/styles/font-previews.css"))) assert.match(face.src!, /^url\("\.\.\/fonts\/preview\//, "a preview face loads from outside the bundle");
 });

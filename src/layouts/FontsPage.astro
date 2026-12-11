@@ -6,6 +6,8 @@ import PageHero from "../components/PageHero.astro";
 import { FONTQA, FONTS, LINKED_FONTS, SAMPLE, SHAPING_CASES, STYLE_NAMES, hasBold, passes, weightText, type FontStyle } from "../content/fonts.ts";
 import type { FontsPage } from "../content/pages.ts";
 import { illustrationFor } from "../lib/illustrations.ts";
+import { href, withBase } from "../lib/paths.ts";
+import { pagePath } from "../content/site.ts";
 import Base from "./Base.astro";
 import "../styles/font-previews.css";
 
@@ -25,7 +27,7 @@ const styles = Object.entries(STYLE_NAMES) as [FontStyle, string][];
         <label class="type-box">
           <span class="control-label">Your text</span>
           <textarea data-preview-text lang="kn" rows="2" spellcheck="false" autocomplete="off" placeholder={SAMPLE}></textarea>
-          <span class="hint">Type with your Kannada keyboard, or paste text from the <a href="/kannada-typing/">Kannada typing</a> page.</span>
+          <span class="hint">Type with your Kannada keyboard, or paste text from the <a href={href("/kannada-typing/")}>Kannada typing</a> page.</span>
         </label>
         <div class="filters">
           <fieldset class="chips">
@@ -61,7 +63,7 @@ const styles = Object.entries(STYLE_NAMES) as [FontStyle, string][];
         {FONTS.map((f) => (
           <li class="font-card" data-style={f.style} data-encoding="unicode" data-bold={hasBold(f) ? "1" : "0"}>
             <div class="card-head">
-              <h3><a href={`/fonts/${f.slug}/`}>{f.name}</a></h3>
+              <h3><a href={href(pagePath(`fonts/${f.slug}`))}>{f.name}</a></h3>
               <p class="meta">{STYLE_NAMES[f.style]}, {weightText(f)}{f.italic ? ", italic" : ""}. By {f.by}.</p>
             </div>
             <p lang="kn" class:list={["sample", `kf-${f.slug}`]} data-sample>{SAMPLE}</p>
@@ -69,7 +71,7 @@ const styles = Object.entries(STYLE_NAMES) as [FontStyle, string][];
               {f.shaping.failing === 0 ? `Passes all ${n(SHAPING_CASES)} shaping tests` : `Passes ${n(passes(f))} of ${n(SHAPING_CASES)} shaping tests`}
             </p>
             <div class="card-foot">
-              <a class="btn btn-quiet" href={f.zip} download={f.zip.startsWith("/") ? "" : undefined}><Icon name="save" />Download</a>
+              <a class="btn btn-quiet" href={f.zip.startsWith("/") ? href(f.zip) : f.zip} download={f.zip.startsWith("/") ? "" : undefined}><Icon name="save" />Download</a>
               <span class="license">SIL Open Font License</span>
             </div>
           </li>
@@ -77,10 +79,10 @@ const styles = Object.entries(STYLE_NAMES) as [FontStyle, string][];
         {LINKED_FONTS.map((l) => (
           <li class="font-card linked" data-style="linked" data-encoding={l.encoding} data-bold="0" hidden={l.encoding === "legacy"}>
             <div class="card-head">
-              <h3>{l.page ? <a href={`/${l.page}/`}>{l.name}</a> : l.name}</h3>
+              <h3>{l.page ? <a href={href(pagePath(l.page))}>{l.name}</a> : l.name}</h3>
               <p class="meta">{l.encoding === "legacy" ? "Legacy" : "Unicode"}, from {l.where}.</p>
             </div>
-            <p class="about" set:html={l.about} />
+            <p class="about" set:html={withBase(l.about)} />
             <div class="card-foot">
               <a class="btn btn-quiet" href={l.href}>{l.linkText}</a>
             </div>
@@ -88,7 +90,7 @@ const styles = Object.entries(STYLE_NAMES) as [FontStyle, string][];
         ))}
       </ul>
       <p class="legacy-note" data-legacy-note hidden>
-        Text typed in these fonts stores Latin codes, so it shows as symbols in any other font. The <a href="/nudi-to-unicode/">Nudi to Unicode converter</a> and the <a href="/baraha-to-unicode/">Baraha to Unicode converter</a> turn it into Kannada that every font above can show.
+        Text typed in these fonts stores Latin codes, so it shows as symbols in any other font. The <a href={href("/nudi-to-unicode/")}>Nudi to Unicode converter</a> and the <a href={href("/baraha-to-unicode/")}>Baraha to Unicode converter</a> turn it into Kannada that every font above can show.
       </p>
     </section>
 

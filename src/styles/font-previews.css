@@ -2,109 +2,109 @@
 
 @font-face {
   font-family: "kf-noto-sans-kannada";
-  src: url("/fonts/preview/noto-sans-kannada.woff2") format("woff2");
+  src: url("../fonts/preview/noto-sans-kannada.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-noto-serif-kannada";
-  src: url("/fonts/preview/noto-serif-kannada.woff2") format("woff2");
+  src: url("../fonts/preview/noto-serif-kannada.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-anek-kannada";
-  src: url("/fonts/preview/anek-kannada.woff2") format("woff2");
+  src: url("../fonts/preview/anek-kannada.woff2") format("woff2");
   font-weight: 100 800;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-hind-mysuru";
-  src: url("/fonts/preview/hind-mysuru.woff2") format("woff2");
+  src: url("../fonts/preview/hind-mysuru.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-hind-mysuru";
-  src: url("/fonts/preview/hind-mysuru-700.woff2") format("woff2");
+  src: url("../fonts/preview/hind-mysuru-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-kolar";
-  src: url("/fonts/preview/kolar.woff2") format("woff2");
+  src: url("../fonts/preview/kolar.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-kolar";
-  src: url("/fonts/preview/kolar-700.woff2") format("woff2");
+  src: url("../fonts/preview/kolar-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-hubballi";
-  src: url("/fonts/preview/hubballi.woff2") format("woff2");
+  src: url("../fonts/preview/hubballi.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-tiro-kannada";
-  src: url("/fonts/preview/tiro-kannada.woff2") format("woff2");
+  src: url("../fonts/preview/tiro-kannada.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-benne";
-  src: url("/fonts/preview/benne.woff2") format("woff2");
+  src: url("../fonts/preview/benne.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-badami";
-  src: url("/fonts/preview/badami.woff2") format("woff2");
+  src: url("../fonts/preview/badami.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-badami";
-  src: url("/fonts/preview/badami-700.woff2") format("woff2");
+  src: url("../fonts/preview/badami-700.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-baloo-tamma-2";
-  src: url("/fonts/preview/baloo-tamma-2.woff2") format("woff2");
+  src: url("../fonts/preview/baloo-tamma-2.woff2") format("woff2");
   font-weight: 400 800;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-padyakke-expanded-one";
-  src: url("/fonts/preview/padyakke-expanded-one.woff2") format("woff2");
+  src: url("../fonts/preview/padyakke-expanded-one.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-akaya-kanadaka";
-  src: url("/fonts/preview/akaya-kanadaka.woff2") format("woff2");
+  src: url("../fonts/preview/akaya-kanadaka.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-nanni";
-  src: url("/fonts/preview/nanni.ttf") format("truetype");
+  src: url("../fonts/preview/nanni.ttf") format("truetype");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-karnata-gtn";
-  src: url("/fonts/preview/karnata-gtn.woff2") format("woff2");
+  src: url("../fonts/preview/karnata-gtn.woff2") format("woff2");
   font-weight: 400 900;
   font-display: swap;
 }
 @font-face {
   font-family: "kf-navilu";
-  src: url("/fonts/preview/navilu.woff2") format("woff2");
+  src: url("../fonts/preview/navilu.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }

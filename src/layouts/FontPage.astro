@@ -30,7 +30,9 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} a
     <PageHero page={page} width="wide">
       <a class="btn btn-primary" href={f.zip} download={f.zip.startsWith("/") ? "" : undefined}><Icon name="save" />Download {f.name}</a>
       <a class="btn btn-quiet" href={f.source}><Icon name="external" />Source</a>
-      <p slot="aside" lang="kn" class:list={["hero-glyphs", `kf-${f.slug}`]} aria-hidden="true">ಕನ್ನಡ</p>
+      <div slot="aside" class="hero-glyph-box">
+        <p lang="kn" class:list={["hero-glyphs", `kf-${f.slug}`]} aria-hidden="true">ಕನ್ನಡ</p>
+      </div>
     </PageHero>
   ) : (
     <PageHero page={page} illo={illustrationFor(page)} width="wide">
@@ -56,7 +58,7 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} a
           {rows.map((w) => (
             <div class="row">
               <p class="row-label">{WEIGHT_NAMES[w]} {w}</p>
-              <p lang="kn" class:list={["sample", `kf-${f.slug}`, `w-${w}`]} data-sample>{SAMPLE}</p>
+              <p lang="kn" class:list={["sample", `kf-${f.slug}`]} data-weight={w} data-sample>{SAMPLE}</p>
             </div>
           ))}
         </div>
@@ -143,9 +145,14 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} a
   .font-body {
     padding-bottom: 3rem;
   }
+  .hero-glyph-box {
+    container-type: inline-size;
+    width: 100%;
+  }
+  /* Sized to the aside, so the widest faces, such as Padyakke Expanded One, still fit. */
   .hero-glyphs {
     margin: 0;
-    font-size: clamp(4rem, 10vw, 7rem);
+    font-size: min(7rem, 32cqi);
     line-height: 1.4;
     text-align: center;
     color: var(--primary);
@@ -213,15 +220,16 @@ const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} a
     font-synthesis: none;
     overflow-wrap: anywhere;
   }
-  .w-100 { font-weight: 100; }
-  .w-200 { font-weight: 200; }
-  .w-300 { font-weight: 300; }
-  .w-400 { font-weight: 400; }
-  .w-500 { font-weight: 500; }
-  .w-600 { font-weight: 600; }
-  .w-700 { font-weight: 700; }
-  .w-800 { font-weight: 800; }
-  .w-900 { font-weight: 900; }
+  /* Each row of the waterfall in its weight. */
+  [data-weight="100"] { font-weight: 100; }
+  [data-weight="200"] { font-weight: 200; }
+  [data-weight="300"] { font-weight: 300; }
+  [data-weight="400"] { font-weight: 400; }
+  [data-weight="500"] { font-weight: 500; }
+  [data-weight="600"] { font-weight: 600; }
+  [data-weight="700"] { font-weight: 700; }
+  [data-weight="800"] { font-weight: 800; }
+  [data-weight="900"] { font-weight: 900; }
   .prose-kn .letters {
     max-width: none;
     margin: 0.25rem 0;

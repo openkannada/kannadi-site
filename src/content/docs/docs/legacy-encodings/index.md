@@ -49,7 +49,7 @@ EOF
 
 ```text output
 Nudi | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi
-153 entries, from kannadi ab6fc8d
+154 entries, from kannadi a9110a9
 43 letter ಅ
 44 letter ಆ
 45 letter ಇ
@@ -77,7 +77,7 @@ python3 conformance/run.py --markdown -- python3 reference/adapter.py | tail -n 
 
 ```text output
 Font names: 47 of 47 examples right.
-Edge cases: 70 of 70 exact.
+Edge cases: 82 of 82 exact.
 Conforming (section 8): yes.
 ```
 
@@ -112,13 +112,13 @@ python3 conformance/run.py --markdown --no-detect --no-fonts --layouts nudi,akru
 ```text output
 | Layout | Lines | Exact | Exact, normalized | Character accuracy | Normalized | Clean | Layout found, whole line | First 8 codes | First 16 codes | First 32 codes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| nudi | 12 | 12 (100.0%) | 12 (100.0%) | 100.00% | 100.00% | 12 | not tested | | | |
-| nudi, all statuses | 209 | 209 (100.0%) | 209 (100.0%) | 100.00% | 100.00% | 208 | not tested | | | |
+| nudi | 14 | 14 (100.0%) | 14 (100.0%) | 100.00% | 100.00% | 14 | not tested | | | |
+| nudi, all statuses | 211 | 211 (100.0%) | 211 (100.0%) | 100.00% | 100.00% | 210 | not tested | | | |
 | akruti | 125 | 125 (100.0%) | 125 (100.0%) | 100.00% | 100.00% | 125 | not tested | | | |
 
 Font names: not tested.
 Detection: not tested.
-Edge cases: 31 of 31 exact.
+Edge cases: 36 of 36 exact.
 Conforming (section 8): not assessed, since --layouts or --cases limits the run.
 ```
 

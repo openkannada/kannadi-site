@@ -60,9 +60,12 @@ export function checkoutProblem(checkout: Checkout): string | null {
   return null;
 }
 
-/** The environment for the steps: `SITE_URL` set, and no `KANNADI_DIR`, so the wasm comes from a clean clone at kannadi.rev. */
+/**
+ * The environment for the steps: `SITE_URL` set, and no `KANNADI_DIR` or `KANNADA_SPELL_DIR`, so the wasm comes from
+ * clean clones at kannadi.rev and kannada-spell.rev.
+ */
 export function deployEnv(env: NodeJS.ProcessEnv, url: URL): NodeJS.ProcessEnv {
-  const { KANNADI_DIR: _, ...rest } = env;
+  const { KANNADI_DIR: _, KANNADA_SPELL_DIR: __, ...rest } = env;
   return { ...rest, SITE_URL: url.href };
 }
 

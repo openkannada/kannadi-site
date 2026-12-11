@@ -44,9 +44,11 @@ export class View {
     addEventListener("resize", band);
     // Only a primary mouse button drags a selection; touch and pens move the caret their own way.
     addEventListener("pointerdown", (e) => (this.pressed = e.pointerType === "mouse" && e.button === 0), { capture: true, passive: true });
-    const release = () => {
+    const release = (e: Event) => {
+      // A click in the text has moved the caret by now, but its selectionchange can come frames later on a busy machine.
+      const clicked = this.pressed && e.type === "pointerup" && editor.el.contains(e.target as Node);
       this.pressed = false;
-      if (this.waiting) this.keepCaret();
+      if (this.waiting || clicked) this.keepCaret();
     };
     // A press can end with no pointerup, as when a context menu or a drag takes over, or the window loses focus.
     for (const type of ["pointerup", "pointercancel", "contextmenu", "dragstart", "keydown", "beforeinput", "blur"]) {

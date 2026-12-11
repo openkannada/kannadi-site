@@ -11,8 +11,10 @@ import type { Format } from "./rich.ts";
 import * as kannadi from "./kannadi.ts";
 import wordsUrl from "../../data/words.tsv?url";
 import { EnglishTyping } from "./english.ts";
-import { fetched, gunzipped, type Keep, typingEngine, wordList } from "./sources.ts";
+import { fetched, gunzipped } from "./download.ts";
+import { type Keep, typingEngine, wordList } from "./sources.ts";
 import modelUrl from "./typing/kn.typing.gz?url";
+import { SpellerStopped, Spelling, workerBackend } from "./spell.ts";
 import { SuggestStrip } from "./strip.ts";
 import { View } from "./view.ts";
 import type { Plural } from "../i18n/core.ts";
@@ -38,6 +40,7 @@ interface Settings {
   autoConvert: boolean;
   zero: boolean;
   digits: boolean;
+  spell: boolean;
   lastFormat?: ExportFormat;
 }
 
@@ -47,6 +50,8 @@ interface Saved {
   doc?: unknown;
   unknown?: number[];
   kept?: number[];
+  /** Words the spell checker was told to ignore in this document. */
+  ignored?: string[];
   settings?: Partial<Settings>;
   fileName?: string;
 }
@@ -82,14 +87,17 @@ const ui = {
   autoConvert: byId<HTMLInputElement>("auto-convert"),
   zero: byId<HTMLInputElement>("zero"),
   digits: byId<HTMLInputElement>("digits"),
+  spell: byId<HTMLInputElement>("spell-check"),
   shortcuts: byId<HTMLDialogElement>("shortcuts"),
   popover: byId("popover"),
 };
 
-let settings: Settings = { mode: "kannada", font: "sans", autoConvert: true, zero: true, digits: false };
+let settings: Settings = { mode: "kannada", font: "sans", autoConvert: true, zero: true, digits: false, spell: true };
 let fileName = S.files.defaultName;
 let countTimer: ReturnType<typeof setTimeout> | undefined;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/** What onChange last saw of the problems a person kept or ignored. */
+let lastKept = "";
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 const files = () => import("./files.ts");
@@ -146,9 +154,13 @@ try {
   throw e;
 }
 
+/** Edits that come from keys, where the word at the caret is still being typed. */
+const TYPED = new Set(["insertText", "insertCompositionText", "deleteContentBackward", "deleteContentForward", "compose"]);
+
 const onEdit: EditListener = (edit, after, inputType) => {
   if (inputType !== "compose") english.edited();
   issues.edited(edit, after);
+  spelling.changed(TYPED.has(inputType) ? edit.newEnd : null);
   composer.handle(edit, after, inputType);
   update(after);
   view.keepCaret();
@@ -168,23 +180,6 @@ const view = new View(editor, {
   strip: byId("suggest"),
 });
 
-const issues = new Issues(editor, kannadi, {
-  list: byId("problem-list"),
-  more: byId("problem-more"),
-  popover: ui.popover,
-  scheme: () => (composer.mode === "iso15919" ? "iso15919" : "baraha"),
-  onChange(i) {
-    ui.chip.hidden = i.total === 0;
-    ui.chip.dataset.kind = i.unknown.length ? "unknown" : "malformed";
-    ui.problemCount.textContent = num(i.total);
-    ui.chip.setAttribute("aria-label", count(i.total, S.problems.chipLabel));
-    if (i.total === 0) byId("problems-panel").hidePopover?.();
-    // Keeping a spelling changes no text, so save here too.
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => void save(), 500);
-  },
-});
-
 /** localStorage, where a failure only loses a convenience. */
 const keep: Keep = {
   read(key) {
@@ -202,6 +197,51 @@ const keep: Keep = {
     }
   },
 };
+
+/** The spell checker's worker, once it starts; null once the page is unloading, when it must not start. */
+let spellWorker: Worker | null | undefined;
+const spelling = new Spelling({
+  keep,
+  text: () => editor.text,
+  load: (words) => {
+    if (spellWorker === null) return Promise.reject(new SpellerStopped());
+    spellWorker = new Worker(new URL("./spell-worker.ts", import.meta.url), { type: "module" });
+    return workerBackend(spellWorker, words);
+  },
+  onMarks: (marks) => issues.setSpelling(marks),
+  onState: (state) => (ui.section.dataset.spell = state),
+});
+
+const issues = new Issues(editor, kannadi, {
+  list: byId("problem-list"),
+  more: byId("problem-more"),
+  popover: ui.popover,
+  scheme: () => (composer.mode === "iso15919" ? "iso15919" : "baraha"),
+  onChange(i) {
+    ui.chip.hidden = i.total === 0;
+    ui.chip.dataset.kind = i.unknown.length ? "unknown" : i.malformed.length || i.typos.length ? "malformed" : "spelling";
+    ui.problemCount.textContent = num(i.total);
+    ui.chip.setAttribute("aria-label", count(i.total, S.problems.chipLabel));
+    if (i.total === 0) byId("problems-panel").hidePopover?.();
+    // Keeping a glyph or a spelling, or ignoring a word, changes no text, so save here when one of those changed.
+    const kept = `${i.unknown.length} ${i.kept.length} ${spelling.ignoredWords.length}`;
+    if (kept === lastKept) return;
+    lastKept = kept;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => void save(), 500);
+  },
+}, {
+  suggest: (word) => spelling.suggest(word),
+  add: (word) => spelling.add(word),
+  ignore: (word) => spelling.ignore(word),
+});
+
+/** Takes every mark away, for a document that replaces the last one. */
+function clearMarks(): void {
+  issues.clear();
+  spelling.setIgnored([]);
+}
+
 // ?typing=next suggests from the typing engine in place of the word list.
 const engineTyping = new URLSearchParams(location.search).get("typing") === "next";
 const transliterate = (latin: string) => kannadi.transliterate(latin, "baraha", "kannada");
@@ -261,7 +301,8 @@ function update(text: string): void {
 /** What is saved for the current document. */
 function current(): Saved {
   const doc = pm ? { doc: pm.toJSON() } : {};
-  return { text: editor.text, ...doc, unknown: issues.unknown.map((u) => u.offset), kept: issues.kept.map((k) => k.offset), settings, fileName };
+  const ignored = spelling.ignoredWords;
+  return { text: editor.text, ...doc, unknown: issues.unknown.map((u) => u.offset), kept: issues.kept.map((k) => k.offset), ...(ignored.length ? { ignored } : {}), settings, fileName };
 }
 
 /** Whether the saved document is showing; until then there is nothing of the person's to save. */
@@ -296,7 +337,7 @@ async function open(file: File | undefined): Promise<void> {
     // A Word file keeps its headings, lists, quotes and formats on the ProseMirror editor.
     const rich = pm ? await f.openRich(file, io) : null;
     const result = rich ?? (await f.openFile(file, io));
-    issues.clear();
+    clearMarks();
     // An HTML page with nothing to convert keeps its headings, lists and formats on the ProseMirror editor.
     if (pm && rich) pm.loadLines(rich.text, rich.lines, rich.spans);
     else if (pm && !result.converted && /\.html?$/i.test(file.name)) pm.setHtml(await f.readText(file, kannadi.decodeWindows1252));
@@ -586,6 +627,7 @@ function wire(): void {
     composer.selectionChanged();
     const sel = editor.selection();
     english.caretMoved(sel && sel.start === sel.end ? sel.start : null);
+    spelling.caretMoved(sel && sel.start === sel.end ? sel.start : null);
     view.keepCaret();
   });
   // The word list loads when English letters are chosen, or the page opens in them, and not with any other page.
@@ -624,7 +666,7 @@ function wire(): void {
 
   document.getElementById("sample")?.addEventListener("click", () => {
     const result = { ...convert(SAMPLE, "nudi"), converted: SAMPLE.length };
-    issues.clear();
+    clearMarks();
     editor.setText(result.text);
     issues.addUnknown(result.unknown);
     fileName = S.files.sampleName;
@@ -660,6 +702,11 @@ function wire(): void {
     settings.digits = ui.digits.checked;
     saveSettings();
   });
+  ui.spell.addEventListener("change", () => {
+    settings.spell = ui.spell.checked;
+    spelling.setEnabled(settings.spell);
+    saveSettings();
+  });
 
   document.addEventListener("keydown", (e) => {
     const mod = e.ctrlKey || e.metaKey;
@@ -688,6 +735,20 @@ function wire(): void {
     void save();
   };
   addEventListener("pagehide", leaving);
+  // WebKit reports a worker's loads cut off by a navigation as page errors, so the worker goes before the navigation starts.
+  const stopSpellWorker = () => {
+    spellWorker?.terminate();
+    // Its error path settles spell check as failed, quietly, should the page stay after all.
+    spellWorker?.dispatchEvent(new Event("error"));
+    spellWorker = null;
+  };
+  addEventListener("beforeunload", stopSpellWorker);
+  addEventListener("pagehide", (e) => e.persisted || stopSpellWorker());
+  addEventListener("pageshow", (e) => {
+    if (!e.persisted || spellWorker !== null) return;
+    spellWorker = undefined;
+    spelling.retry();
+  });
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && leaving());
   byId("tools-menu").addEventListener("toggle", (e) => (e as ToggleEvent).newState === "open" && void showRecent());
 
@@ -718,7 +779,8 @@ function wire(): void {
 
 /** Shows a saved document: its text, its marks and its file name. */
 function show(saved: Saved | null): void {
-  issues.clear();
+  clearMarks();
+  spelling.setIgnored(saved?.ignored);
   if (saved?.text) {
     if (!(pm && saved.doc && pm.loadJSON(saved.doc))) editor.load(saved.text);
     const offsets = (list: unknown) => (Array.isArray(list) ? list.filter((o): o is number => Number.isInteger(o) && o < saved.text.length) : []);
@@ -743,7 +805,7 @@ async function newDocument(): Promise<void> {
     show(null);
     void save();
   } else {
-    issues.clear();
+    clearMarks();
     editor.setText("");
     fileName = S.files.defaultName;
   }
@@ -924,6 +986,9 @@ async function restore(): Promise<void> {
   ui.autoConvert.checked = settings.autoConvert;
   ui.zero.checked = settings.zero;
   ui.digits.checked = settings.digits;
+  settings.spell = settings.spell !== false;
+  ui.spell.checked = settings.spell;
+  spelling.setEnabled(settings.spell);
   // A mode picked while the converter loaded wins; otherwise typing pages open in English letters, keeping the saved choice.
   const picked = [...document.querySelectorAll<HTMLInputElement>('input[name="mode"]')].find((i) => i.checked && !i.defaultChecked);
   const pageMode = ui.section.dataset.defaultMode as TypingMode | undefined;

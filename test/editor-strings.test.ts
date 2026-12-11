@@ -69,6 +69,9 @@ const NOT_FOR_PEOPLE: Record<string, (literal: string) => boolean> = {
   "main.ts": (l) => ['".pop-actions button"', "`#${id} is missing`", '"typing model"', '"word list"', '"WebMCP: the tools did not load"'].includes(l),
   // A heading's tag name, a link's rel and a schema content expression.
   "rich.ts": (l) => ['`h${n.attrs["level"] as number}`', '"noopener noreferrer"', '"paragraph block*"'].includes(l),
+  // Errors from the speller's worker, which spell check keeps to itself: a failed speller shows nothing.
+  "spell-worker.ts": () => true,
+  "spell.ts": (l) => l === '"The speller stopped."',
   // WebMCP tool descriptions and input errors are read by AI agents, in English, whatever the page's language.
   "tools.ts": () => true,
 };

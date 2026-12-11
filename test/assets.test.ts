@@ -12,6 +12,8 @@ test("build files are found by their /_astro/ path, and inside build files by ./
   const js = 'import{a}from"./text.BquEOoxh.js";new URL(`/_astro/kannadi_wasm_bg.B6N-tJaa.wasm`,import.meta.url)';
   assert.deepEqual(assetRefs(js, true), ["/_astro/kannadi_wasm_bg.B6N-tJaa.wasm", "/_astro/text.BquEOoxh.js"]);
   assert.deepEqual(assetRefs(js), ["/_astro/kannadi_wasm_bg.B6N-tJaa.wasm"], "a page's ./ links are not build files");
+  const worker = 'new Worker(new URL(`/_astro/spell-worker.D3T4_kFK.js`,import.meta.url));fetch(`/_astro/kn_IN-web.v2.kspell.BjTeFYXA.gz`)';
+  assert.deepEqual(assetRefs(worker, true), ["/_astro/kn_IN-web.v2.kspell.BjTeFYXA.gz", "/_astro/spell-worker.D3T4_kFK.js"], "the speller's worker and its gzipped file");
 });
 
 test("a build file a live page names that does not load is a problem", () => {

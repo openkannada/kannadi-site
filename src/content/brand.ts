@@ -1,5 +1,9 @@
 // Copy for the names and logos page. Strings are trusted HTML. The Kannada waits for a native reader.
 import type { Lang } from "../i18n/core.ts";
+import { SPELLER_CREDITS } from "./credits.ts";
+
+/** The speller in the editor and its notices. */
+const SPELLER_LICENSE = `The spell checker in the editor: ODbL 1.0. ${SPELLER_CREDITS.join(" ")}`;
 
 const BRAND_EN = {
   sections: [
@@ -26,6 +30,7 @@ const BRAND_EN = {
         "Page copy, documents and the images we make: CC BY 4.0. Credit Open Kannada and link to the page you used.",
         "The word list behind the suggestions, from Kannada Wikipedia: CC BY-SA 4.0.",
         "The typing model we are trying for English letters, adapted from Aksharantar by AI4Bharat, the Dakshina lexicons by Google and Kannada Wikipedia: CC BY-SA 4.0.",
+        SPELLER_LICENSE,
         "Fonts: the SIL Open Font License 1.1.",
       ],
     },
@@ -63,6 +68,7 @@ const BRAND_KN: Brand = {
         "ಪುಟದ ಬರಹ, ದಾಖಲೆಗಳು ಮತ್ತು ನಾವು ಮಾಡುವ ಚಿತ್ರಗಳು: CC BY 4.0. ಓಪನ್ ಕನ್ನಡವನ್ನು ಉಲ್ಲೇಖಿಸಿ, ನೀವು ಬಳಸಿದ ಪುಟಕ್ಕೆ ಲಿಂಕ್ ಕೊಡಿ.",
         "ಸಲಹೆಗಳ ಹಿಂದಿನ, ಕನ್ನಡ ವಿಕಿಪೀಡಿಯದಿಂದ ಬಂದ ಪದಪಟ್ಟಿ: CC BY-SA 4.0.",
         "ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಿಗಾಗಿ ನಾವು ಪ್ರಯತ್ನಿಸುತ್ತಿರುವ ಟೈಪಿಂಗ್ ಮಾದರಿ, AI4Bharat ಅವರ Aksharantar, Google ಅವರ Dakshina ಮತ್ತು ಕನ್ನಡ ವಿಕಿಪೀಡಿಯದಿಂದ ಅಳವಡಿಸಿದ್ದು: CC BY-SA 4.0.",
+        `ಸಂಪಾದಕದ ಕಾಗುಣಿತ ಪರೀಕ್ಷಕ: ODbL 1.0. <span lang="en">${SPELLER_LICENSE}</span>`,
         "ಫಾಂಟ್‌ಗಳು: SIL Open Font License 1.1.",
       ],
     },

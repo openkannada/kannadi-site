@@ -4,6 +4,8 @@ dist/
 .kannadi/
 src/editor/wasm/
 src/editor/typing/
+src/editor/spell/
+.kannada-spell/
 .lighthouseci/
 .DS_Store
 dist-site/

@@ -51,6 +51,8 @@ export const EDITOR_KN: EditorStrings = {
     typeface: "ಅಕ್ಷರಶೈಲಿ",
     sans: "ಸಾನ್ಸ್",
     serif: "ಸೆರಿಫ್",
+    // Spell check, not yet read by a native reader.
+    spell: "ಕಾಗುಣಿತ ಪರೀಕ್ಷಿಸಿ",
     whenConverting: "ಪರಿವರ್ತಿಸುವಾಗ",
     autoConvert: "ಅಂಟಿಸಿದ ಹಳೆಯ ಫಾಂಟ್ ಪಠ್ಯವನ್ನು ಪರಿವರ್ತಿಸಿ",
     zero: "ಪದದೊಳಗಿನ 0 ಅನ್ನು ಅನುಸ್ವಾರವೆಂದು ಓದಿ: {from} ಇದ್ದದ್ದು {to}",
@@ -80,7 +82,8 @@ export const EDITOR_KN: EditorStrings = {
     heading: "ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಿದವು",
     nextKey: "{key} ಒತ್ತಿದರೆ ಮುಂದಿನದಕ್ಕೆ ಹೋಗುತ್ತದೆ.",
     more: "{total} ರಲ್ಲಿ ಮೊದಲ {shown} ತೋರಿಸುತ್ತಿದೆ.",
-    names: { unknown: "ಅಪರಿಚಿತ ಗ್ಲಿಫ್", malformed: "ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರ", typo: "ಟೈಪಿಂಗ್ ತಪ್ಪಿರಬಹುದು" },
+    // spelling: spell check, not yet read by a native reader.
+    names: { unknown: "ಅಪರಿಚಿತ ಗ್ಲಿಫ್", malformed: "ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರ", typo: "ಟೈಪಿಂಗ್ ತಪ್ಪಿರಬಹುದು", spelling: "ನಿಘಂಟಿನಲ್ಲಿ ಇಲ್ಲ" },
     line: "ಸಾಲು {line}",
     itemLabel: "ಸಾಲು {line}: {problem} {codes}",
     here: "ಇಲ್ಲಿ {problem}. ಸರಿಪಡಿಕೆಗಳಿಗೆ F8 ಒತ್ತಿ.",
@@ -89,11 +92,16 @@ export const EDITOR_KN: EditorStrings = {
   fix: {
     dialog: "ಈ ಸಮಸ್ಯೆಯನ್ನು ಸರಿಪಡಿಸಿ",
     title: "{problem} {sample} {codes}",
+    titleWord: "{problem} {sample}",
     why: {
       unknown: "ಈ ಗ್ಲಿಫ್‌ಗೆ ಪರಿವರ್ತಕದಲ್ಲಿ ಕನ್ನಡ ಅಕ್ಷರ ಇಲ್ಲ. ಏನೂ ಕಳೆದುಹೋಗದಂತೆ ಅದನ್ನು ಉಳಿಸಲಾಗಿದೆ.",
       malformed: "ಈ ಚಿಹ್ನೆಗಳು ಇಲ್ಲಿ ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರವು.",
       typo: "ಈ ಕಾಗುಣಿತ ಸಾಮಾನ್ಯವಾಗಿ ಟೈಪಿಂಗ್ ತಪ್ಪು.",
+      // Spell check, not yet read by a native reader.
+      spelling: "ಈ ಪದ ಕಾಗುಣಿತ ಪರೀಕ್ಷಕಕ್ಕೆ ತಿಳಿದಿಲ್ಲ. ಸರಿಯಾದ ಕಾಗುಣಿತವನ್ನು ಆರಿಸಿ, ಅಥವಾ ಪದ ಸರಿಯಾಗಿದ್ದರೆ ನಿಘಂಟಿಗೆ ಸೇರಿಸಿ.",
     },
+    // Spell check, not yet read by a native reader.
+    noSuggestions: "ಈ ಪದ ಕಾಗುಣಿತ ಪರೀಕ್ಷಕಕ್ಕೆ ತಿಳಿದಿಲ್ಲ, ಸೂಚಿಸಲು ಬೇರೆ ಕಾಗುಣಿತವೂ ಇಲ್ಲ. ಪದ ಸರಿಯಾಗಿದ್ದರೆ ನಿಘಂಟಿಗೆ ಸೇರಿಸಿ.",
     typoWhy: {
       "ra-vocalic-r": "ಕನ್ನಡದಲ್ಲಿ ಈ ಧ್ವನಿಯನ್ನು ಋ ಅಕ್ಷರದಿಂದ ಬರೆಯುತ್ತಾರೆ, ನೈಋತ್ಯ ಎಂಬಂತೆ.",
       "ra-virama-vocalic-r": "ಕನ್ನಡದಲ್ಲಿ ಈ ಧ್ವನಿಯನ್ನು ಋ ಎಂಬ ಒಂದೇ ಅಕ್ಷರದಿಂದ ಬರೆಯುತ್ತಾರೆ, ನೈಋತ್ಯ ಎಂಬಂತೆ.",
@@ -108,6 +116,9 @@ export const EDITOR_KN: EditorStrings = {
     fallback: "ಸರಿಪಡಿಸು",
     use: "{letter} ಬಳಸಿ",
     keep: "ಹಾಗೆಯೇ ಇರಲಿ",
+    // Spell check, not yet read by a native reader.
+    addWord: "ನಿಘಂಟಿಗೆ ಸೇರಿಸಿ",
+    ignore: "ಕಡೆಗಣಿಸಿ",
     deleteGlyph: "ಗ್ಲಿಫ್ ಅನ್ನು ಅಳಿಸಿ",
     replaceWith: "ಇದರಿಂದ ಬದಲಿಸಿ",
     placeholder: "jna ಅಥವಾ ಜ್ಞ",

@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { EnglishTyping } from "../src/editor/english.ts";
-import { gunzipped, PICKS, wordList } from "../src/editor/sources.ts";
+import { gunzipped } from "../src/editor/download.ts";
+import { PICKS, wordList } from "../src/editor/sources.ts";
 import { initSync, latinKey, phoneticKey, transliterate } from "../src/editor/wasm/kannadi_wasm.js";
 
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
@@ -256,4 +257,5 @@ test("a gzipped file is unpacked, and one already unpacked on the way is taken a
   const packed = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
   assert.deepEqual(new Uint8Array(await gunzipped(new Response(packed))), bytes);
   assert.deepEqual(new Uint8Array(await gunzipped(new Response(bytes))), bytes);
+  await assert.rejects(gunzipped(new Response(new Uint8Array([0x1f, 0x8b, 1, 2, 3]))), "a broken gzip file fails, and does not hang");
 });

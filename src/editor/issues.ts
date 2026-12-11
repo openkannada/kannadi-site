@@ -1,14 +1,16 @@
 // Problems in the document: unknown glyphs left by a conversion, tracked
-// through edits, and malformed syllables and likely typos, found again after each edit.
+// through edits, malformed syllables and likely typos, found again after each edit,
+// and words the spell checker does not know, which it reports as it checks.
 // Each problem is highlighted inline and listed; selecting one offers fixes.
 import { ICONS } from "../icons/icons.ts";
 import type { EditorSurface } from "./editor.ts";
 import type { Fix, Scheme, Typo } from "./kannadi.ts";
+import type { SpellMark } from "./spell.ts";
 import { fmt, nodes, num, S } from "./strings.ts";
 import { type Anchor, codePoints, type Edit, shiftAnchors, shiftRanges } from "./text.ts";
 
 export interface Problem {
-  kind: "unknown" | "malformed" | "typo";
+  kind: "unknown" | "malformed" | "typo" | "spelling";
   start: number;
   end: number;
 }
@@ -18,6 +20,13 @@ export interface IssuesKannadi {
   fixes: (text: string, start: number, end: number) => Fix[];
   typos: (text: string) => Typo[];
   transliterate: (text: string, from: Scheme, to: Scheme) => string;
+}
+
+/** The spell checker, as the fix card uses it. */
+export interface IssuesSpeller {
+  suggest(word: string): Promise<string[]>;
+  add(word: string): void;
+  ignore(word: string): void;
 }
 
 export interface IssuesUi {
@@ -38,16 +47,24 @@ export class Issues {
   typos: Typo[] = [];
   /** Likely typos the writer chose to keep, followed through edits. */
   kept: Anchor[] = [];
+  /** Words the spell checker does not know, followed through edits until it checks again. */
+  spelling: SpellMark[] = [];
+  /** The spelling marks shown, worked out once per draw. */
+  private shown: SpellMark[] = [];
   open: Problem | null = null;
   private timer: ReturnType<typeof setTimeout> | 0 = 0;
+  /** Counts fix cards asked for, so suggestions that arrive late open only the latest. */
+  private asked = 0;
   private readonly editor: EditorSurface;
   private readonly kannadi: IssuesKannadi;
   private readonly ui: IssuesUi;
+  private readonly speller: IssuesSpeller | null;
 
-  constructor(editor: EditorSurface, kannadi: IssuesKannadi, ui: IssuesUi) {
+  constructor(editor: EditorSurface, kannadi: IssuesKannadi, ui: IssuesUi, speller: IssuesSpeller | null = null) {
     this.editor = editor;
     this.kannadi = kannadi;
     this.ui = ui;
+    this.speller = speller;
     ui.popover.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -61,7 +78,42 @@ export class Issues {
   }
 
   get total(): number {
-    return this.unknown.length + this.malformed.length / 2 + this.typos.length;
+    return this.unknown.length + this.malformed.length / 2 + this.typos.length + this.shown.length;
+  }
+
+  /** Takes the spell checker's latest marks. */
+  setSpelling(marks: SpellMark[]): void {
+    this.spelling = marks;
+    this.draw();
+    this.list();
+  }
+
+  /** The spelling marks shown, as of the last draw. */
+  spelled(): SpellMark[] {
+    return this.shown;
+  }
+
+  /**
+   * The spelling marks, except where another problem covers the word, or a likely typo the writer kept: that problem
+   * says more, and its fix comes first.
+   */
+  private spellingShown(): SpellMark[] {
+    const others: [number, number][] = [
+      ...this.unknown.map((u): [number, number] => [u.offset, u.offset + u.glyph.length]),
+      ...this.typos.map((t): [number, number] => [t.start, t.end]),
+      ...this.kept.map((k): [number, number] => [k.offset, k.offset + k.glyph.length]),
+    ];
+    for (let i = 0; i + 1 < this.malformed.length; i += 2) others.push([this.malformed[i]!, this.malformed[i + 1]!]);
+    if (!others.length || !this.spelling.length) return this.spelling;
+    others.sort((a, b) => a[0] - b[0]);
+    // Each range ends no earlier than the ones before it, so one pass over the sorted marks finds every overlap.
+    for (let i = 1; i < others.length; i++) others[i]![1] = Math.max(others[i]![1], others[i - 1]![1]);
+    const marks = [...this.spelling].sort((a, b) => a.start - b.start);
+    let i = 0;
+    return marks.filter((m) => {
+      while (i < others.length && others[i]![1] <= m.start) i++;
+      return !(i < others.length && others[i]![0] < m.end);
+    });
   }
 
   /** Adds unknown glyphs at these text offsets. */
@@ -101,6 +153,11 @@ export class Issues {
       return start === undefined || end === undefined ? [] : [{ ...t, start, end }];
     });
     this.kept = shiftAnchors(this.kept, edit, after);
+    // A word the edit touched is checked again; until then it is not marked.
+    this.spelling = this.spelling.flatMap((m) => {
+      const [start, end] = shiftRanges([m.start, m.end], edit);
+      return start === undefined || end === undefined ? [] : [{ ...m, start, end }];
+    });
     this.close(false);
     clearTimeout(this.timer);
     // About 1 ms per 5,000 characters: check less often in large documents.
@@ -132,6 +189,11 @@ export class Issues {
       "typo",
       this.typos.flatMap((t) => [t.start, t.end]),
     );
+    this.shown = this.spellingShown();
+    this.editor.highlight(
+      "spelling",
+      this.shown.flatMap((m) => [m.start, m.end]),
+    );
     this.ui.onChange(this);
   }
 
@@ -142,6 +204,7 @@ export class Issues {
       out.push({ kind: "malformed", start: this.malformed[i]!, end: this.malformed[i + 1]! });
     }
     for (const t of this.typos) out.push({ kind: "typo", start: t.start, end: t.end });
+    for (const m of this.shown) out.push({ kind: "spelling", start: m.start, end: m.end });
     return out.sort((a, b) => a.start - b.start);
   }
 
@@ -228,7 +291,22 @@ export class Issues {
     this.editor.focus();
   }
 
+  /** Opens the fix card for `item`; a misspelled word's card waits for its suggestions, which come from the worker. */
   popover(item: Problem, focus: boolean): void {
+    const asked = ++this.asked;
+    if (item.kind !== "spelling" || !this.speller) {
+      this.card(item, focus, []);
+      return;
+    }
+    const word = this.editor.text.slice(item.start, item.end);
+    const open = (words: string[]) => {
+      // The text or the card asked for may have changed while the speller looked.
+      if (asked === this.asked && this.editor.text.slice(item.start, item.end) === word) this.card(item, focus, words);
+    };
+    this.speller.suggest(word).then(open, () => open([]));
+  }
+
+  private card(item: Problem, focus: boolean, suggestions: string[]): void {
     const text = this.editor.text;
     const bad = text.slice(item.start, item.end);
     const pop = this.ui.popover;
@@ -238,11 +316,17 @@ export class Issues {
     sample.lang = "kn";
     sample.className = `pop-sample pop-sample-${item.kind}`;
     sample.textContent = bad;
-    title.append(...nodes(S.fix.title, { problem: NAMES[item.kind], sample, codes: codePoints(bad) }));
+    if (item.kind === "spelling") title.append(...nodes(S.fix.titleWord, { problem: NAMES[item.kind], sample }));
+    else title.append(...nodes(S.fix.title, { problem: NAMES[item.kind], sample, codes: codePoints(bad) }));
     const why = document.createElement("p");
     why.className = "pop-why";
     const typo = item.kind === "typo" ? this.typos.find((t) => t.start === item.start && t.end === item.end) : undefined;
-    why.textContent = item.kind === "typo" ? (S.fix.typoWhy[typo?.rule ?? ""] ?? S.fix.why.typo) : S.fix.why[item.kind];
+    why.textContent =
+      item.kind === "typo"
+        ? (S.fix.typoWhy[typo?.rule ?? ""] ?? S.fix.why.typo)
+        : item.kind === "spelling" && !suggestions.length
+          ? S.fix.noSuggestions
+          : S.fix.why[item.kind];
 
     const actions = document.createElement("div");
     actions.className = "pop-actions";
@@ -266,6 +350,27 @@ export class Issues {
         const word = wordAround(text, f.start, f.end, f.replacement);
         action(S.fix.actions[f.kind] ?? S.fix.fallback, word, () => this.apply(f.start, f.end, f.replacement));
       }
+    } else if (item.kind === "spelling") {
+      const words = document.createElement("div");
+      words.className = "pop-words";
+      for (const w of suggestions) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.lang = "kn";
+        b.textContent = w;
+        b.setAttribute("aria-label", fmt(S.fix.use, { letter: w }));
+        b.addEventListener("click", () => this.apply(item.start, item.end, w));
+        words.append(b);
+      }
+      if (suggestions.length) actions.append(words);
+      action(S.fix.addWord, null, () => {
+        this.close(true);
+        this.speller?.add(bad);
+      });
+      action(S.fix.ignore, null, () => {
+        this.close(true);
+        this.speller?.ignore(bad);
+      });
     } else if (item.kind === "typo") {
       if (typo) {
         const word = wordAround(text, typo.start, typo.end, typo.replacement);
@@ -359,6 +464,7 @@ export class Issues {
   }
 
   close(returnFocus: boolean): void {
+    this.asked++;
     if (!this.open) return;
     const item = this.open;
     this.open = null;

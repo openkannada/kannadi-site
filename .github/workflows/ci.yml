@@ -26,12 +26,21 @@ jobs:
           repository: openkannada/kannadi
           ref: ${{ steps.kannadi.outputs.rev }}
           path: .kannadi
+      - id: spell
+        run: echo "rev=$(tr -d '[:space:]' < kannada-spell.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: openkannada/kannada-spell-rs
+          ref: ${{ steps.spell.outputs.rev }}
+          path: .kannada-spell
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: .kannadi
+          workspaces: |
+            .kannadi
+            .kannada-spell
       - id: wasm-bindgen
         run: echo "version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print }' .kannadi/Cargo.lock)" >> "$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
@@ -44,7 +53,7 @@ jobs:
       - name: Every file has a license (REUSE)
         run: pipx run reuse==6.3.0 lint
       - run: npm ci
-      - run: KANNADI_DIR=.kannadi scripts/build-wasm.sh
+      - run: KANNADI_DIR=.kannadi KANNADA_SPELL_DIR=.kannada-spell scripts/build-wasm.sh
       - run: npm run check
       - run: npm test
       - run: npm run build
@@ -97,12 +106,21 @@ jobs:
           repository: openkannada/kannadi
           ref: ${{ steps.kannadi.outputs.rev }}
           path: .kannadi
+      - id: spell
+        run: echo "rev=$(tr -d '[:space:]' < kannada-spell.rev)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: openkannada/kannada-spell-rs
+          ref: ${{ steps.spell.outputs.rev }}
+          path: .kannada-spell
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: .kannadi
+          workspaces: |
+            .kannadi
+            .kannada-spell
       - id: wasm-bindgen
         run: echo "version=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/version = |"/, ""); print }' .kannadi/Cargo.lock)" >> "$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
@@ -113,7 +131,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: KANNADI_DIR=.kannadi scripts/build-wasm.sh
+      - run: KANNADI_DIR=.kannadi KANNADA_SPELL_DIR=.kannada-spell scripts/build-wasm.sh
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium firefox webkit
       - name: The editor on the ${{ matrix.core }} core, with suggestions from the ${{ matrix.typing }}

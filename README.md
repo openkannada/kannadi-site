@@ -25,12 +25,12 @@ Needs Node 24, Rust with the `wasm32-unknown-unknown` target, and the `wasm-bind
 
 ```sh
 npm ci
-npm run wasm        # builds kannadi-wasm at the commit in kannadi.rev into src/editor/wasm
+npm run wasm        # builds kannadi-wasm at kannadi.rev and the speller at kannada-spell.rev into src/editor
 npm run build       # writes dist/
 npm run preview
 ```
 
-`npm run wasm` clones kannadi into `.kannadi`. Set `KANNADI_DIR` to use an existing checkout at the same commit, with no uncommitted changes.
+`npm run wasm` clones kannadi into `.kannadi` and [kannada-spell-rs](https://github.com/openkannada/kannada-spell-rs) into `.kannada-spell`. Set `KANNADI_DIR` or `KANNADA_SPELL_DIR` to use an existing checkout at the same commit, with no uncommitted changes. The speller file is built from the data at that commit and named by its format version, `kn_IN-web.v2.kspell.gz`; nothing built is committed here.
 
 Set `SITE_URL` (for example `https://example.org/` or `https://example.org/kannada/`) to add canonical links, absolute Open Graph images and the sitemap. Local builds leave it unset, CI sets it only for a second smoke build at `example.org`, and the deploy sets the real address.
 
@@ -45,7 +45,7 @@ The site runs on Cloudflare Workers with static assets at https://openkannada.or
   - the placeholder check runs before each publish;
   - after the live check, IndexNow gets the pages whose lastmod changed (`INDEXNOW.enabled`).
 
-The deploy refuses a missing, plain http, placeholder, `pages.dev`, `workers.dev` or sub-path `SITE_URL`, local changes, any branch other than `main`, and a `main` that differs from `origin/main`. It ignores `KANNADI_DIR`, so the WebAssembly package comes from kannadi at `kannadi.rev`.
+The deploy refuses a missing, plain http, placeholder, `pages.dev`, `workers.dev` or sub-path `SITE_URL`, local changes, any branch other than `main`, and a `main` that differs from `origin/main`. It ignores `KANNADI_DIR` and `KANNADA_SPELL_DIR`, so the WebAssembly packages come from kannadi at `kannadi.rev` and kannada-spell-rs at `kannada-spell.rev`.
 
 ## Typing in English letters
 

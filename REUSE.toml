@@ -85,3 +85,17 @@ path = "data/review/converter-pictures.tsv"
 precedence = "override"
 SPDX-FileCopyrightText = "Government of Karnataka"
 SPDX-License-Identifier = "LicenseRef-Excerpts"
+
+# Typing test passages: whole sentences from Kannada Wikipedia articles.
+[[annotations]]
+path = "data/typing-passages.json"
+precedence = "override"
+SPDX-FileCopyrightText = "Kannada Wikipedia contributors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+# The test table of openkannada/nudi-keyboard, copied as it is.
+[[annotations]]
+path = "test/fixtures/kgp-cases.tsv"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 The Open Kannada Authors"
+SPDX-License-Identifier = "MIT"

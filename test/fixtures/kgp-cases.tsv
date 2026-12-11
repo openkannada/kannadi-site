@@ -1,0 +1,118 @@
+# keys	expected	what it checks
+# [MODS K_NAME] is one key with modifiers. ‌ is ZWNJ, ‍ is ZWJ.
+k	ಕ	consonant
+K	ಖ	aspirate on Shift
+knfnw	ಕನ್ನಡ	f joins the next consonant as an ottakshara
+rAxfqfrIy	ರಾಷ್ಟ್ರೀಯ	jquery.ime fixture, 2 ottaksharas
+sUrfy	ಸೂರ್ಯ	ರ್ before a consonant is the arkavattu
+kfxf	ಕ್ಷ್	f after each consonant
+sftfrI	ಸ್ತ್ರೀ	3 consonants in a cluster
+kA	ಕಾ	vowel sign after a consonant
+ki	ಕಿ	i
+kI	ಕೀ	I
+ku	ಕು	u
+kU	ಕೂ	U
+kR	ಕೃ	R
+ke	ಕೆ	e
+kE	ಕೇ	E
+kY	ಕೈ	Y
+ko	ಕೊ	o
+kO	ಕೋ	O
+kV	ಕೌ	V
+ka	ಕಅ	a after a consonant is the letter ಅ, as in jquery.ime
+a	ಅ	vowel letters
+AiIuUReEYoOV	ಆಇಈಉಊಋಎಏಐಒಓಔ	every vowel letter where no consonant precedes
+kM	ಕಂ	anusvara
+kH	ಕಃ	visarga
+kMM	ಕಂ	a second anusvara is dropped, as the normalizer would
+kHH	ಕಃ	a second visarga is dropped
+1234567890	೧೨೩೪೫೬೭೮೯೦	Kannada digits
+\1\2	12	backslash types an ASCII digit
+\k\K	kK	backslash types a Latin letter
+kf	ಕ್	virama
+kff	ಕ್	a second f writes nothing until a consonant follows
+nffn	ನ್‌ನ	ff before a consonant keeps the virama visible
+kfff	ಕ್	a third f does nothing
+kfffk	ಕ್‌ಕ	a third f does not add a second ZWNJ
+nff a	ನ್ ಅ	no ZWNJ before a space
+nffA	ನ್ಆ	no ZWNJ before a vowel
+ArFy	ಆರ‍್ಯ	F after ರ types ZWJ and virama: no arkavattu
+ArFyAMkf	ಆರ‍್ಯಾಂಕ್	the jquery.ime fixture for F
+rFfyAMkf	ರ‍್ಯಾಂಕ್	the older rFf order still works
+rfFy	ರ‍್ಯ	ರ್ then F gives the same non-reph ra
+rF	ರ‍್	non-reph ra at the end of the text is kept
+kfF	ಕ್	F after a virama works as a second f
+kfFk	ಕ್‌ಕ	and keeps the virama visible before a consonant
+kF	ಕ	F after a consonant other than ರ writes nothing yet
+kFf	ಕ್	so F then f is just the virama
+kFA	ಕಆ	F then a vowel is the vowel letter
+kFM	ಕ\u200dಂ	ZWJ stays before a modifier, which the normalizer keeps
+kfrF	ಕ್ರ್	after ಕ್ ರ does not start its syllable, so F is a virama
+kfrFy	ಕ್ರ್ಯ	and the cluster continues
+kfrfF	ಕ್ರ್	F after that virama waits as a second f
+kfrfFy	ಕ್ರ್\u200cಯ	and keeps it visible
+AF	ಆ	F after a vowel types nothing
+F	‍	F where no Kannada precedes types ZWJ
+FF	‌	F twice types ZWNJ
+Fk	ಕ	a joiner before a Kannada letter is dropped
+sX	ಽ	avagraha
+rX	ಱ	RRA
+LX	ೞ	LLLA
+RX	ೠ	vocalic RR
+kRX	ಕೄ	vocalic RR sign
+jX	ಜ಼	ZA
+PX	ಫ಼	FA
+KX	ಖ಼	KHHA, as in jquery.ime #876
+kX	ಕ಼	QA
+gX	ಗ಼	GHHA
+jXA	ಜ಼ಾ	vowel sign after a nukta letter
+jXf	ಜ಼್	virama after a nukta letter
+jXffk	ಜ಼್‌ಕ	explicit virama after a nukta letter
+nfX	ೝ	NAKAARA POLLU
+avnfX	ಅವೝ	ೝ at the end of a word
+RXX	ಌ	vocalic L
+RXXX	ೡ	vocalic LL
+kRXX	ಕೢ	vocalic L sign
+kRXXX	ಕೣ	vocalic LL sign
+MX	ಁ	candrabindu
+MXX	ಀ	spacing candrabindu
+HX	ೱ	jihvamuliya
+HXX	ೲ	upadhmaniya
+[RALT K_M]	ೳ	combining anusvara above right
+[RALT K_O]	಄	siddham
+[RALT K_PERIOD]	।	danda
+[RALT SHIFT K_PERIOD]	॥	double danda
+AX	ಆX	X after a letter with no variant stays a Latin X
+rXA	ಱಾ	vowel sign after ಱ
+LXi	ೞಿ	vowel sign after ೞ
+rXf	ಱ್	virama after ಱ
+rXffk	ಱ್‌ಕ	explicit virama after ಱ
+kannaDa	ಕಅನನಅಧಅ	Baraha spelling is not KGP: D is ಧ
+knfnwvu	ಕನ್ನಡವು	word
+bMgLUru	ಬಂಗಳೂರು	word
+krfnAqk	ಕರ್ನಾಟಕ	word
+sMsfkRt	ಸಂಸ್ಕೃತ	word
+pfrjAvANi	ಪ್ರಜಾವಾಣಿ	word
+vijFAn	ವಿಜಆನ	F stops the next vowel key from typing a sign, as in jquery.ime
+kiF	ಕಿ	F after a vowel sign types nothing
+vijfzAn	ವಿಜ್ಞಾನ	ಜ್ಞ
+lakfxfmI	ಲಅಕ್ಷ್ಮೀ	a after a consonant again
+lkfxfmI	ಲಕ್ಷ್ಮೀ	ಕ್ಷ್ಮ
+SfrI	ಶ್ರೀ	ಶ್ರೀ
+Afyplf	ಆ್ಯಪಲ್	f after ಆ is a virama, for the English vowel of apple
+afyMwf	ಅ್ಯಂಡ್	and after ಅ
+Ef	ಏf	not after other vowels
+wX	ಡ಼	X adds the nukta to a consonant with no other variant
+JX	ಝ಼	ZHA
+sXX	ಸ಼	ಸ goes to ಽ, then ಸ಼
+yX	ಯ಼	YYA
+kXX	ಕ಼X	a second X after a nukta stays Latin
+shFAqgAr	ಸಹಆಟಗಾರ	F before a vowel key gives the vowel letter in a compound
+srfvFRtu	ಸರ್ವಋತು	ಋ after a consonant
+kFFf	ಕ್	f after F F is still the virama, where jquery.ime types a Latin f
+rfFf	ರ್	f after ರ್ F does nothing, where jquery.ime types a Latin f
+rfFFy	ರ್\u200cಯ	ರ್ F F keeps the virama visible
+rFFk	ರ\u200d್\u200cಕ	ರ F F: non-reph ra with a visible virama
+jXFM	ಜ಼\u200dಂ	ZWJ between a nukta letter and a modifier stays
+FFFFFk	ಕ	a run of 3 joiners before Kannada goes
+FFFFFFFk	ಕ	a run of 4 joiners before Kannada goes

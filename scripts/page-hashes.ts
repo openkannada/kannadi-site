@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 import { readPage } from "../src/lib/agent-text.ts";
+import { isUnlisted } from "../src/content/literature/shelves.ts";
 import { PRIVATE_PAGES } from "../src/content/review.ts";
 import { contentHash, HASH_FILE, type PageHashes, recordHashes } from "../src/lib/freshness.ts";
 
@@ -14,7 +15,7 @@ const pages = readdirSync(dist, { recursive: true, withFileTypes: true })
     const dir = relative(dist, e.parentPath).split(sep).join("/");
     return { e, path: dir ? `/${dir}/` : "/" };
   })
-  .filter(({ path }) => !(PRIVATE_PAGES as readonly string[]).includes(path))
+  .filter(({ path }) => !(PRIVATE_PAGES as readonly string[]).includes(path) && !isUnlisted(path))
   .map(({ e, path }) => ({ path, hash: contentHash(readPage(readFileSync(join(e.parentPath, e.name), "utf8"), path).markdown) }));
 const before: PageHashes = JSON.parse(readFileSync(HASH_FILE, "utf8"));
 const after = recordHashes(pages);

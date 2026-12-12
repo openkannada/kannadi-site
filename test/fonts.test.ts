@@ -66,7 +66,7 @@ test("Kannada comes from Neha Sans, Neha Serif and Gari, and Latin from the Noto
   assert.deepEqual(used, readdirSync(new URL("src/fonts/", root)).filter((n) => n.endsWith(".woff2")).sort(), "every font file has a face, and every face a file");
 });
 
-test("the sans stack starts with Neha Sans and Noto Sans, the serif stack with Neha Serif, and only Neha Sans and Latin are preloaded", () => {
+test("the sans stack starts with Neha Sans and Noto Sans, the serif stack with Neha Serif, and only Neha Sans and Latin are preloaded, plus Neha Serif on a library text", () => {
   const tokens = JSON.parse(read("design/tokens.json")).type;
   assert.match(tokens["type-sans"].$value, /^"Neha Sans", "Noto Sans", /);
   assert.match(tokens["type-serif"].$value, /^"Neha Serif", "Noto Serif Kannada", /);
@@ -75,6 +75,10 @@ test("the sans stack starts with Neha Sans and Noto Sans, the serif stack with N
   const preloads = [...base.matchAll(/import \w+ from "\.\.\/fonts\/([^"?]+)\?url"/g)].map((m) => m[1]);
   assert.deepEqual(preloads, ["neha-sans-kannada-wght.woff2", "noto-sans-latin-wght-normal.woff2"]);
   assert.equal(base.match(/rel="preload"[^>]*as="font"/g)?.length, 2);
+  const library = read("src/layouts/LibraryPage.astro");
+  assert.match(library, /import serifFont from "\.\.\/fonts\/neha-serif-kannada-wght\.woff2\?url";/);
+  assert.match(library, /\{serif && <link slot="head" rel="preload" href=\{serifFont\} as="font"/, "a library text, set in Neha Serif, preloads it");
+  assert.match(read("src/layouts/LibraryRoute.astro"), /serif=\{!!text\}/);
 });
 
 test("the Open Graph cards set Kannada in Neha Sans, from a file that exists", () => {

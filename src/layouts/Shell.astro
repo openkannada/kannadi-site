@@ -44,6 +44,7 @@ const ogImageUrl = site ? new URL(href(head.ogImage), site).href : null;
     <link rel="manifest" href={href("/site.webmanifest")} />
     <link rel="preload" href={latinFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={kannadaFont} as="font" type="font/woff2" crossorigin />
+    <slot name="head" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={head.lang === "kn" ? "kn_IN" : "en_IN"} />
     <meta property="og:site_name" content={ORG.name} />

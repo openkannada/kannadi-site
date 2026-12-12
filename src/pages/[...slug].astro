@@ -9,6 +9,8 @@ import InfoPage from "../layouts/InfoPage.astro";
 import ScorecardPage from "../layouts/ScorecardPage.astro";
 import ToolPage from "../layouts/ToolPage.astro";
 import PracticePage from "../layouts/PracticePage.astro";
+import FontsPage from "../layouts/FontsPage.astro";
+import FontPage from "../layouts/FontPage.astro";
 
 export const getStaticPaths = (() =>
   PAGES.filter((page) => page.slug).map((page) => ({ params: { slug: page.slug }, props: { page } }))) satisfies GetStaticPaths;
@@ -25,3 +27,5 @@ const { page } = Astro.props;
 {page.kind === "home" && <HomePage page={page} />}
 {page.kind === "project" && <ProjectPage page={page} />}
 {page.kind === "scorecard" && <ScorecardPage page={page} />}
+{page.kind === "fonts" && <FontsPage page={page} />}
+{page.kind === "font" && <FontPage page={page} />}

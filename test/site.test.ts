@@ -18,7 +18,7 @@ const types = (graph) => graph["@graph"].map((n) => n["@type"]);
 test("every page has the structured data the strategy asks for", () => {
   for (const page of published(ALL_PAGES, true)) {
     const t = types(jsonLd(page, null, HOME));
-    const main = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [page.schema], scorecard: ["Dataset"] }[page.kind];
+    const main = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [page.schema], scorecard: ["Dataset"], fonts: ["ItemList"], font: ["CreativeWork"] }[page.kind];
     const asks = page.kind === "tool" || page.kind === "practice" || page.kind === "reference";
     const faq = asks || page.faq.length ? ["FAQPage"] : [];
     if (asks) assert.ok(page.faq.length, `${page.slug || "home"} has no FAQ`);
@@ -81,7 +81,8 @@ test("the editor moved to /editor/ as it was, and the home page is Open Kannada'
 test("every English page is in exactly 1 menu, and a Kannada reader gets the Kannada page where it is built", () => {
   const listed = Object.values(NAV).flat();
   assert.equal(new Set(listed).size, listed.length);
-  const english = PAGES.filter((p) => (p.lang ?? "en") === "en" && !isHome(p)).map((p) => p.slug).sort();
+  const english = PAGES.filter((p) => (p.lang ?? "en") === "en" && !isHome(p) && !p.parent).map((p) => p.slug).sort();
+  assert.ok(PAGES.filter((p) => p.parent).every((p) => listed.includes(p.parent!)), "a page off the menus sits under one on them");
   assert.deepEqual([...listed].sort(), english);
   assert.deepEqual(NAV.tools, ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"]);
   assert.deepEqual(NAV.org, ["about", "contribute", "press", "brand", "privacy"]);
@@ -94,10 +95,10 @@ test("every English page is in exactly 1 menu, and a Kannada reader gets the Kan
 
 test("project pages say what each tool does, its license and where to get it, with no figure the brief does not give", () => {
   const projects = PAGES.filter((p) => p.kind === "project");
-  assert.deepEqual(projects.map((p) => p.slug), ["fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"]);
+  assert.deepEqual(projects.map((p) => p.slug), ["spell-check", "dictionary", "ocr", "ai-benchmark"]);
   for (const p of projects) {
     const ids = p.sections.map((s) => s.id);
-    for (const want of [p.slug === "fonts" ? "based" : "what", "downloads", "license"]) assert.ok(ids.includes(want), `${p.slug} lacks ${want}`);
+    for (const want of ["what", "downloads", "license"]) assert.ok(ids.includes(want), `${p.slug} lacks ${want}`);
     assert.ok(p.licenses.length, p.slug);
   }
   const text = (slug) => JSON.stringify(PAGES.find((p) => p.slug === slug));
@@ -127,7 +128,6 @@ test("project pages say what each tool does, its license and where to get it, wi
     assert.equal(section("license").items.at(-1), CREDIT, `${slug}: the Alar credit, word for word`);
     assert.equal(section("downloads").paragraphs.length, 1, `${slug}: downloads stay coming soon until the dictionary is hosted`);
   }
-  for (const slug of ["fonts"]) assert.doesNotMatch(text(slug).replace(/U\+[0-9A-F]{4}|15919|1\.1\b|2\.0\b|1\.0\b|\b3 |\d\.\d{3}|SHA-256|Article 1\b|\b100 to 900\b|"400"/g, ""), /\d+(\.\d+)?%|\d{2,}/, `${slug} shows a figure`);
   const bench = PAGES.find((p) => p.slug === "ai-benchmark");
   const rows = bench.sections.find((s) => s.id === "result").table.rows;
   assert.deepEqual(rows.map((r) => [r.name, r.ratio, r.low, r.high]), [

@@ -1,0 +1,317 @@
+---
+import Faq from "../components/Faq.astro";
+import Icon from "../components/Icon.astro";
+import InstallSteps from "../components/InstallSteps.astro";
+import PageHero from "../components/PageHero.astro";
+import { FONTQA, FONTS, LINKED_FONTS, SAMPLE, SHAPING_CASES, STYLE_NAMES, hasBold, passes, weightText, type FontStyle } from "../content/fonts.ts";
+import type { FontsPage } from "../content/pages.ts";
+import { illustrationFor } from "../lib/illustrations.ts";
+import { href, withBase } from "../lib/paths.ts";
+import { pagePath } from "../content/site.ts";
+import Base from "./Base.astro";
+import "../styles/font-previews.css";
+
+interface Props {
+  page: FontsPage;
+}
+const { page } = Astro.props;
+const n = (x: number) => x.toLocaleString("en-US");
+const styles = Object.entries(STYLE_NAMES) as [FontStyle, string][];
+---
+<Base page={page}>
+  <PageHero page={page} illo={illustrationFor(page)} width="wide" />
+  <div class="wrap-wide fonts-body">
+    <section class="catalog" aria-labelledby="catalog-heading" data-catalog>
+      <h2 id="catalog-heading" class="sr-only">All fonts</h2>
+      <div class="controls" data-md-skip>
+        <label class="type-box">
+          <span class="control-label">Your text</span>
+          <textarea data-preview-text lang="kn" rows="2" spellcheck="false" autocomplete="off" placeholder={SAMPLE}></textarea>
+          <span class="hint">Type with your Kannada keyboard, or paste text from the <a href={href("/kannada-typing/")}>Kannada typing</a> page.</span>
+        </label>
+        <div class="filters">
+          <fieldset class="chips">
+            <legend class="control-label">Style</legend>
+            <input type="radio" name="font-style" id="style-all" value="all" checked /><label for="style-all">All</label>
+            {styles.map(([id, name]) => (
+              <>
+                <input type="radio" name="font-style" id={`style-${id}`} value={id} />
+                <label for={`style-${id}`}>{name}</label>
+              </>
+            ))}
+          </fieldset>
+          <fieldset class="chips">
+            <legend class="control-label">Encoding</legend>
+            <input type="radio" name="font-encoding" id="enc-unicode" value="unicode" checked /><label for="enc-unicode">Unicode</label>
+            <input type="radio" name="font-encoding" id="enc-legacy" value="legacy" /><label for="enc-legacy">Nudi and Baraha</label>
+          </fieldset>
+          <fieldset class="chips">
+            <legend class="control-label">Weight</legend>
+            <input type="radio" name="preview-weight" id="weight-400" value="400" checked /><label for="weight-400">Regular</label>
+            <input type="radio" name="preview-weight" id="weight-700" value="700" /><label for="weight-700">Bold</label>
+            <input type="checkbox" id="only-bold" data-only-bold /><label for="only-bold">Has bold</label>
+          </fieldset>
+          <label class="size">
+            <span class="control-label">Size</span>
+            <input type="range" min="16" max="64" step="2" value="28" data-preview-size />
+          </label>
+        </div>
+        <p class="count" aria-live="polite" data-count>{FONTS.length} fonts</p>
+      </div>
+
+      <ul class="grid" role="list" data-grid>
+        {FONTS.map((f) => (
+          <li class="font-card" data-style={f.style} data-encoding="unicode" data-bold={hasBold(f) ? "1" : "0"}>
+            <div class="card-head">
+              <h3><a href={href(pagePath(`fonts/${f.slug}`))}>{f.name}</a></h3>
+              <p class="meta">{STYLE_NAMES[f.style]}, {weightText(f)}{f.italic ? ", italic" : ""}. By {f.by}.</p>
+            </div>
+            <p lang="kn" class:list={["sample", `kf-${f.slug}`]} data-sample>{SAMPLE}</p>
+            <p class="tests">
+              {f.shaping.failing === 0 ? `Passes all ${n(SHAPING_CASES)} shaping tests` : `Passes ${n(passes(f))} of ${n(SHAPING_CASES)} shaping tests`}
+            </p>
+            <div class="card-foot">
+              <a class="btn btn-quiet" href={f.zip.startsWith("/") ? href(f.zip) : f.zip} download={f.zip.startsWith("/") ? "" : undefined}><Icon name="save" />Download</a>
+              <span class="license">SIL Open Font License</span>
+            </div>
+          </li>
+        ))}
+        {LINKED_FONTS.map((l) => (
+          <li class="font-card linked" data-style="linked" data-encoding={l.encoding} data-bold="0" hidden={l.encoding === "legacy"}>
+            <div class="card-head">
+              <h3>{l.page ? <a href={href(pagePath(l.page))}>{l.name}</a> : l.name}</h3>
+              <p class="meta">{l.encoding === "legacy" ? "Legacy" : "Unicode"}, from {l.where}.</p>
+            </div>
+            <p class="about" set:html={withBase(l.about)} />
+            <div class="card-foot">
+              <a class="btn btn-quiet" href={l.href}>{l.linkText}</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p class="legacy-note" data-legacy-note hidden>
+        Text typed in these fonts stores Latin codes, so it shows as symbols in any other font. The <a href={href("/nudi-to-unicode/")}>Nudi to Unicode converter</a> and the <a href={href("/baraha-to-unicode/")}>Baraha to Unicode converter</a> turn it into Kannada that every font above can show.
+      </p>
+    </section>
+
+    <div class="prose-kn">
+      <InstallSteps />
+      <section aria-labelledby="tests-heading">
+        <h2 id="tests-heading">How we test the fonts</h2>
+        <p>
+          Each font is set in {n(SHAPING_CASES)} Kannada strings by <a href={FONTQA}>fontqa</a>, our open test tool: every vowel sign on every consonant, every pair of consonants as an ottakshara, the arkavattu, and the newest letters. A font's page lists what it lacks and which clusters do not stack.
+        </p>
+      </section>
+      <Faq faq={page.faq} />
+    </div>
+  </div>
+</Base>
+
+<script>
+  import { showCard, wirePreview } from "../lib/font-preview.ts";
+
+  const catalog = document.querySelector<HTMLElement>("[data-catalog]")!;
+  const grid = catalog.querySelector<HTMLElement>("[data-grid]")!;
+  wirePreview(catalog, grid);
+
+  const cards = [...grid.querySelectorAll<HTMLElement>(".font-card")];
+  const count = catalog.querySelector<HTMLElement>("[data-count]")!;
+  const legacyNote = catalog.querySelector<HTMLElement>("[data-legacy-note]")!;
+  const picked = (name: string) => catalog.querySelector<HTMLInputElement>(`input[name='${name}']:checked`)!.value;
+  const onlyBold = catalog.querySelector<HTMLInputElement>("[data-only-bold]")!;
+
+  const filter = () => {
+    const f = { style: picked("font-style"), encoding: picked("font-encoding"), onlyBold: onlyBold.checked };
+    let shown = 0;
+    for (const card of cards) {
+      const { style = "", encoding = "", bold } = card.dataset;
+      card.hidden = !showCard({ style, encoding, bold: bold === "1" }, f);
+      if (!card.hidden && style !== "linked") shown++;
+    }
+    const encoding = f.encoding;
+    legacyNote.hidden = encoding !== "legacy";
+    count.textContent = encoding === "legacy" ? "Legacy fonts, from their makers" : `${shown} ${shown === 1 ? "font" : "fonts"}`;
+  };
+  for (const input of catalog.querySelectorAll<HTMLInputElement>("input[name='font-style'], input[name='font-encoding'], [data-only-bold]")) {
+    input.addEventListener("change", filter);
+  }
+  filter();
+</script>
+
+<style>
+  .fonts-body {
+    padding-bottom: 3rem;
+  }
+  .catalog {
+    margin-top: 1.5rem;
+  }
+  .controls {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--card);
+  }
+  @media (min-width: 64rem) {
+    .controls {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+      align-items: start;
+    }
+    .count {
+      grid-column: 1 / -1;
+    }
+  }
+  .control-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .type-box textarea {
+    width: 100%;
+    min-height: 4.5rem;
+    padding: 0.625rem 0.75rem;
+    resize: vertical;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 1.125rem;
+    line-height: var(--type-kn-leading);
+  }
+  .type-box textarea:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  .hint {
+    display: block;
+    margin-top: 0.375rem;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+  .filters {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .chips legend {
+    float: left;
+    width: 100%;
+  }
+  .chips input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .chips label {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    padding: 0 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 0.875rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chips input:checked + label {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .chips input:focus-visible + label {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .chips input[type="checkbox"] + label {
+    margin-left: 0.5rem;
+  }
+  .size input {
+    width: 100%;
+    max-width: 20rem;
+    accent-color: var(--primary);
+  }
+  .count {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+  .grid {
+    --sample-size: 28px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .font-card {
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 0.5rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--card);
+    content-visibility: auto;
+    contain-intrinsic-size: auto 18rem;
+  }
+  .font-card[hidden] {
+    display: none;
+  }
+  .card-head h3 {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .card-head h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .card-head h3 a:hover {
+    text-decoration: underline;
+  }
+  .meta,
+  .tests,
+  .license,
+  .about {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+  .sample {
+    margin: 0.25rem 0;
+    font-size: var(--sample-size);
+    line-height: 1.7;
+    font-synthesis: none;
+    overflow-wrap: anywhere;
+  }
+  .grid.is-bold .sample {
+    font-weight: 700;
+  }
+  .card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+  .linked {
+    background: transparent;
+  }
+  .legacy-note {
+    margin: 1rem 0 0;
+    max-width: 68ch;
+  }
+</style>

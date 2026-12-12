@@ -77,9 +77,9 @@ test("the 4 editor tools are read-only and describe their input", () => {
 });
 
 test("legacy conversion returns output offsets of unknown glyphs and the converter's malformed ranges", async () => {
-  // ñ has no glyph in the Nudi layout and stays as it was, at offset 15 of the output.
-  assert.deepEqual(await tools.convert_legacy_to_unicode.execute({ text: "PÀ£ÀßqÀ ¤ÃqÀÄªÀÅzÀÄ ñ" }), {
-    text: "ಕನ್ನಡ ನೀಡುವುದು ñ",
+  // ô has no glyph in the Nudi layout and stays as it was, at offset 15 of the output.
+  assert.deepEqual(await tools.convert_legacy_to_unicode.execute({ text: "PÀ£ÀßqÀ ¤ÃqÀÄªÀÅzÀÄ ô" }), {
+    text: "ಕನ್ನಡ ನೀಡುವುದು ô",
     layout: "nudi",
     unknown_glyph_offsets: [15],
     malformed_syllables: [],

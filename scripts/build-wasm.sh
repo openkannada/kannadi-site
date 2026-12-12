@@ -12,6 +12,7 @@ src=${KANNADI_DIR:-"$root/.kannadi"}
 out="$root/src/editor/wasm"
 pdf="$root/src/editor/pdf"
 typing="$root/src/editor/typing"
+search="$root/src/literature/wasm"
 spell_rev=$(tr -d '[:space:]' < "$root/kannada-spell.rev")
 spell_src=${KANNADA_SPELL_DIR:-"$root/.kannada-spell"}
 spell="$root/src/editor/spell"
@@ -67,6 +68,9 @@ echo "Built $out at kannadi $(printf '%.7s' "$rev") ($(wc -c < "$out/kannadi_was
 "$src/crates/kannadi-typing-wasm/build.sh" "$typing"
 # Cloudflare does not compress binary files, so the model ships gzipped and the editor unpacks it.
 gzip -9 -n -c "$typing/kn.typing" > "$typing/kn.typing.gz"
+"$src/crates/kannadi-search-wasm/build.sh" "$search"
+# The library pages fetch the analyzer gzipped and unpack it, as the editor does the typing model.
+gzip -9 -n -c "$search/kannadi_search_wasm_bg.wasm" > "$search/kannadi_search_wasm_bg.wasm.gz"
 
 # The speller: its WebAssembly module, and the web speller file named by its format version, so a page never pairs
 # the module with a file it cannot read.

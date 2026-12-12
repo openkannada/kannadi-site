@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
 import { FONTS } from "../content/fonts.ts";
+import { isUnlisted } from "../content/literature/shelves.ts";
 import { PAGES } from "../content/pages.ts";
 import { ORG, SITE, pagePath } from "../content/site.ts";
 import { alternates } from "../lib/seo.ts";
@@ -56,7 +57,7 @@ export function agentFiles(): AstroIntegration {
         const pages: BuiltPage[] = [];
         for (const file of await htmlFiles(dist)) {
           const path = pathOf(dist, file);
-          if (SKIP.has(path)) continue;
+          if (SKIP.has(path) || isUnlisted(path)) continue;
           const page = readPage(await readFile(file, "utf8"), path);
           await writeFile(join(dist, markdownPath(path)), mirror(page, url(path)));
           pages.push(page);

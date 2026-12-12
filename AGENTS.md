@@ -10,11 +10,12 @@ Read `PRODUCT.md` for who the site is for, and `DESIGN.md` for the visual system
 - The site launched on 22 November 2026, and `LIVE.launched` in `src/content/site.ts` stays `true`. A page kept off the site is marked `held` or `needsReview` in `src/content/pages.ts`.
 - Pin every dependency to an exact version, checked on the registry.
 - Copy is in `src/content/pages.ts`. Plain American English, digits for numbers, no em dashes, no hype, no disclaimers. `npm run voice-lint` checks the built text.
-- Every new page needs an entry in `PAGES`; `npm run seo-smoke` fails on a built page without one.
+- Every new page needs an entry in `PAGES`, except the literature library, which `src/content/literature/library.ts` describes; `npm run seo-smoke` fails on a built page with neither.
 - A change to any page's text needs `npm run build && npm run page-hashes`, with `data/page-hashes.json` committed in the same pull request, so the sitemap's `lastmod` stays true; `npm run seo-smoke` fails until it is.
 - The page CSP allows no inline style attributes. Put styles in CSS.
 - Library changes go to openkannada/kannadi as pull requests; then update `kannadi.rev`.
+- The literature library (`/literature/` and the shelf pages) stays noindex, out of the sitemap and out of `llms.txt` while `INDEXED` in `src/content/literature/shelves.ts` is `false`. Its texts are in `data/literature/`, with the rights basis for each source in `data/literature/RIGHTS.md`; add a source only if it meets that file's rule.
 
 ## Commands
 
-`uvx reuse lint` (every file has a license; see REUSE.toml and LICENSING.md), `npm run wasm`, `npm run build`, `npm run check`, `npm test`, `npm run seo-smoke`, `npm run voice-lint`, `npm run page-hashes`, `npm run lighthouse`. `npm run deploy` publishes by hand; Workers Builds deploys every push to `main`.
+`uvx reuse lint` (every file has a license; see REUSE.toml and LICENSING.md), `npm run wasm`, `npm run build`, `npm run check`, `npm test`, `npm run seo-smoke`, `npm run voice-lint`, `npm run page-hashes`, `npm run lighthouse`. `node scripts/literature/fetch.ts && node scripts/literature/corpus.ts` (refresh the library texts from Wikisource and Wikiquote). `npm run deploy` publishes by hand; Workers Builds deploys every push to `main`.

@@ -5,13 +5,14 @@ import { join, relative, sep } from "node:path";
 
 import { parseHTML } from "linkedom";
 
+import { HUB, INDEXED, SHELVES, isLibraryPath, shelfRoutes } from "../src/content/literature/library.ts";
 import { PAGES, isDraft, isHome, type Page } from "../src/content/pages.ts";
 import { PRIVATE_PAGES } from "../src/content/review.ts";
 import { AUTHOR, LIVE, pagePath } from "../src/content/site.ts";
 import { fmt } from "../src/i18n/core.ts";
 import { SITE_STRINGS } from "../src/i18n/site.ts";
 import { ASSISTANTS } from "../src/lib/ask-ai.ts";
-import { readPage } from "../src/lib/agent-text.ts";
+import { markdownPath, readPage } from "../src/lib/agent-text.ts";
 import { withInlineScriptHashes } from "../src/lib/docs-csp.ts";
 import { contentHash, HASH_FILE, type PageHashes, staleHashes } from "../src/lib/freshness.ts";
 import { graphemes, plainText, twinProblems } from "../src/lib/seo.ts";
@@ -204,7 +205,45 @@ for (const path of PRIVATE_PAGES) {
   const file = join(dist, path, "index.html");
   if (existsSync(file) && !readFileSync(file, "utf8").includes('<meta name="robots" content="noindex"')) fail(path, "private page without noindex");
 }
-for (const path of built) if (!isDocs(path) && !(PRIVATE_PAGES as readonly string[]).includes(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
+for (const path of built) if (!isDocs(path) && !isLibraryPath(path) && !(PRIVATE_PAGES as readonly string[]).includes(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
+
+// The literature library: 1 page per text, its shelves and authors, and the hub; noindex until it is listed.
+const sitemap = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
+const libraryPaths = [HUB, ...SHELVES.flatMap((s) => shelfRoutes(s).map((r) => r.path))];
+for (const path of built) if (isLibraryPath(path) && !libraryPaths.includes(path)) fail(path, "a library page the library does not list");
+for (const path of libraryPaths) {
+  const htmlFile = file(`${path}index.html`);
+  if (!existsSync(htmlFile)) {
+    fail(path, "library page was not built");
+    continue;
+  }
+  const { document } = parseHTML(readFileSync(htmlFile, "utf8"));
+  const title = document.querySelector("title")?.textContent ?? "";
+  const description = document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
+  if (graphemes(description) < 70 || graphemes(description) > 160) fail(path, `description is ${graphemes(description)} characters`);
+  for (const [seen, value, what] of [[titles, title, "title"], [descriptions, description, "description"]] as const) {
+    if (seen.has(value)) fail(path, `same ${what} as ${seen.get(value)}`);
+    seen.set(value, path);
+  }
+  if (document.querySelectorAll("h1").length !== 1) fail(path, `${document.querySelectorAll("h1").length} h1 elements`);
+  if (!(document.querySelector('meta[http-equiv="content-security-policy"]')?.getAttribute("content") ?? "").includes("default-src 'none'")) fail(path, "no strict Content-Security-Policy");
+  if (document.querySelector("[style]")) fail(path, "an inline style attribute, which the CSP blocks");
+  const noindex = !!document.querySelector('meta[name="robots"][content="noindex"]');
+  if (noindex === INDEXED) fail(path, INDEXED ? "noindex on a listed library page" : "a library page without noindex");
+  if (!INDEXED && document.querySelector('link[rel="canonical"], script[type="application/ld+json"]')) fail(path, "canonical or JSON-LD on an unlisted page");
+  if (!INDEXED) {
+    if (existsSync(file(markdownPath(path)))) fail(path, "a markdown mirror of an unlisted page");
+    if (llms.includes(`${path})`) || llms.includes(markdownPath(path)) || full.includes(markdownPath(path))) fail("/llms.txt", `lists the unlisted ${path}`);
+    if (sitemap.includes(`${path}</loc>`)) fail("/sitemap.xml", `lists the unlisted ${path}`);
+  }
+  for (const a of document.querySelectorAll("a[href], link[href], script[src], img[src]")) {
+    const ref = a.getAttribute("href") ?? a.getAttribute("src") ?? "";
+    if (ref.startsWith("#") || ref.startsWith("data:")) continue;
+    const t = target(ref, path);
+    if (t && !existsSync(file(t))) fail(path, `broken link ${ref}`);
+  }
+}
+if (!existsSync(file("/literature/search/meta.json"))) fail(HUB, "the search index is missing");
 
 // The developer docs are Starlight pages with their own layout, so they get the checks that apply to any page.
 const docsPages = built.filter(isDocs);
@@ -237,4 +276,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`SEO smoke: ${PAGES.length} pages${docsPages.length ? ` and ${docsPages.length} docs pages` : ""}${site ? ` at ${site.href}` : ""} look right.`);
+console.log(`SEO smoke: ${PAGES.length} pages${docsPages.length ? `, ${docsPages.length} docs pages` : ""} and ${libraryPaths.length} library pages${site ? ` at ${site.href}` : ""} look right.`);

@@ -1,0 +1,176 @@
+---
+// The library's front page: search, the shelves, and where the texts come from.
+import { HUB, SHELVES, TEXTS, count, onShelf } from "../../content/literature/library.ts";
+import LibraryPage from "../../layouts/LibraryPage.astro";
+import { href } from "../../lib/paths.ts";
+
+const total = TEXTS.length.toLocaleString("en-US");
+---
+<LibraryPage
+  path={HUB}
+  title="Kannada literature: vachanas, Dasa songs, poems and proverbs"
+  description={`Read and search ${total} Kannada texts: vachanas, Dasa songs, Kumaravyasa's Bharata, poems and proverbs, in Kannada or in English letters.`}
+  trail={[{ name: "Literature" }]}
+  h1="Kannada literature"
+  h1Kn="ಕನ್ನಡ ಸಾಹಿತ್ಯ"
+>
+  <p slot="lead" class="lead">Read and search {total} Kannada texts: vachanas, Dasa songs, Kumaravyasa's Bharata, poems and proverbs. Search in Kannada, or type a word the way it sounds in English letters.</p>
+
+  <form class="search" role="search" action={href(HUB)} method="get" data-search>
+    <label for="library-q" class="sr-only">Search the library</label>
+    <input id="library-q" name="q" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false" placeholder="ಕೂಡಲಸಂಗಮ or kudala sangama" />
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+  <p class="sr-only" data-status aria-live="polite"></p>
+  <div class="results" data-results></div>
+
+  <ul class="shelves">
+    {SHELVES.map((s) => (
+      <li>
+        <a href={href(`/${s.id}/`)}>
+          <span class="shelf-kn" lang="kn">{s.kn}</span>
+          <span class="shelf-en">{s.en}</span>
+          <span class="shelf-meta">{count(onShelf(s).length, s.one)}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <h2 class="about-title">Where the texts come from</h2>
+  <p class="about">The texts come from Kannada Wikisource and Kannada Wikiquote, where volunteers typed them in. Every author died more than 60 years ago, or the text is a traditional proverb with no author. Each page links to the page its text came from, under CC BY-SA 4.0.</p>
+</LibraryPage>
+
+<script>
+  import "../../literature/search-ui.ts";
+</script>
+
+<style>
+  .lead {
+    margin-top: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  .search {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    height: 3rem;
+    padding: 0 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 1.0625rem;
+  }
+  .search input:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  .search .btn {
+    height: 3rem;
+    padding: 0 1.25rem;
+  }
+  .results {
+    min-height: 0.5rem;
+  }
+  .results[aria-busy="true"] {
+    opacity: 0.6;
+  }
+  .results :global(.found-cards) {
+    display: grid;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .results :global(.found-cards a),
+  .shelves a {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 6px);
+    background: var(--card);
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  .results :global(.found-cards span:lang(kn)),
+  .shelf-kn {
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: var(--type-kn-leading);
+  }
+  .results :global(.found-cards span:not(:lang(kn))),
+  .shelf-en {
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .results :global(.found-count) {
+    margin-top: 1.25rem;
+    color: var(--muted-foreground);
+  }
+  .results :global(.found) {
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .results :global(.found li + li) {
+    border-top: 1px solid var(--border);
+  }
+  .results :global(.found a) {
+    display: flex;
+    flex-direction: column;
+    padding: 0.625rem 0;
+    text-decoration: none;
+  }
+  .results :global(.found-heading) {
+    font-size: 1.125rem;
+    line-height: var(--type-kn-leading);
+    color: var(--foreground);
+  }
+  .results :global(.found-heading mark) {
+    background: oklch(from var(--primary) l c h / 0.14);
+    color: inherit;
+    border-radius: 0.25rem;
+  }
+  .results :global(.found-meta) {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  .results :global(.found-more) {
+    margin-top: 1rem;
+  }
+  .shelves {
+    display: grid;
+    gap: 0.75rem;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 40rem) {
+    .shelves {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .shelf-meta {
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  .about-title {
+    margin-top: 3rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+  }
+  .about {
+    margin-top: 0.75rem;
+    line-height: 1.65;
+    max-width: 62ch;
+  }
+</style>

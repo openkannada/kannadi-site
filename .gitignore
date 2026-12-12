@@ -18,3 +18,5 @@ test-results/
 playwright-report/
 out/
 .docs-run/
+.cache/
+src/literature/wasm/

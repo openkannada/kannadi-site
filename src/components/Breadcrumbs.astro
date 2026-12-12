@@ -4,20 +4,29 @@ import { SITE_STRINGS } from "../i18n/site.ts";
 import { pagePath } from "../content/site.ts";
 import { href } from "../lib/paths.ts";
 
-interface Props {
-  page: Page;
+/** A step in the trail: the pages above link, the current one does not. */
+export interface Crumb {
+  name: string;
+  path?: string;
+  lang?: "kn";
 }
-const { page } = Astro.props;
-const lang = page.lang ?? "en";
+
+type Props = { page: Page } | { trail: Crumb[]; lang?: "en" | "kn" };
+const props = Astro.props;
+const lang = "page" in props ? (props.page.lang ?? "en") : (props.lang ?? "en");
 const home = HOMES[lang];
-const parent = page.parent === undefined ? undefined : ALL_PAGES.find((p) => p.slug === page.parent);
+const parent = "page" in props && props.page.parent !== undefined ? ALL_PAGES.find((p) => p.slug === props.page.parent) : undefined;
+const trail: Crumb[] | null =
+  "page" in props
+    ? isHome(props.page)
+      ? null
+      : [{ name: home.name, path: pagePath(home.slug) }, ...(parent ? [{ name: parent.name, path: pagePath(parent.slug) }] : []), { name: props.page.name }]
+    : [{ name: home.name, path: pagePath(home.slug) }, ...props.trail];
 ---
-{!isHome(page) && (
+{trail && (
   <nav aria-label={SITE_STRINGS[lang].breadcrumb} class="crumbs" data-md-skip>
     <ol>
-      <li><a href={href(pagePath(home.slug))}>{home.name}</a></li>
-      {parent && <li><a href={href(pagePath(parent.slug))}>{parent.name}</a></li>}
-      <li aria-current="page">{page.name}</li>
+      {trail.map((c) => (c.path ? <li><a href={href(c.path)} lang={c.lang}>{c.name}</a></li> : <li aria-current="page" lang={c.lang}>{c.name}</li>))}
     </ol>
   </nav>
 )}

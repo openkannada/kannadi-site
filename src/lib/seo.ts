@@ -1,4 +1,5 @@
-import { isEditor, isHome, type Page, type ProjectPage, type ScorecardPage } from "../content/pages.ts";
+import { ALL_PAGES, isEditor, isHome, type FontPage, type Page, type ProjectPage, type ScorecardPage } from "../content/pages.ts";
+import { FONTS, NUDI_ZIP } from "../content/fonts.ts";
 import { SCORECARD } from "../content/scorecard.ts";
 import { SITE_STRINGS } from "../i18n/site.ts";
 import { AUTHOR, ORG, SITE, pagePath } from "../content/site.ts";
@@ -31,7 +32,7 @@ export function absolute(path: string, site: URL | null): string {
 }
 
 /** What a page is about, by kind: its main node's id in the page. */
-const MAIN: Record<Page["kind"], string> = { tool: "app", practice: "app", reference: "resource", project: "project", scorecard: "dataset", info: "", home: "" };
+const MAIN: Record<Page["kind"], string> = { tool: "app", practice: "app", reference: "resource", project: "project", scorecard: "dataset", fonts: "fonts", font: "font", info: "", home: "" };
 
 /**
  * The page's JSON-LD graph: the page, what it offers (the editor with its
@@ -45,6 +46,8 @@ export function jsonLd(page: Page, site: URL | null, home: Page): Node {
   const id = (name: string, base = url) => `${base}#${name}`;
   const author = { "@id": id("author", root) };
   const library = id("library", absolute(pagePath("editor"), site));
+  const parent = page.parent === undefined ? undefined : ALL_PAGES.find((p) => p.slug === page.parent);
+  const trail = [home, ...(parent ? [parent] : [])].map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, item: absolute(pagePath(p.slug), site) }));
 
   const graph: Node[] = [
     {
@@ -78,10 +81,7 @@ export function jsonLd(page: Page, site: URL | null, home: Page): Node {
       "@id": id("breadcrumb"),
       itemListElement: isHome(page)
         ? [{ "@type": "ListItem", position: 1, name: page.name, item: url }]
-        : [
-            { "@type": "ListItem", position: 1, name: home.name, item: absolute(pagePath(home.slug), site) },
-            { "@type": "ListItem", position: 2, name: page.name, item: url },
-          ],
+        : [...trail, { "@type": "ListItem", position: trail.length + 1, name: page.name, item: url }],
     },
     {
       "@type": "Person",
@@ -125,6 +125,18 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
   if (page.kind === "info" || page.kind === "home") return organization(id, author, root);
   if (page.kind === "project") return [project(page, url, id, author, root)];
   if (page.kind === "scorecard") return [scorecard(page, url, id, author, root)];
+  if (page.kind === "fonts") {
+    return [
+      {
+        "@type": "ItemList",
+        "@id": id("fonts"),
+        name: page.h1,
+        numberOfItems: FONTS.length,
+        itemListElement: FONTS.map((f, i) => ({ "@type": "ListItem", position: i + 1, name: f.name, url: `${root}${pagePath(`fonts/${f.slug}`).slice(1)}` })),
+      },
+    ];
+  }
+  if (page.kind === "font") return [font(page, url, id, author, root)];
   if (page.kind === "reference") {
     return [
       {
@@ -168,6 +180,25 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
       step: page.steps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, text: plainText(text) })),
     },
   ];
+}
+
+/** A font as a creative work, with its license and, for a font we host, the zip to download. */
+function font(page: FontPage, url: string, id: (name: string, base?: string) => string, author: Node, root: string): Node {
+  const f = FONTS.find((x) => x.slug === page.font);
+  const base = { "@type": "CreativeWork", "@id": id("font"), name: page.h1, url, description: plainText(page.intro), genre: "Font", inLanguage: "kn", author };
+  if (!f) {
+    return { ...base, creator: { "@type": "Organization", name: "Kannada Ganaka Parishat", url: "https://kagapa.com" }, isAccessibleForFree: true, encoding: { "@type": "MediaObject", contentUrl: NUDI_ZIP, encodingFormat: "application/zip" } };
+  }
+  const zip = f.zip.startsWith("/") ? `${root}${f.zip.slice(1)}` : f.zip;
+  return {
+    ...base,
+    creator: { "@type": "Organization", name: f.by },
+    version: f.version,
+    license: "https://openfontlicense.org/open-font-license-official-text/",
+    isAccessibleForFree: true,
+    isBasedOn: f.source,
+    encoding: { "@type": "MediaObject", contentUrl: zip, encodingFormat: "application/zip" },
+  };
 }
 
 /** A project page's subject: a dataset of measured results, or a work with its licenses and any released downloads. */

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import type { AstroIntegration } from "astro";
 
+import { FONTS } from "../content/fonts.ts";
 import { PAGES } from "../content/pages.ts";
 import { ORG, SITE, pagePath } from "../content/site.ts";
 import { alternates } from "../lib/seo.ts";
@@ -64,7 +65,7 @@ export function agentFiles(): AstroIntegration {
         const info = {
           name: ORG.name,
           summary:
-            "Free, open-source tools so that Kannada works properly on computers. The first is kannadi, a Kannada editor in the browser at /editor/: it converts text typed in the Nudi, Baraha and Akruti fonts to Unicode, types Kannada from English letters, marks what could not be converted, and saves Word, web, text and Nudi files. It runs on the visitor's device with the open-source kannadi library compiled to WebAssembly. The fonts Neha Sans, Neha Serif and Gari are released at /fonts/. Spell check (/spell-check/), an English to Kannada dictionary (/dictionary/) and OCR for old print (/ocr/) each have a page with their measured results, and /ai-benchmark/ shows what Kannada costs in AI tokenizers.",
+            `Free, open-source tools so that Kannada works properly on computers. The first is kannadi, a Kannada editor in the browser at /editor/: it converts text typed in the Nudi, Baraha and Akruti fonts to Unicode, types Kannada from English letters, marks what could not be converted, and saves Word, web, text and Nudi files. It runs on the visitor's device with the open-source kannadi library compiled to WebAssembly. /fonts/ has ${FONTS.length} free Kannada fonts to preview and download, among them our Neha Sans, Neha Serif and Gari, with a page per font. Spell check (/spell-check/), an English to Kannada dictionary (/dictionary/) and OCR for old print (/ocr/) each have a page with their measured results, and /ai-benchmark/ shows what Kannada costs in AI tokenizers.`,
           details: [
             `Source of the library: ${SITE.repository} (Rust, MIT OR Apache-2.0).`,
             "Every page is also served as markdown at the same path plus index.md, and on requests that accept text/markdown.",

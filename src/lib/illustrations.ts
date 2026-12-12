@@ -13,6 +13,7 @@ export function illustrationFor(page: Page): IllustrationProps | null {
   if (page.kind === "reference") return { name: "letters" };
   if (page.kind === "project") return { name: page.art };
   if (page.kind === "practice") return { name: "typing" };
+  if (page.kind === "fonts" || page.kind === "font") return { name: "font" };
   if (page.kind !== "tool") return null;
   if (page.slug.includes("typing")) return { name: "typing" };
   return { name: "convert", from: page.og.from, to: page.og.to };

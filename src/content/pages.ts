@@ -7,6 +7,7 @@ import type { IllustrationName } from "../lib/illustrations.ts";
 import { TAGLINE } from "./story.ts";
 import { SPELLER_CREDITS } from "./credits.ts";
 import { CONSONANTS, SIGNS, VOWELS, YOGAVAHAS } from "./letters.ts";
+import { FONTQA, FONTQA_DATA, FONTS, LETTER_NAMES, NUDI_ZIP, SHAPING_CASES, STYLE_NAMES, weightText, type Font } from "./fonts.ts";
 
 export interface Faq {
   q: string;
@@ -26,6 +27,8 @@ interface PageBase {
   held?: true;
   /** Short name for navigation and breadcrumbs. */
   name: string;
+  /** The slug of the page this one sits under in the breadcrumb trail. */
+  parent?: string;
   title: string;
   description: string;
   h1: string;
@@ -138,13 +141,27 @@ export interface ProjectPage extends PageBase {
   releases?: FontRelease[];
 }
 
+/** The fonts catalog: every font we host, with a preview of the visitor's text, a filter and downloads. */
+export interface FontsPage extends PageBase {
+  kind: "fonts";
+}
+
+/** 1 font: a preview, its shaping results, license, download and install steps. A font we only link to has paragraphs in place of a download. */
+export interface FontPage extends PageBase {
+  kind: "font";
+  /** A slug in FONTS, or "nudi" for the fonts we link to on KaGaPa. */
+  font: string;
+  /** What the page says about a font we link to; trusted HTML. */
+  body?: string[];
+}
+
 /** The Kannada readiness scorecard: 1 quarter's task scores from data/scorecard/. */
 export interface ScorecardPage extends PageBase {
   kind: "scorecard";
   quarter: string;
 }
 
-export type Page = ToolPage | PracticePage | ReferencePage | InfoPage | HomePage | ProjectPage | ScorecardPage;
+export type Page = ToolPage | PracticePage | ReferencePage | InfoPage | HomePage | ProjectPage | ScorecardPage | FontsPage | FontPage;
 
 const PRIVATE: Faq = {
   q: "Is my text uploaded anywhere?",
@@ -211,6 +228,50 @@ const FONT_SPECIMEN = {
   ],
 } satisfies Specimen;
 const UDHR_SOURCE = '<a href="https://github.com/googlefonts/lang">googlefonts/lang</a>';
+
+/** The letters a font lacks, in words. */
+const lacking = (f: Font) => {
+  const names = f.missing.map((c) => LETTER_NAMES[c] ?? c);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]!;
+};
+
+/** The page for 1 font we host: its preview, shaping results, license, download and install steps. */
+function fontPage(f: Font): FontPage {
+  const h1 = /Kannada/.test(f.name) ? f.name : `${f.name} Kannada font`;
+  const reserved = f.reservedName ? ` A changed copy must not be called ${f.reservedName}.` : "";
+  const faq: Faq[] = [
+    {
+      q: `Can I use ${f.name} in commercial work?`,
+      a: `Yes. ${f.name} is under the SIL Open Font License 1.1, which lets you use it in any work, printed or online, paid or free, and embed it in documents, apps and websites. The one thing it rules out is selling the font files by themselves.${reserved}`,
+    },
+    {
+      q: `Does ${f.name} work in Word?`,
+      a: f.variable
+        ? `Yes. Install the Regular and Bold .ttf files from the zip, then pick ${f.name} from Word's font list. The variable file, ${f.files[0]}, holds every weight for design apps and websites.`
+        : `Yes. Install the .ttf ${f.files.length > 1 ? "files" : "file"} from the zip, then pick ${f.name} from Word's font list.`,
+    },
+  ];
+  if (f.missing.length) {
+    faq.push({
+      q: `Which letters does ${f.name} lack?`,
+      a: `${lacking(f)[0]!.toUpperCase()}${lacking(f).slice(1)}. Text with ${f.missing.length > 1 ? "these" : "this letter"} falls back to another Kannada font on your device.`,
+    });
+  }
+  return {
+    slug: `fonts/${f.slug}`,
+    parent: "fonts",
+    kind: "font",
+    font: f.slug,
+    name: f.name,
+    title: `${h1}: free download and preview`,
+    description: `${f.name} is a free ${STYLE_NAMES[f.style].toLowerCase()} Kannada Unicode font by ${f.by}, in ${weightText(f)}. Preview your text in it and download it.`,
+    h1,
+    intro: `${f.about} Free under the SIL Open Font License.`,
+    faq,
+    og: { from: f.name, to: "ಕನ್ನಡ" },
+    keywords: { "noto-sans-kannada": "noto sans kannada 390", "baloo-tamma-2": "baloo tamma 40" }[f.slug] ?? "",
+  };
+}
 
 /** Every page, drafts included. */
 export const ALL_PAGES: Page[] = [
@@ -692,74 +753,28 @@ export const ALL_PAGES: Page[] = [
   {
     slug: "fonts",
     twin: "kn/fonts",
-    kind: "project",
+    kind: "fonts",
     name: "Fonts",
-    title: "Kannada Unicode fonts: free download of Neha Sans, Neha Serif and Gari",
-    description:
-      "Download 3 free Kannada Unicode fonts for Word, phones and websites: Neha Sans, Neha Serif and Gari, under the SIL Open Font License.",
-    h1: "Kannada Unicode fonts",
-    intro:
-      "Neha Sans, Neha Serif and Gari are open Kannada Unicode fonts, free to download under the SIL Open Font License. They work in Word, LibreOffice, Photoshop and on websites. The Kannada on this site is set in Neha Sans.",
-    art: "font",
-    schema: "CreativeWork",
-    licenses: [OFL],
-    releases: FONT_RELEASES,
-    sections: [
-      {
-        id: "specimen",
-        specimen: FONT_SPECIMEN,
-        paragraphs: [`The text is Article 1 of the Universal Declaration of Human Rights in Kannada, as ${UDHR_SOURCE} gives it.`],
-      },
-      {
-        id: "based",
-        items: [
-          "<b>Neha Sans</b> and <b>Neha Serif</b> are based on Noto Sans Kannada and Noto Serif Kannada by Google. They are named for Neha Prasad, a founding member of Open Kannada.",
-          "<b>Gari</b> is a handwriting-style font based on Navilu by Aravinda VK, which built on work by IISc Bangalore.",
-        ],
-        compare: {
-          head: ["Font", "Style", "Based on", "Weights", "Version"],
-          rows: [
-            ["Neha Sans", "Sans serif", "Noto Sans Kannada", "100 to 900", NEHA_SANS.version],
-            ["Neha Serif", "Serif", "Noto Serif Kannada", "100 to 900", NEHA_SERIF.version],
-            ["Gari", "Handwriting", "Navilu", "400", GARI.version],
-          ],
-        },
-      },
-      {
-        id: "fixed",
-        items: [
-          '<b>Neha Sans and Neha Serif:</b> <span lang="kn">ರೃ</span>, ra with the vocalic R sign, stays ra with the sign, where Noto drew <span lang="kn">ಋ</span> with a reph. U+0CDC, the archaic shrii, is added in every weight.',
-          "<b>Gari:</b> new-order Kannada shaping, so consonant clusters stack in HarfBuzz and other new-order shapers, plus the letters U+0CDC, U+0CDD and U+0CF3.",
-        ],
-      },
-      {
-        id: "limits",
-        items: [
-          "U+0CDC is still a draft at heavy weights: from Medium in Neha Sans and from ExtraBold in Neha Serif.",
-          "Gari lacks the nukta (U+0CBC), the avagraha (U+0CBD), the vocalic L signs (U+0CE2 and U+0CE3), the candrabindu signs (U+0C80 and U+0C81), the siddham sign (U+0C84), the jihvamuliya and upadhmaniya (U+0CF1 and U+0CF2) and the dandas (U+0964 and U+0965).",
-        ],
-      },
-      {
-        id: "downloads",
-        items: [
-          `<b>Neha Sans and Neha Serif ${NEHA_SANS.version}:</b> ${zipLink(NEHA_SANS)} and ${zipLink(NEHA_SERIF)}, from the <a href="${NEHA_SANS.page}">Neha ${NEHA_SANS.version} release</a>. The source is ${repoLink(NEHA_SANS.source)}.`,
-          `<b>Gari ${GARI.version}:</b> ${zipLink(GARI)}, from the <a href="${GARI.page}">Gari ${GARI.version} release</a>. The source is ${repoLink(GARI.source)}.`,
-        ],
-        paragraphs: ["Download the zips from GitHub. Each has a SHA-256 file beside it on its release page, to check the download."],
-      },
-      {
-        id: "license",
-        paragraphs: ["All 3 fonts are under the SIL Open Font License 1.1. Use them, embed them and share them in free or paid work."],
-      },
-    ],
+    title: `Kannada fonts: free download of ${FONTS.length} Unicode fonts, with a live preview`,
+    description: `Free Kannada fonts to download: ${FONTS.length} Unicode fonts in sans serif, serif, handwriting and display styles, with a preview of your text and install steps.`,
+    h1: "Kannada fonts",
+    intro: `${FONTS.length} free Kannada Unicode fonts under the SIL Open Font License. Type in the box to see your text in each one, filter by style, and download the ones you like.`,
     faq: [
       {
         q: "How do I install a Kannada font?",
-        a: "Download the zip and open it. On Windows, right-click each .ttf file and choose <b>Install</b>. On a Mac, double-click the file and choose <b>Install Font</b>. Restart Word or any open app, and the font appears in its font list.",
+        a: "Download the zip and unpack it. On Windows, double-click each .ttf file and choose <b>Install</b>. On a Mac, double-click it and choose <b>Install</b> in Font Book. Restart Word or any app that was open, and the font appears in its font list. The steps for Android and iPhone are on this page.",
       },
       {
         q: "Which Kannada font should I use in Word?",
-        a: "Any Unicode Kannada font: Neha Sans or Neha Serif from this page, or Nirmala UI and Tunga, which come with Windows, or Kannada Sangam MN on a Mac. Text set in a Unicode font stays Kannada when you send it, search it or open it on a phone.",
+        a: "Any Unicode Kannada font. Noto Sans Kannada, Neha Sans and Hind Mysuru read well on screen; Noto Serif Kannada, Neha Serif and Tiro Kannada suit printed letters and books. Nirmala UI and Tunga come with Windows. Text set in a Unicode font stays Kannada when you send it, search it or open it on a phone.",
+      },
+      {
+        q: "Where can I find stylish Kannada fonts?",
+        a: "Choose <b>Display</b> or <b>Handwriting</b> above the list. Baloo Tamma 2, Padyakke Expanded One and Akaya Kanadaka are made for headings, posters and invitations, and Gari, Nanni, Karnata GTN and Navilu look handwritten. All of them are free to use in print, videos and on the web.",
+      },
+      {
+        q: "Can I use these fonts in commercial work?",
+        a: "Yes. Every font here is under the SIL Open Font License 1.1, which lets you use it in any work, printed or online, paid or free, and embed it in documents, apps and websites. The one thing it rules out is selling the font files by themselves.",
       },
       {
         q: "Why does Kannada show as boxes or symbols?",
@@ -767,15 +782,54 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Are Nudi fonts Unicode?",
-        a: 'Nudi 1 to 5 and the Baraha ANSI fonts such as BRH Kannada are not: they draw Kannada shapes over Latin codes, so the text only reads right in those fonts. Convert such text with the <a href="/nudi-to-unicode/">Nudi to Unicode converter</a>, or produce it with the <a href="/unicode-to-nudi/">Unicode to Nudi converter</a>. Nudi 6.0 types Unicode.',
+        a: 'Some are. Nudi 01 e and the other fonts of Nudi 4 and 5, and the Baraha ANSI fonts such as BRH Kannada, draw Kannada shapes over Latin codes, so the text only reads right in those fonts. The Nudi Unicode fonts that come with Nudi 6.0 are Unicode. The <a href="/fonts/nudi/">Nudi fonts page</a> says where to get both and how to convert old text.',
       },
       {
         q: "Where can I download Nudi 6.0?",
         a: 'From <a href="https://kagapa.com">kagapa.com</a>, the site of the Kannada Ganaka Parishat, which makes Nudi. To type on the same KGP layout without installing anything, use the <a href="/kannada-keyboard/">Kannada keyboard</a>. Keyman has it free for Windows, Mac, Linux, Android and iPhone as the <a href="https://keyman.com/keyboards/kannada_kgp">Kannada KGP keyboard</a>.',
       },
+      {
+        q: "What do the shaping tests check?",
+        a: `Our test tool, <a href="${FONTQA}">fontqa</a>, sets ${SHAPING_CASES.toLocaleString("en-US")} Kannada strings in each font with HarfBuzz, the text engine in Chrome, Firefox, Android and LibreOffice. It checks that every letter has a glyph, every cluster stacks as an ottakshara, and no marks collide. A collision is for a reader to check, since some designs join strokes on purpose. Every result is in the <a href="${FONTQA_DATA}">fontqa dataset</a>.`,
+      },
     ],
-    og: { from: "Neha Sans", to: "ರೃ" },
-    keywords: "",
+    og: { from: "Kannada", to: "ಕನ್ನಡ" },
+    keywords: "kannada font 18,100; kannada fonts 18,100; kannada fonts download 8,100; kannada font download 8,100; kannada unicode font 6,600; kannada stylish fonts 1,900",
+  },
+  ...FONTS.map(fontPage),
+  {
+    slug: "fonts/nudi",
+    parent: "fonts",
+    kind: "font",
+    font: "nudi",
+    name: "Nudi fonts",
+    title: "Nudi font download: the Nudi Unicode and legacy Kannada fonts",
+    description: "Where to download the Nudi Kannada fonts from KaGaPa, how Nudi Uni 01 e differs from Nudi 01 e, and how to convert old Nudi text to Unicode.",
+    h1: "Nudi fonts",
+    intro: "The Nudi fonts come from the Kannada Ganaka Parishat (KaGaPa), with the Nudi typing software. The Unicode ones, such as Nudi Uni 01 e, work like any Kannada font. The legacy ones, such as Nudi 01 e, store Latin codes, so their text needs converting before other fonts or search engines can read it.",
+    body: [
+      `KaGaPa offers every Nudi font in 1 free download, <a href="${NUDI_ZIP}">Fonts.zip on kagapa.in</a>, and the Nudi 6.0 typing software on <a href="https://kagapa.com">kagapa.com</a>. The fonts state no license, so we link to KaGaPa instead of hosting them.`,
+      "<b>Unicode Nudi fonts</b> have Uni in the name: NUDI UNI 01E to NUDI UNI 20K, and NudiUni01e to NudiUni10k. Text set in them is ordinary Kannada Unicode, the same as in any font on this page, so you can change the font, search the text and open it on a phone.",
+      '<b>Legacy Nudi fonts</b> have no Uni in the name: Nudi 01 e to Nudi 18 k, NUDI 19 E to NUDI 28 K, and Nudi B Akshara. They were made for Nudi 4 and 5, which typed Latin codes that only these fonts draw as Kannada. Open such a file in another font and you see letters like <code>PÀ£ÀßqÀ</code>. The <a href="/nudi-to-unicode/">Nudi to Unicode converter</a> turns that text into Unicode, and the <a href="/unicode-to-nudi/">Unicode to Nudi converter</a> goes the other way for offices that still need it.',
+      `We ran our ${SHAPING_CASES.toLocaleString("en-US")} shaping tests on the Unicode Nudi fonts. Most pass between 2,077 and 2,133 of them; the misses are strings drawn exactly like another string, marks that touch, and the newest letters U+0CDC, <span lang="kn">ೝ</span> and <span lang="kn">ೳ</span>. NudiParijatha is the exception: its clusters do not stack in browsers or on Android, though they may in Mac apps. The <a href="${FONTQA_DATA}">fontqa dataset</a> has every result.`,
+      'To type in KGP, the Nudi layout, without installing anything, use the <a href="/kannada-keyboard/">Kannada keyboard</a>.',
+    ],
+    faq: [
+      {
+        q: "Is Nudi a Unicode font?",
+        a: "Nudi Uni 01 e and the other fonts with Uni in the name are Unicode. Nudi 01 e and the other fonts of Nudi 4 and 5 are not: they draw Kannada over Latin codes, so the text reads right only in a Nudi font.",
+      },
+      {
+        q: "How do I convert Nudi text to Unicode?",
+        a: 'Paste it or open the Word, PDF or text file in the <a href="/nudi-to-unicode/">Nudi to Unicode converter</a>. It runs in your browser, so the file stays on your device, and it marks anything it could not convert.',
+      },
+      {
+        q: "Which free Kannada font can replace Nudi?",
+        a: 'For text that is already Unicode, any font on the <a href="/fonts/">fonts page</a>: Noto Sans Kannada or Neha Sans for a plain look, Noto Serif Kannada or Tiro Kannada for print. They are free under the SIL Open Font License.',
+      },
+    ],
+    og: { from: "Nudi 01 e", to: "ನುಡಿ" },
+    keywords: "nudi font 720; nudi font download 480",
   },
   {
     slug: "spell-check",

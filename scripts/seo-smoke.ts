@@ -35,7 +35,7 @@ function pngSize(path: string): [number, number] | null {
   const b = readFileSync(path);
   return b.toString("latin1", 1, 4) === "PNG" ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null;
 }
-const BY_KIND: Record<Page["kind"], string[]> = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [], scorecard: ["Dataset"] };
+const BY_KIND: Record<Page["kind"], string[]> = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [], scorecard: ["Dataset"], fonts: ["ItemList"], font: ["CreativeWork"] };
 
 /** The dist file a site link points at, or null for links that leave the site. */
 function target(href: string, from: string): string | null {

@@ -1,0 +1,165 @@
+/* The preview faces for /fonts/: each font's own file under /fonts/preview/, loaded only where a page sets it. */
+
+@font-face {
+  font-family: "kf-noto-sans-kannada";
+  src: url("../fonts/preview/noto-sans-kannada.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-noto-serif-kannada";
+  src: url("../fonts/preview/noto-serif-kannada.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-anek-kannada";
+  src: url("../fonts/preview/anek-kannada.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-hind-mysuru";
+  src: url("../fonts/preview/hind-mysuru.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-hind-mysuru";
+  src: url("../fonts/preview/hind-mysuru-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-kolar";
+  src: url("../fonts/preview/kolar.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-kolar";
+  src: url("../fonts/preview/kolar-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-hubballi";
+  src: url("../fonts/preview/hubballi.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-tiro-kannada";
+  src: url("../fonts/preview/tiro-kannada.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-benne";
+  src: url("../fonts/preview/benne.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-badami";
+  src: url("../fonts/preview/badami.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-badami";
+  src: url("../fonts/preview/badami-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-baloo-tamma-2";
+  src: url("../fonts/preview/baloo-tamma-2.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-padyakke-expanded-one";
+  src: url("../fonts/preview/padyakke-expanded-one.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-akaya-kanadaka";
+  src: url("../fonts/preview/akaya-kanadaka.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-nanni";
+  src: url("../fonts/preview/nanni.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-karnata-gtn";
+  src: url("../fonts/preview/karnata-gtn.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "kf-navilu";
+  src: url("../fonts/preview/navilu.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.kf-neha-sans {
+  font-family: "Neha Sans", "Noto Sans", sans-serif;
+}
+.kf-neha-serif {
+  font-family: "Neha Serif", "Noto Serif Kannada", serif;
+}
+.kf-noto-sans-kannada {
+  font-family: "kf-noto-sans-kannada", "Noto Sans", sans-serif;
+}
+.kf-noto-serif-kannada {
+  font-family: "kf-noto-serif-kannada", "Noto Sans", sans-serif;
+}
+.kf-anek-kannada {
+  font-family: "kf-anek-kannada", "Noto Sans", sans-serif;
+}
+.kf-hind-mysuru {
+  font-family: "kf-hind-mysuru", "Noto Sans", sans-serif;
+}
+.kf-kolar {
+  font-family: "kf-kolar", "Noto Sans", sans-serif;
+}
+.kf-hubballi {
+  font-family: "kf-hubballi", "Noto Sans", sans-serif;
+}
+.kf-tiro-kannada {
+  font-family: "kf-tiro-kannada", "Noto Sans", sans-serif;
+}
+.kf-benne {
+  font-family: "kf-benne", "Noto Sans", sans-serif;
+}
+.kf-badami {
+  font-family: "kf-badami", "Noto Sans", sans-serif;
+}
+.kf-baloo-tamma-2 {
+  font-family: "kf-baloo-tamma-2", "Noto Sans", sans-serif;
+}
+.kf-padyakke-expanded-one {
+  font-family: "kf-padyakke-expanded-one", "Noto Sans", sans-serif;
+}
+.kf-akaya-kanadaka {
+  font-family: "kf-akaya-kanadaka", "Noto Sans", sans-serif;
+}
+.kf-gari {
+  font-family: "Gari", "Noto Sans", sans-serif;
+}
+.kf-nanni {
+  font-family: "kf-nanni", "Noto Sans", sans-serif;
+}
+.kf-karnata-gtn {
+  font-family: "kf-karnata-gtn", "Noto Sans", sans-serif;
+}
+.kf-navilu {
+  font-family: "kf-navilu", "Noto Sans", sans-serif;
+}

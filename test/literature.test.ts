@@ -227,12 +227,13 @@ test("the library stays unlisted until it is indexed", () => {
   assert.equal(isUnlisted("/editor/"), false);
 });
 
-test("the layout sample covers the hub, every shelf and each kind of text page", () => {
+test("the layout sample covers the hub, every shelf, a long author list and each kind of text page, in at most 30 pages", () => {
   const sample = layoutSample();
   assert.ok(sample.includes(HUB));
   for (const shelf of SHELVES) assert.ok(sample.includes(`/${shelf.id}/`), shelf.id);
   assert.ok(sample.some((p) => p.startsWith("/kumaravyasa-bharata/") && /\/\d+\/$/.test(p)));
-  assert.ok(sample.length < 120, `${sample.length} pages`);
+  assert.ok(sample.some((p) => /^\/vachanagalu\/[a-z-]+\/\d+\/$/.test(p)), "the last page of a long author list");
+  assert.ok(sample.length <= 30, `${sample.length} pages`);
 });
 
 test("index gaps round-trip and files are named by key prefix", () => {

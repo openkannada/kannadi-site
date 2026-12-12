@@ -184,21 +184,31 @@ export function libraryPaths(id: string): { params: { path: string | undefined }
   return shelfRoutes(shelf).map(({ path, route }) => ({ params: { path: path.split("/").slice(2, -1).join("/") || undefined }, props: { path, route } }));
 }
 
+function maxBy<T>(list: T[], f: (x: T) => number): T | undefined {
+  return list.reduce<T | undefined>((a, b) => (a === undefined || f(b) > f(a) ? b : a), undefined);
+}
+
 /**
- * The library pages scripts/layout-check.ts measures, since every page shares 1 template: the hub, each shelf,
- * each author's first page, a later list page, and per shelf its longest text, its longest heading, and a text
- * with a raga line, verses or a number.
+ * The library pages scripts/layout-check.ts measures, since every page shares 1 template: the hub, each shelf's
+ * first and last list page, the first and last page of its longest author list, the first page of its longest
+ * author name, and per shelf its longest text, its longest heading, and a text with a raga line, verses or a number.
  */
 export function layoutSample(texts: Text[] = TEXTS): string[] {
   const out = new Set<string>([HUB]);
   for (const shelf of SHELVES) {
     const routes = shelfRoutes(shelf, texts);
-    for (const { path, route } of routes) if (route.type !== "text" && (route.page === 1 || route.page === route.pages)) out.add(path);
+    const lists = routes.flatMap(({ path, route }) => (route.type === "text" ? [] : [{ path, route }]));
+    const authors = lists.flatMap(({ route }) => (route.type === "author" ? [route] : []));
+    const most = maxBy(authors, (r) => r.pages)?.author;
+    const named = maxBy(authors, (r) => r.author.en.length + r.author.kn.length)?.author;
+    for (const { path, route } of lists) {
+      const ends = route.page === 1 || route.page === route.pages;
+      if (route.type === "shelf" ? ends : (route.author === most && ends) || (route.author === named && route.page === 1)) out.add(path);
+    }
     const on = onShelf(shelf, texts);
-    const longest = (f: (t: Text) => number) => on.reduce((a, b) => (f(b) > f(a) ? b : a));
     if (!on.length) continue;
-    out.add(`/${longest((t) => plainText(t).length).id}/`);
-    out.add(`/${longest((t) => heading(t).length).id}/`);
+    out.add(`/${maxBy(on, (t) => plainText(t).length)!.id}/`);
+    out.add(`/${maxBy(on, (t) => heading(t).length)!.id}/`);
     for (const t of [on.find((x) => x.music), on.find((x) => x.verses), on.find((x) => x.n)]) if (t) out.add(`/${t.id}/`);
   }
   return [...out];

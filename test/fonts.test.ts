@@ -71,7 +71,7 @@ test("the sans stack starts with Neha Sans and Noto Sans, the serif stack with N
   assert.match(tokens["type-sans"].$value, /^"Neha Sans", "Noto Sans", /);
   assert.match(tokens["type-serif"].$value, /^"Neha Serif", "Noto Serif Kannada", /);
   assert.match(read("src/styles/editor.css"), /:root\[data-font="serif"\] \.doc \{\s*@apply font-serif;/, "the editor's Serif typeface uses the serif stack");
-  const base = read("src/layouts/Base.astro");
+  const base = read("src/layouts/Shell.astro");
   const preloads = [...base.matchAll(/import \w+ from "\.\.\/fonts\/([^"?]+)\?url"/g)].map((m) => m[1]);
   assert.deepEqual(preloads, ["neha-sans-kannada-wght.woff2", "noto-sans-latin-wght-normal.woff2"]);
   assert.equal(base.match(/rel="preload"[^>]*as="font"/g)?.length, 2);

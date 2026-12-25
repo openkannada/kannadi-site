@@ -30,7 +30,6 @@ function kannadiPage(): string {
 }
 
 function kspellPage(): string {
-  const dir = clone("kannada-spell/index", "kannada-spell");
   const commands = ["analyze", "stem", "paradigm", "phonetic"];
   return helpPage(
     "kspell command reference",

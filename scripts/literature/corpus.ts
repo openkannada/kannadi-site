@@ -33,7 +33,6 @@ export function mend(text: string, k: Kannadi): string {
 
 /** A vachana without the edition's numbers: a number before or after it, and a second copy of it after a number. */
 export function vachanaText(text: string): string {
-  const letters = (s: string) => s.replace(/[^\u0C80-\u0CE5\u0CF0-\u0CFF]/g, "");
   let out = text.replace(/^\(?[0-9೦-೯]+\)?[.।]?\s+/, "").replace(/\s*\|?\(?[0-9೦-೯]+\)?[.।॥|]*$/, "");
   // Some pages give the vachana, its number, then the same vachana unpunctuated: "ಕೂಡಲಸಂಗಮದೇವಾ. 46 ಆಸೆ ಆಮಿಷ…".
   const mid = out.match(/\s\(?[0-9೦-೯]+\)?\s/);
@@ -72,6 +71,8 @@ export function assignIds(texts: (Omit<Text, "id"> & { base: string; slug: strin
 }
 
 const KANNADA_DIGITS = "೦೧೨೩೪೫೬೭೮೯";
+/** Only the Kannada letters and signs of a text, to compare 2 copies of it. */
+const letters = (s: string) => s.replace(/[^\u0C80-\u0CE5\u0CF0-\u0CFF]/g, "");
 const kannadaNumber = (s: string) => Number([...s].map((c) => (/[0-9]/.test(c) ? c : KANNADA_DIGITS.indexOf(c))).join(""));
 
 /** Collapses spaces and removes spaces before punctuation. */
@@ -183,17 +184,16 @@ export function raga(line: string): string {
 }
 
 // Songs of the Haridasas and of Shishunala Sharif. Sharif's songs are known by the links on his index page.
-/** A song's line without its stanza number: "ಬೆಣ್ಣೆಯಂತೆ॥ ೧॥" and "ಹೊಸೆದು|| ೧||" end at the word. */
-const letters = (s: string) => s.replace(/[^\u0C80-\u0CE5\u0CF0-\u0CFF]/g, "");
 // A stanza number mid-line before a refrain cue, or at the end: "ಸ್ಮರಿಸದೆ|| ೧|| -ಮೋಸ", "ಹೋಗಲಾರೆ. ೧||ಪಲ್ಲವಿ||", "ಬೆಣ್ಣೆಯಂತೆ॥ ೧॥".
 const STANZA_NUMBERS = [
   /\s*[|॥/]+\s*\(?([0-9೦-೯]+)\)?\s*[|॥/]+\s*(?=[^\s|॥/)])/,
   /(?<=[\s.])([0-9೦-೯]+)(?=\s*[|॥]+\s*[\u0C80-\u0CFF])/,
   /[\s.|॥/]*\(?([0-9೦-೯]+)\)?[\s|॥/]*(?=\)?$)/,
 ];
-// "|೨|" between single bars asks for a line to be sung twice.
-const REFRAIN_END = /[|॥/]+\s*(?:ಪ|ಪಲ್ಲವಿ|ಪಲ್ಲ)\s*[|॥/]*\s*$/;
+const REFRAIN = "(?:ಪ|ಪಲ್ಲವಿ|ಪಲ್ಲ)";
+const REFRAIN_END = new RegExp(`[|॥/]+\\s*${REFRAIN}\\s*[|॥/]*\\s*$`);
 const ANUPALLAVI_END = /[|॥/]+\s*(?:ಅ\.?\s*ಪ\.?|ಅನು\s*ಪಲ್ಲವಿ)\s*[|॥/]*\s*$/;
+// "|೨|" between single bars asks for a line to be sung twice.
 const REPEAT = /(?:^|[^|॥/])\|\s*[0-9೦-೯]+\s*\|(?![|॥/])/;
 
 /**
@@ -214,7 +214,11 @@ export function songStanzas(blocks: string[][]): string[][] {
       // Between double bars or slashes it is a stanza number, even a misprinted one; bare or between single bars,
       // only when it comes next.
       const ok = REPEAT.test(m[0]) ? n === expected : /[|॥/]/.test(m[0]) || (n >= expected && n <= expected + 3);
-      return ok ? { n, line: `${line.slice(0, m.index)} ${line.slice(m.index! + m[0].length)}`.replace(/\s+/g, " ").trim().replace(/ \)$/, ")") } : null;
+      if (!ok) return null;
+      const rest = line.slice(m.index! + m[0].length);
+      // A refrain mark straight after the number keeps its bars: "ಬಾರೋ||೧||||ಪಲ್ಲವಿ||" becomes "ಬಾರೋ||ಪಲ್ಲವಿ||".
+      const join = new RegExp(`^${REFRAIN}\\s*[|॥/]`).test(rest) ? "||" : " ";
+      return { n, line: `${line.slice(0, m.index)}${join}${rest}`.replace(/\s+/g, " ").trim().replace(/ \)$/, ")") };
     }
     return null;
   };
@@ -288,13 +292,13 @@ export function songs(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft[]
 
 /** Verses as numbered, with a verse printed twice left out, a misprinted number put back in sequence, and verses run together split apart. */
 export function fixVerseNumbers(verses: Verse[]): Verse[] {
-  const letters = (v: Verse) => v.lines.join("").replace(/[^\u0C80-\u0CE5\u0CF0-\u0CFF]/g, "");
+  const same = (a: Verse, b: Verse) => letters(a.lines.join("")) === letters(b.lines.join(""));
   const out: Verse[] = [];
   verses.forEach((verse, i) => {
     const v = { ...verse };
     const prev = out[out.length - 1];
     const next = verses[i + 1];
-    if (prev && letters(v) === letters(prev)) return;
+    if (prev && same(v, prev)) return;
     if (prev && next && v.n !== prev.n + 1 && next.n === prev.n + 2) v.n = prev.n + 1;
     // Verses whose numbers the page left out run on into the next one: 12 lines after a gap of 1 are 2 verses.
     const k = prev ? v.n - prev.n : 1;

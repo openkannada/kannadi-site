@@ -23,10 +23,15 @@ function file(name: string): Promise<unknown> {
   let got = files.get(name);
   if (!got) {
     // A file missing from a listed index means this page predates a deploy; failing tells the reader to reload.
-    got = fetch(href(`/literature/search/${form?.dataset.index}-${name}.json`)).then((r) => {
-      if (!r.ok) throw new Error(`${name}: ${r.status}`);
-      return r.json();
-    });
+    got = fetch(href(`/literature/search/${form?.dataset.index}-${name}.json`))
+      .then((r) => {
+        if (!r.ok) throw new Error(`${name}: ${r.status}`);
+        return r.json();
+      })
+      .catch((e: unknown) => {
+        files.delete(name);
+        throw e;
+      });
     files.set(name, got);
   }
   return got;

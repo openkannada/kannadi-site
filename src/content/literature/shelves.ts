@@ -1,0 +1,92 @@
+// The library's shelves and paths, apart from its texts, so the build's integrations can read them cheaply.
+
+/**
+ * While false, every library page says noindex in its own markup and stays out of the sitemap, llms.txt,
+ * the page fingerprints and the site's navigation, so a merge does not publish it to search engines.
+ */
+export const INDEXED = false;
+
+/** The hub, with the search box. */
+export const HUB = "/literature/";
+
+export interface Shelf {
+  /** The first segment of every path on the shelf. */
+  id: string;
+  kn: string;
+  en: string;
+  /** What 1 text on the shelf is called, in English, for titles: "vachana". */
+  one: string;
+  /** The answer-first line under the shelf's heading. */
+  intro: string;
+  /** Lists authors first, each with a page of their texts; otherwise the shelf lists its texts. */
+  byAuthor: boolean;
+  /** English and Latin words a search treats as this shelf. */
+  aliases: string[];
+}
+
+export const SHELVES: Shelf[] = [
+  {
+    id: "vachanagalu",
+    kn: "ವಚನಗಳು",
+    en: "Vachanas",
+    one: "vachana",
+    intro: "Vachanas of Basavanna, Allama Prabhu, Akka Mahadevi and the other sharanas of the 12th century, with Sarvajna's tripadis.",
+    byAuthor: true,
+    aliases: ["vachana", "vachanas", "vachanagalu", "vachanagal", "tripadi", "tripadigalu", "ವಚನ", "ವಚನಗಳು", "ತ್ರಿಪದಿ"],
+  },
+  {
+    id: "dasara-padagalu",
+    kn: "ದಾಸರ ಪದಗಳು",
+    en: "Dasa songs",
+    one: "song",
+    intro: "Songs of the Haridasas: Purandara Dasa, Kanaka Dasa and Raghavendra Tirtha.",
+    byAuthor: true,
+    aliases: ["dasara padagalu", "dasa", "dasara", "haridasa", "devaranama", "keerthane", "kirtane", "songs", "song", "ದಾಸರ ಪದಗಳು", "ದೇವರನಾಮ", "ಕೀರ್ತನೆ"],
+  },
+  {
+    id: "tatvapadagalu",
+    kn: "ತತ್ವಪದಗಳು",
+    en: "Tatvapadas",
+    one: "tatvapada",
+    intro: "Tatvapadas of Shishunala Sharif, the 19th century poet and saint of Shishunala.",
+    byAuthor: true,
+    aliases: ["tatvapada", "tatvapadagalu", "tattvapada", "ತತ್ವಪದ", "ತತ್ವಪದಗಳು"],
+  },
+  {
+    id: "kumaravyasa-bharata",
+    kn: "ಕುಮಾರವ್ಯಾಸ ಭಾರತ",
+    en: "Kumaravyasa Bharata",
+    one: "sandhi",
+    intro: "Kumaravyasa's Karnata Bharata Kathamanjari, the Mahabharata in Kannada, written in the 15th century. 1 page per sandhi.",
+    byAuthor: false,
+    aliases: ["kumaravyasa", "bharata", "gadugina bharata", "karnata bharata kathamanjari", "mahabharata", "ಕುಮಾರವ್ಯಾಸ", "ಗದುಗಿನ ಭಾರತ"],
+  },
+  {
+    id: "kavanagalu",
+    kn: "ಕವನಗಳು",
+    en: "Poems",
+    one: "poem",
+    intro: "Poems by Kannada poets whose work is in the public domain, starting with T. P. Kailasam.",
+    byAuthor: true,
+    aliases: ["kavana", "kavanagalu", "kavite", "kavitegalu", "poem", "poems", "poetry", "ಕವನ", "ಕವನಗಳು", "ಕವಿತೆ"],
+  },
+  {
+    id: "gadegalu",
+    kn: "ಗಾದೆಗಳು",
+    en: "Proverbs",
+    one: "proverb",
+    intro: "Traditional Kannada proverbs, the sayings people have passed on for generations.",
+    byAuthor: false,
+    aliases: ["gade", "gadegalu", "gaade", "gaadegalu", "proverb", "proverbs", "saying", "sayings", "ಗಾದೆ", "ಗಾದೆಗಳು", "ಗಾದೆ ಮಾತು"],
+  },
+];
+
+/** Whether a site path is a library page. */
+export function isLibraryPath(path: string): boolean {
+  return path === HUB || SHELVES.some((s) => path.startsWith(`/${s.id}/`));
+}
+
+/** A library page that stays out of the sitemap, llms.txt, the markdown mirrors and the page fingerprints. */
+export function isUnlisted(path: string): boolean {
+  return !INDEXED && isLibraryPath(path);
+}

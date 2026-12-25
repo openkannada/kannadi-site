@@ -11,6 +11,7 @@ This site is part of Open Kannada. Copyright 2026 The Open Kannada Authors: ever
 | Images we make: logos, icons, Open Graph cards, screenshots | CC BY 4.0 | The letters in the logos are Noto Sans Kannada outlines, and the Open Graph cards are set in Neha Sans and Noto Sans, all under the SIL Open Font License. Names and logos are also covered by the section below. |
 | Photos of the founding members in `src/assets/people/` and of our family in `src/assets/family/` | All rights reserved | `LICENSES/LicenseRef-AllRightsReserved.txt`. Not for reuse without permission. |
 | `data/words.tsv` | CC BY-SA 4.0 | See below. |
+| `data/literature/*.json` | CC BY-SA 4.0 | See below and `data/literature/RIGHTS.md`. |
 | `data/review/converter-pictures.tsv` | Excerpts | `LICENSES/LicenseRef-Excerpts.txt`. See below. |
 | Fonts in `src/fonts/` | SIL Open Font License 1.1 | See below. |
 
@@ -19,6 +20,7 @@ This site is part of Open Kannada. Copyright 2026 The Open Kannada Authors: ever
 ## Third-party material
 
 - **`data/words.tsv`:** the 30,000 most common words in the article text of Kannada Wikipedia, with their counts. It is derived from the work of Kannada Wikipedia contributors, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Its header gives the source dump and the changes made. The share-alike terms apply to this file alone. The site credits it in the footer of every page.
+- **`data/literature/*.json`:** the texts of the literature library: vachanas, Haridasa songs, Kumaravyasa's Bharata, T. P. Kailasam's poems and traditional proverbs. Every author died more than 60 years ago, or the text has no author. The files are adapted from the transcriptions of Kannada Wikisource and Kannada Wikiquote contributors, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/), and each text records the page revision it came from, which its page on the site links to. `data/literature/RIGHTS.md` gives the basis for each source and the changes made. The share-alike terms apply to these files alone.
 - **`data/review/converter-pictures.tsv`:** pictures of single lines from Karnataka government documents, each drawn with the document's own embedded font from its Internet Archive copy, for the reader review at /review/. The source of each line is in kannadi's converter fixtures. The licenses of this repository do not cover these excerpts; see `LICENSES/LicenseRef-Excerpts.txt`.
 - **The typing model, `kn.typing`:** built by `scripts/build-wasm.sh` from the kannadi checkout in `kannadi.rev` and served gzipped with the editor for `?typing=next`; it is not in this repository. It is adapted from Aksharantar (AI4Bharat), the Dakshina lexicons (Google) and Kannada Wikipedia, under CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); kannadi's `crates/kannadi-typing/README.md` lists the sources. The share-alike terms apply to that file alone. The brand page credits it.
 - **Fonts:** all under the SIL Open Font License 1.1. `public/fonts/OFL.txt` has the license and each font's copyright line.

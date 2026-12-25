@@ -9,6 +9,7 @@ import { join, relative, sep } from "node:path";
 
 import puppeteer from "puppeteer-core";
 
+import { isLibraryPath, layoutSample } from "../src/content/literature/library.ts";
 import { PHONES, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
 import { chrome, serve } from "./browser.ts";
 
@@ -21,9 +22,12 @@ if (shots) mkdirSync(shots, { recursive: true });
 const CHROME = chrome();
 const { server, port } = serve(dist);
 
+// Library pages share 1 template, so a sample of them stands for the thousands.
+const sample = new Set(layoutSample());
 const pages = readdirSync(dist, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile() && e.name === "index.html")
   .map((e) => `/${relative(dist, e.parentPath).split(sep).join("/")}/`.replace("//", "/"))
+  .filter((path) => !isLibraryPath(path) || sample.has(path))
   .sort();
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });

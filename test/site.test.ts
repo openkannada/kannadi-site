@@ -261,7 +261,7 @@ test("the web manifest and the page's icon links point at icons of the stated si
     if (icon.type === "image/png") assert.equal(pngSize(icon.src), icon.sizes, icon.src);
     else readFileSync(pub(icon.src));
   }
-  const base = readFileSync(new URL("../src/layouts/Base.astro", import.meta.url), "utf8");
+  const base = readFileSync(new URL("../src/layouts/Shell.astro", import.meta.url), "utf8");
   const links = [...base.matchAll(/<link rel="(?:icon|apple-touch-icon|manifest)"[^>]*>/g)].map(([tag]) => ({
     file: tag.match(/href=\{href\("\/([^"]+)"\)\}/)?.[1],
     sizes: tag.match(/sizes="(\d+x\d+)"/)?.[1],
@@ -296,7 +296,7 @@ test("the site is named Open Kannada, and the editor and library kannadi", () =>
   assert.equal(site.name, "Open Kannada");
   assert.equal(site.publisher["@id"], graph.find((n) => n["@type"] === "Organization")["@id"]);
   assert.equal(jsonLd(EDITOR, null, HOME)["@graph"].find((n) => n["@type"] === "SoftwareSourceCode").name, "kannadi");
-  const base = readFileSync(new URL("../src/layouts/Base.astro", import.meta.url), "utf8");
+  const base = readFileSync(new URL("../src/layouts/Shell.astro", import.meta.url), "utf8");
   assert.match(base, /<meta property="og:site_name" content=\{ORG\.name\} \/>/);
 });
 

@@ -10,8 +10,11 @@ import Icon from "./Icon.astro";
 import Logo from "./Logo.astro";
 import ToolMark from "./ToolMark.astro";
 
+/** What the header needs of the page it sits on. */
+export type HeaderPage = Pick<Page, "slug" | "lang" | "twin">;
+
 interface Props {
-  page: Page;
+  page: HeaderPage;
 }
 const { page } = Astro.props;
 const current = page.slug;

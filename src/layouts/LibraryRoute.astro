@@ -1,0 +1,340 @@
+---
+// Every shelf page of the library: a shelf, an author's list, or 1 text.
+import type { Crumb } from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { sourceUrl } from "../content/literature/sources.ts";
+import { HUB, PER_PAGE, authorOf, authorWord, authorsOn, count, heading, listPath, routeMeta, shareText, type Route } from "../content/literature/library.ts";
+import { href } from "../lib/paths.ts";
+import LibraryPage from "./LibraryPage.astro";
+
+interface Props {
+  path: string;
+  route: Route;
+}
+const { path, route } = Astro.props;
+const { shelf } = route;
+const meta = routeMeta(route);
+const shelfCrumb: Crumb = { name: shelf.en, path: `/${shelf.id}/` };
+const trail: Crumb[] = [{ name: "Literature", path: HUB }];
+if (route.type === "shelf") trail.push({ name: route.page > 1 ? `${shelf.en}, page ${route.page}` : shelf.en });
+if (route.type === "author") trail.push(shelfCrumb, { name: route.page > 1 ? `${route.author.en}, page ${route.page}` : route.author.en });
+if (route.type === "text") {
+  const author = authorOf(route.text);
+  trail.push(shelfCrumb, ...(shelf.byAuthor && author ? [{ name: author.en, path: `/${shelf.id}/${author.id}/` }] : []), { name: heading(route.text), lang: "kn" as const });
+}
+const text = route.type === "text" ? route.text : null;
+const author = text ? authorOf(text) : route.type === "author" ? route.author : undefined;
+const authors = route.type === "shelf" && shelf.byAuthor ? authorsOn(shelf) : [];
+const groups = route.type === "shelf" && !shelf.byAuthor && route.items.some((t) => t.group) && shelf.id === "kumaravyasa-bharata"
+  ? [...new Set(route.items.map((t) => t.group!))].map((g) => ({ name: g, items: route.items.filter((t) => t.group === g) }))
+  : null;
+const list = route.type === "author" || (route.type === "shelf" && !shelf.byAuthor) ? route.items : [];
+const listBase = route.type === "author" ? `${shelf.id}/${route.author.id}` : shelf.id;
+const pager = route.type === "text" ? null : { page: route.page, pages: route.pages };
+const share = text ? shareText(text) : "";
+const canonical = Astro.site ? new URL(path.slice(1), new URL(import.meta.env.BASE_URL, Astro.site)).href : path;
+const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canonical}`)}`;
+---
+<LibraryPage path={path} title={meta.title} description={meta.description} trail={trail} h1={meta.h1} h1Lang={text ? "kn" : undefined} h1Kn={meta.h1Kn} serif={!!text}>
+  <Fragment slot="lead">
+    {text && (
+      <p class="byline">
+        {author && <a href={href(shelf.byAuthor ? `/${shelf.id}/${author.id}/` : `/${shelf.id}/`)}>{author.en}</a>}
+        {author && <span lang="kn">{author.kn}</span>}
+        {author && <span>{author.lived}</span>}
+        {!author && <span>Traditional proverb</span>}
+        {text.n && <span>Tripadi {text.n}</span>}
+      </p>
+    )}
+    {!text && <p class="lead">{meta.lead}</p>}
+  </Fragment>
+
+  {text && (
+    <article class="poem" lang="kn" data-poem>
+      {text.music && <p class="music">{text.music}</p>}
+      {text.stanzas.map((lines) => (
+        <p>{lines.map((line, i) => (<>{i > 0 && <br />}{line}</>))}</p>
+      ))}
+      {text.verses && (
+        <ol class="verses">
+          {text.verses.map((v) => (
+            <li id={`v${v.n}`} value={v.n}>
+              <p>{v.lines.map((line, i) => (<>{i > 0 && <br />}{line}</>))}</p>
+              <a class="verse-n" href={`#v${v.n}`} aria-label={`Verse ${v.n}`}>{v.n}</a>
+            </li>
+          ))}
+        </ol>
+      )}
+    </article>
+  )}
+  {text && (
+    <div class="share" data-share data-md-skip data-text={share}>
+      <button type="button" class="btn btn-quiet" data-copy><Icon name="copy" /><span>Copy</span></button>
+      <a class="btn btn-quiet" href={whatsapp} data-whatsapp target="_blank" rel="noopener">WhatsApp</a>
+      <button type="button" class="btn btn-quiet" data-native hidden><Icon name="link" /><span>Share</span></button>
+      <span class="share-status" role="status" data-status></span>
+    </div>
+  )}
+  {text && (
+    <p class="source">
+      From <a href={sourceUrl(text.source.wiki, text.source.title, text.source.revid)} lang="kn">{text.source.title}</a> on {text.source.wiki.startsWith("kn.wikiquote") ? "Kannada Wikiquote" : "Kannada Wikisource"}, by its contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+    </p>
+  )}
+  {route.type === "text" && (route.prev || route.next) && (
+    <nav class="neighbors" aria-label="More texts">
+      {route.prev ? <a href={href(`/${route.prev.id}/`)} rel="prev"><span>Previous</span><span lang="kn">{heading(route.prev)}</span></a> : <span />}
+      {route.next && <a href={href(`/${route.next.id}/`)} rel="next" class="next"><span>Next</span><span lang="kn">{heading(route.next)}</span></a>}
+    </nav>
+  )}
+
+  {authors.length > 0 && (
+    <ul class="authors">
+      {authors.map(({ author: a, count: n }) => (
+        <li>
+          <a href={href(`/${shelf.id}/${a.id}/`)}>
+            <span class="author-kn" lang="kn">{a.kn}</span>
+            <span class="author-en">{a.en}</span>
+            <span class="author-meta">{a.lived}. {count(n, authorWord(a))}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+  {groups && groups.map((g) => (
+    <section class="group">
+      <h2 lang="kn">{g.name}</h2>
+      <ol class="texts">
+        {g.items.map((t) => <li><a href={href(`/${t.id}/`)} lang="kn">{heading(t).replace(`${g.name}, `, "")}</a></li>)}
+      </ol>
+    </section>
+  ))}
+  {!groups && list.length > 0 && (
+    <ol class="texts" start={route.type === "text" ? 1 : (route.page - 1) * PER_PAGE + 1}>
+      {list.map((t) => <li><a href={href(`/${t.id}/`)} lang="kn">{heading(t)}</a></li>)}
+    </ol>
+  )}
+  {pager && pager.pages > 1 && (
+    <nav class="pager" aria-label="Pages">
+      <ol>
+        {Array.from({ length: pager.pages }, (_, i) => i + 1).map((n) => (
+          <li>{n === pager.page ? <span aria-current="page">{n}</span> : <a href={href(listPath(listBase, n))}>{n}</a>}</li>
+        ))}
+      </ol>
+    </nav>
+  )}
+  <p class="search-link"><a href={href(HUB)}>Search the library</a></p>
+</LibraryPage>
+
+<script>
+  import "../literature/share.ts";
+</script>
+
+<style>
+  .byline,
+  .lead {
+    margin-top: 0.75rem;
+    color: var(--muted-foreground);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+  .byline span:lang(kn) {
+    line-height: var(--type-kn-leading);
+  }
+  .poem {
+    margin-top: 1.75rem;
+    font-family: var(--type-serif);
+    font-size: var(--type-doc);
+    line-height: var(--type-doc-leading);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 48rem) {
+    .poem {
+      font-size: var(--type-doc-wide);
+    }
+  }
+  .poem > p + p {
+    margin-top: 1.25rem;
+  }
+  .music {
+    font-family: var(--type-sans);
+    font-size: 1rem;
+    color: var(--muted-foreground);
+  }
+  .verses {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .verses li {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+    scroll-margin-top: 5rem;
+  }
+  .verses li:target {
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+  }
+  .verses p {
+    min-width: 0;
+  }
+  .verse-n {
+    flex: none;
+    font-family: var(--type-sans);
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    margin-top: 2rem;
+  }
+  .share-status {
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  .source {
+    margin-top: 1.5rem;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  .neighbors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin-top: 2.5rem;
+  }
+  .neighbors a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 6px);
+    background: var(--card);
+    text-decoration: none;
+  }
+  .neighbors a span:first-child {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  .neighbors a span:lang(kn) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: var(--type-kn-leading);
+  }
+  .neighbors .next {
+    text-align: right;
+  }
+  .authors {
+    display: grid;
+    gap: 0.75rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 40rem) {
+    .authors {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .authors a {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 6px);
+    background: var(--card);
+    text-decoration: none;
+    color: var(--foreground);
+  }
+  .author-kn {
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: var(--type-kn-leading);
+  }
+  .author-en {
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .author-meta {
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+    color: var(--muted-foreground);
+  }
+  .group h2 {
+    margin-top: 2.5rem;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: var(--type-kn-leading);
+  }
+  .texts {
+    margin: 1.5rem 0 0;
+    padding-left: 3.25rem;
+    font-size: 1.125rem;
+    line-height: var(--type-kn-leading);
+  }
+  .texts li::marker {
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .texts li + li {
+    margin-top: 0.25rem;
+  }
+  .texts a {
+    text-decoration: none;
+  }
+  .texts a:hover {
+    text-decoration: underline;
+  }
+  .pager ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pager a,
+  .pager span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding: 0 0.5rem;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+  .pager a {
+    border: 1px solid var(--border);
+  }
+  .pager span {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .search-link {
+    margin-top: 2.5rem;
+    font-size: 0.9375rem;
+  }
+</style>

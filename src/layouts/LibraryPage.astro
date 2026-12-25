@@ -1,0 +1,88 @@
+---
+// A page of the literature library: the site's shell, the trail, the heading and the page.
+import serifFont from "../fonts/neha-serif-kannada-wght.woff2?url";
+
+import Breadcrumbs, { type Crumb } from "../components/Breadcrumbs.astro";
+import { INDEXED } from "../content/literature/library.ts";
+import type { Head } from "../lib/head.ts";
+import { scriptJson } from "../lib/seo.ts";
+import Shell from "./Shell.astro";
+
+interface Props {
+  /** The site path, such as "/vachanagalu/basavanna/". */
+  path: string;
+  title: string;
+  description: string;
+  trail: Crumb[];
+  h1: string;
+  h1Lang?: "kn" | undefined;
+  /** A Kannada name after an English heading. */
+  h1Kn?: string | undefined;
+  /** The JSON-LD graph, once the library is indexed. */
+  jsonLd?: Record<string, unknown> | undefined;
+  /** The page sets a text in Neha Serif, which then loads with the page so the text does not reflow. */
+  serif?: boolean;
+}
+const { path, title, description, trail, h1, h1Lang, h1Kn, jsonLd, serif = false } = Astro.props;
+const site = Astro.site ? new URL(import.meta.env.BASE_URL, Astro.site) : null;
+const head: Head = {
+  title,
+  description,
+  lang: "en",
+  canonical: site ? new URL(path.slice(1), site).href : null,
+  noindex: !INDEXED,
+  ogTitle: h1,
+  ogImage: "/og/home.png",
+  ogImageAlt: "Open Kannada",
+  jsonLd: INDEXED && jsonLd ? scriptJson(jsonLd) : null,
+  markdown: null,
+  alternates: [],
+};
+---
+<Shell head={head} page={{ slug: path.slice(1, -1) }}>
+  {serif && <link slot="head" rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />}
+  <div class="library wrap-prose">
+    <Breadcrumbs trail={trail} />
+    <h1 class="library-title" lang={h1Lang}>{h1}{h1Kn && <span class="library-title-kn" lang="kn">{h1Kn}</span>}</h1>
+    <slot name="lead" />
+    <slot />
+  </div>
+</Shell>
+
+<style>
+  .library {
+    padding-top: 1.5rem;
+    padding-bottom: 4rem;
+  }
+  @media (min-width: 40rem) {
+    .library {
+      padding-top: 2.25rem;
+    }
+  }
+  .library :global(.crumbs li) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .library-title {
+    font-size: var(--type-heading);
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: var(--type-heading-tracking);
+    text-wrap: balance;
+  }
+  .library-title:lang(kn) {
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
+  .library-title-kn {
+    display: block;
+    font-size: 0.6em;
+    line-height: 1.6;
+    color: var(--muted-foreground);
+  }
+  @media (min-width: 40rem) {
+    .library-title {
+      font-size: var(--type-heading-wide);
+    }
+  }
+</style>

@@ -31,6 +31,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "Kannada Wikipedia contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
+# Literature texts adapted from Kannada Wikisource and Wikiquote transcriptions; see data/literature/RIGHTS.md.
+[[annotations]]
+path = "data/literature/*.json"
+precedence = "override"
+SPDX-FileCopyrightText = ["Kannada Wikisource contributors", "Kannada Wikiquote contributors"]
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
 # Noto fonts, unmodified subsets.
 [[annotations]]
 path = "src/fonts/noto-*.woff2"

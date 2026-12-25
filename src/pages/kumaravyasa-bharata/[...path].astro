@@ -1,0 +1,10 @@
+---
+import type { GetStaticPaths } from "astro";
+
+import { libraryPaths } from "../../content/literature/library.ts";
+import LibraryRoute from "../../layouts/LibraryRoute.astro";
+
+export const getStaticPaths = (() => libraryPaths("kumaravyasa-bharata")) satisfies GetStaticPaths;
+const { path, route } = Astro.props;
+---
+<LibraryRoute path={path} route={route} />

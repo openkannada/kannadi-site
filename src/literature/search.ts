@@ -59,8 +59,8 @@ const MAX_KEYS = 60;
 
 /**
  * The search keys 1 query word can mean: its own key, the keys of the words that sound like it, and for a long
- * word the keys it starts. Key and sound files hold every key sharing their first 2 letters, so prefixes cost no
- * extra file.
+ * word the keys it starts. A key file holds every key sharing its first 2 characters and a sound file every sound
+ * sharing its first 3 letters, so prefixes cost no extra file.
  */
 async function termKeys(word: string, analyzer: QueryAnalyzer, load: Load): Promise<string[]> {
   const kannada = KANNADA.test(word);
@@ -84,10 +84,10 @@ async function termKeys(word: string, analyzer: QueryAnalyzer, load: Load): Prom
 
 async function docsFor(keys: string[], load: Load): Promise<Set<number>> {
   const out = new Set<number>();
-  for (const key of keys) {
-    const file = (await load(keyFile(key))) as Record<string, number[]> | null;
-    for (const n of ungaps(file?.[key] ?? [])) out.add(n);
-  }
+  const files = await Promise.all(keys.map((key) => load(keyFile(key)) as Promise<Record<string, number[]> | null>));
+  keys.forEach((key, i) => {
+    for (const n of ungaps(files[i]?.[key] ?? [])) out.add(n);
+  });
   return out;
 }
 
@@ -127,6 +127,8 @@ export async function search(query: string, analyzer: QueryAnalyzer, load: Load,
   const shelfIds = shelves.map((s) => s.id);
   // Filters apply before choosing between all words and most words, so a filter never empties a partial match.
   const kept: Hit[] = [];
+  // Every chunk a hit is in, fetched at once rather than 1 after another.
+  await Promise.all([...new Set([...counts.keys()].map((n) => Math.floor(n / meta.chunk)))].map((c) => load(`d-${c}`)));
   for (const [n, matched] of [...counts].sort(([a], [b]) => a - b)) {
     const doc = await docAt(n, meta, load);
     if (authorIndex.size && !authorIndex.has(doc[2])) continue;

@@ -46,7 +46,7 @@ export function keyFile(key: string): string {
   return `k-${[...key.slice(0, 2)].map((c) => (c.codePointAt(0) ?? 0).toString(16).padStart(4, "0")).join("-")}`;
 }
 
-/** The file of the sound-alike keys starting with a key's first 2 letters: "s-ba". */
+/** The file of the sound-alike keys starting with a key's first 3 letters: "s-bas". */
 export function soundFile(sound: string): string {
   return `s-${sound.slice(0, 3).replace(/[^a-z0-9]/g, "_") || "_"}`;
 }

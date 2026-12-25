@@ -22,7 +22,11 @@ const files = new Map<string, Promise<unknown>>();
 function file(name: string): Promise<unknown> {
   let got = files.get(name);
   if (!got) {
-    got = fetch(href(`/literature/search/${name}.json`)).then((r) => (r.ok ? r.json() : null));
+    // A file missing from a listed index means this page predates a deploy; failing tells the reader to reload.
+    got = fetch(href(`/literature/search/${form?.dataset.index}-${name}.json`)).then((r) => {
+      if (!r.ok) throw new Error(`${name}: ${r.status}`);
+      return r.json();
+    });
     files.set(name, got);
   }
   return got;

@@ -1,5 +1,6 @@
 // The library's search index as files, built in Node with the search analyzer: for the build and the tests.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -39,7 +40,11 @@ export function indexFiles(texts: Text[] = TEXTS): Map<string, unknown> {
   );
   const counts = new Map<string, { path: string; count: number }>();
   for (const shelf of SHELVES) {
-    for (const { author, count } of authorsOn(shelf, texts)) counts.set(author.id, { path: shelf.byAuthor ? `/${shelf.id}/${author.id}/` : `/${shelf.id}/`, count });
+    for (const { author, count } of authorsOn(shelf, texts)) {
+      // An author on 2 shelves links the first and counts both.
+      const seen = counts.get(author.id);
+      counts.set(author.id, { path: seen?.path ?? (shelf.byAuthor ? `/${shelf.id}/${author.id}/` : `/${shelf.id}/`), count: (seen?.count ?? 0) + count });
+    }
   }
   const meta: Meta = {
     chunk: CHUNK,
@@ -49,4 +54,23 @@ export function indexFiles(texts: Text[] = TEXTS): Map<string, unknown> {
     files: [...index.keys.keys(), ...index.sounds.keys()].sort(),
   };
   return new Map<string, unknown>([["meta", meta], ...index.docs.map((d, i) => [`d-${i}`, d] as const), ...index.keys, ...index.sounds]);
+}
+
+/** A fingerprint of an index's content, which names its files. */
+export function indexVersion(files: Map<string, unknown>): string {
+  return createHash("sha256").update(JSON.stringify([...files])).digest("hex").slice(0, 10);
+}
+
+let built: { version: string; files: Map<string, unknown> } | undefined;
+
+/**
+ * This build's index, named by a fingerprint of its content: the page names the version, so a browser holding
+ * a cached file from an earlier build never mixes it with a new one.
+ */
+export function searchIndex(): { version: string; files: Map<string, unknown> } {
+  if (!built) {
+    const files = indexFiles();
+    built = { version: indexVersion(files), files };
+  }
+  return built;
 }

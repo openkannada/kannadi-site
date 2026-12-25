@@ -8,10 +8,10 @@ import { HUB, PER_PAGE, SHARE_MAX, SHELVES, TEXTS, clip, heading, isLibraryPath,
 import { INDEXED } from "../src/content/literature/shelves.ts";
 import type { Text } from "../src/content/literature/types.ts";
 import { NudiOptions, initSync, normalizeAs, toUnicode, transliterate } from "../src/editor/wasm/kannadi_wasm.js";
-import { indexFiles, nodeAnalyzer } from "../src/literature/library-index.ts";
+import { indexFiles, indexVersion, nodeAnalyzer, searchIndex } from "../src/literature/library-index.ts";
 import { markRanges, search } from "../src/literature/search.ts";
-import { buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
-import { type Kannadi, assertPublicDomain, mend, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
+import { CHUNK, buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
+import { type Kannadi, assertPublicDomain, dedupe, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
 import type { RawPage } from "../scripts/literature/fetch.ts";
 import { param, plain, stanzas } from "../scripts/literature/wikitext.ts";
 
@@ -62,6 +62,86 @@ test("a vachana is its PoemHeader text, without the Remarks", () => {
 test("a vachana loses the edition number at its end", () => {
   const out = vachanas([page("ಎನ್ನ ಕಾಯವ", "{{PoemHeader\n|Author=ಬಸವಣ್ಣ\n|Pages=ಇವಿಲ್ಲದವರ ಕಂಡಡೆ ನಂಬೆ ಕೂಡಲಸಂಗಮದೇವಾ. 88\n}}")], k, []);
   assert.equal(out[0]!.stanzas[0]![0], "ಇವಿಲ್ಲದವರ ಕಂಡಡೆ ನಂಬೆ ಕೂಡಲಸಂಗಮದೇವಾ.");
+});
+
+test("a vachana loses a number before it, one stuck to its end, and the copy of itself after a number", () => {
+  assert.equal(vachanaText("1 ನೀರ ಕಂಡಲ್ಲಿ ಮುಳುಗುವರಯ್ಯಾ."), "ನೀರ ಕಂಡಲ್ಲಿ ಮುಳುಗುವರಯ್ಯಾ.");
+  assert.equal(vachanaText("ನಾರೆ ಕೆನ್ನೆಗೆ ತೆರೆ ಪೂಜಿಸು ಕೂಡಲಸಂಗಮದೇವನ161"), "ನಾರೆ ಕೆನ್ನೆಗೆ ತೆರೆ ಪೂಜಿಸು ಕೂಡಲಸಂಗಮದೇವನ");
+  assert.equal(vachanaText("ಬಾಗಿಲ ಕಾದಂತಹದಯ್ಯಾ.|146"), "ಬಾಗಿಲ ಕಾದಂತಹದಯ್ಯಾ.");
+  assert.equal(vachanaText("ಆಸೆ ಆಮಿಷ ತಾಮಸ, ಕೂಡಲಸಂಗಮದೇವಾ. 46 ಆಸೆ ಆಮಿಷ ತಾಮಸ ಕೂಡಲಸಂಗಮದೇವಾ"), "ಆಸೆ ಆಮಿಷ ತಾಮಸ, ಕೂಡಲಸಂಗಮದೇವಾ.");
+  assert.equal(vachanaText("ಹರಿ ಹತ್ತು ಭವವೆತ್ತಿದ. ಅಜ 21 ಭವವೆತ್ತಿ ಶಿರ ಕಳಕೊಂಡ."), "ಹರಿ ಹತ್ತು ಭವವೆತ್ತಿದ. ಅಜ 21 ಭವವೆತ್ತಿ ಶಿರ ಕಳಕೊಂಡ.", "a number that is part of the text stays");
+});
+
+test("a song's stanza number ends its stanza, and a cue after it stays with it", () => {
+  assert.deepEqual(
+    songStanzas([["ಭಾಗ್ಯದ ಲಕ್ಷ್ಮೀ ಬಾರಮ್ಮ॥ ಪ॥", "ಹೆಜ್ಜೆಯ ಮೇಲೆ", "ಬೆಣ್ಣೆಯಂತೆ॥ ೧॥", "ಭಾಗ್ಯ ದ ಲಕ್ಷ್ಮೀ ಬಾರಮ್ಮ", "ಕನಕವೃಷ್ಟಿಯ", "ಬೇಗ ಬಾರಮ್ಮ॥ ೨॥", "ಭಾಗ್ಯದ ಲಕ್ಷ್ಮೀ ಬಾರಮ್ಮ"]]),
+    [["ಭಾಗ್ಯದ ಲಕ್ಷ್ಮೀ ಬಾರಮ್ಮ॥ ಪ॥"], ["ಹೆಜ್ಜೆಯ ಮೇಲೆ", "ಬೆಣ್ಣೆಯಂತೆ", "ಭಾಗ್ಯ ದ ಲಕ್ಷ್ಮೀ ಬಾರಮ್ಮ"], ["ಕನಕವೃಷ್ಟಿಯ", "ಬೇಗ ಬಾರಮ್ಮ", "ಭಾಗ್ಯದ ಲಕ್ಷ್ಮೀ ಬಾರಮ್ಮ"]],
+  );
+  assert.deepEqual(
+    songStanzas([["ಮೋಸ ಹೋದೆನಲ್ಲಾ|| ಪ||", "ಕ್ಲೇಶಪಾಶವನು", "ಸ್ಮರಿಸದೆ|| ೧|| -ಮೋಸ ಹೋದೆನಲ್ಲಾ", "ಕಾಯದಾಶೆಯಿಂದ", "ಧ್ಯಾನಮಾಡದೇ|| ೨||"]]),
+    [["ಮೋಸ ಹೋದೆನಲ್ಲಾ|| ಪ||"], ["ಕ್ಲೇಶಪಾಶವನು", "ಸ್ಮರಿಸದೆ -ಮೋಸ ಹೋದೆನಲ್ಲಾ"], ["ಕಾಯದಾಶೆಯಿಂದ", "ಧ್ಯಾನಮಾಡದೇ"]],
+  );
+  assert.deepEqual(
+    songStanzas([["ಕೋಡಗನ ಕೋಳಿ ನುಂಗಿತ್ತಾ||ಪಲ್ಲ||"], ["ಆಡು ಆನೆಯ ನುಂಗಿ", "ಪಾದ ನುಂಗಿತ್ತಾ||೧||", "(ಗುರುವಿನ ಪಾದ ನುಂಗಿತ್ತಾ||೧||)", "ಕೋಡಗನ ಕೋಳಿ ನುಂಗಿತ್ತಾ||"]]),
+    [["ಕೋಡಗನ ಕೋಳಿ ನುಂಗಿತ್ತಾ||ಪಲ್ಲ||"], ["ಆಡು ಆನೆಯ ನುಂಗಿ", "ಪಾದ ನುಂಗಿತ್ತಾ", "(ಗುರುವಿನ ಪಾದ ನುಂಗಿತ್ತಾ)", "ಕೋಡಗನ ಕೋಳಿ ನುಂಗಿತ್ತಾ||"]],
+    "a variant in brackets and the refrain cue stay with their stanza",
+  );
+});
+
+test("a repeat mark is not a stanza number, and a page's misnumbered or unnumbered stanzas still split", () => {
+  const repeat = [["ಗಜವದನ ಬೇಡುವೆ|೨|", "ಗಜವದನ ಬೇಡುವೆ ಗೌರಿ ತನಯ|೩|", "ತ್ರಿಜಗ ವಂದಿತನೆ"]];
+  assert.deepEqual(songStanzas(repeat), repeat);
+  assert.deepEqual(songStanzas([["ಏನು ಬೇಡಲಿ /ಪ/", "ಅರಿತು ಪೆಳುವೆನಯ್ಯಾ /ಅ.ಪ/", "ತಪವಮಾಡಲು ಬಹುದು/", "ಬಿಡಲಾಗದು", "ಇರಬಹುದು/", "ಅಡಿಯ ಬಿಡಲಾಗದು /೨/"]]), [
+    ["ಏನು ಬೇಡಲಿ /ಪ/", "ಅರಿತು ಪೆಳುವೆನಯ್ಯಾ /ಅ.ಪ/"],
+    ["ತಪವಮಾಡಲು ಬಹುದು/", "ಬಿಡಲಾಗದು", "ಇರಬಹುದು/", "ಅಡಿಯ ಬಿಡಲಾಗದು"],
+  ]);
+  assert.deepEqual(songStanzas([["ರಂಗ ಬಾರೋ ||೧||", "ರವದಿಂದ ||೨||", "ಬಾರೋ || ೩ ||"]]), [["ರಂಗ ಬಾರೋ"], ["ರವದಿಂದ"], ["ಬಾರೋ"]]);
+  assert.deepEqual(songStanzas([["ನೀರು ಹರಿಯಿತು 7"]]), [["ನೀರು ಹರಿಯಿತು 7"]], "a bare number out of sequence stays");
+  assert.deepEqual(songStanzas([["ಮಾಳಿಗಿ.||ಪಲ್ಲವಿ||"], ["ಹೋಗಲಾರೆ. ೧||ಪಲ್ಲವಿ||", "ಮುಂದಿನ"]]), [["ಮಾಳಿಗಿ.||ಪಲ್ಲವಿ||"], ["ಹೋಗಲಾರೆ. ||ಪಲ್ಲವಿ||"], ["ಮುಂದಿನ"]]);
+});
+
+test("verses run together at a number are split, and verse numbers are put back in sequence", () => {
+  assert.deepEqual(splitAtVerseNumber("ಮುಹೂರ್ತದಲಿ|| (೨)ಪಾಂಡುವಿಗೆ ಅರಸಿಯನು"), ["ಮುಹೂರ್ತದಲಿ|| (೨)", "ಪಾಂಡುವಿಗೆ ಅರಸಿಯನು"]);
+  assert.deepEqual(splitAtVerseNumber("ಕರ್ಣನಾರೆಂದ ೨೬ ಋಷಿಗಳನುಮತದಿಂದ"), ["ಕರ್ಣನಾರೆಂದ ೨೬", "ಋಷಿಗಳನುಮತದಿಂದ"]);
+  assert.deepEqual(splitAtVerseNumber("ಜಾಯಿಲನ ಜ್೦ಗುಳಿಯ"), ["ಜಾಯಿಲನ ಜ್೦ಗುಳಿಯ"], "a ೦ inside a word is not a number");
+  const six = (w: string) => [w, "ಎ", "ಏ", "ಐ", "ಒ", "ಓ"];
+  const v = (n: number, w = `ಪದ${String.fromCharCode(0x0c95 + (n % 30))}`) => ({ n, lines: six(w) });
+  assert.deepEqual(fixVerseNumbers([v(60), v(2, "ಬೇರೆ"), v(62)]).map((x) => x.n), [60, 61, 62]);
+  assert.deepEqual(fixVerseNumbers([v(10), v(11), v(11), v(12)]).map((x) => x.n), [10, 11, 12]);
+  assert.deepEqual(fixVerseNumbers([v(1), v(3), v(3), v(4)]).map((x) => x.n), [1, 2, 4], "a copy of a misnumbered verse goes too");
+  assert.deepEqual(fixVerseNumbers([v(10), v(11), { n: 11, lines: six("ಬೇರೆ") }, v(12)]).map((x) => x.n), [10, 11, 11, 12], "a different verse with the same number stays");
+  const run = fixVerseNumbers([v(27), { n: 29, lines: [...six("ಅ"), ...six("ಬ")] }, v(30)]);
+  assert.deepEqual(run.map((x) => [x.n, x.lines[0]]), [[27, "ಪದರ"], [28, "ಅ"], [29, "ಬ"], [30, "ಪದಕ"]]);
+});
+
+test("a sandhi finds a verse number stuck to the word, in English digits, or before bars", () => {
+  const body = [verse("ಒಂದನೆಯ", "೧").replace("ಆರು ೧", "ಆರು೧"), verse("ಎರಡನೆಯ", "||2"), verse("ಮೂರನೆಯ", "(೩) ||"), verse("ನಾಲ್ಕನೆಯ", "||೪").replace("||೪", "||4"), verse("ಐದನೆಯ", "೫")].join("\n\n");
+  const [out] = sandhis([page("ಸಭಾಪರ್ವ: ೦೧. ಮೊದಲನೆಯ ಸಂಧಿ", body)], k, []);
+  assert.deepEqual(out!.verses!.map((v) => v.n), [1, 2, 3, 4, 5]);
+  assert.ok(out!.verses!.flatMap((v) => v.lines).every((l) => !/[0-9೦-೯|॥]/.test(l)), JSON.stringify(out!.verses));
+});
+
+test("a sandhi reads \"|}\" inside a line as \"||\", splits a line at a verse number, and drops leading semicolons and repeated oms", () => {
+  const runOn = `${verse(";ಎರಡನೆಯ", "").trimEnd()}|| (೨)ಮೂರನೆಯ\nಎರಡು\nಮೂರು\nನಾಲ್ಕು\nಐದು\nಆರು ೩`;
+  const body = ["---ॐॐॐ---", verse("ಒಂದನೆಯ", "|} ೧||"), runOn, verse("ನಾಲ್ಕನೆಯ", "೪"), verse("ಐದನೆಯ", "೫")].join("\n\n");
+  const [out] = sandhis([page("ಸಭಾಪರ್ವ: ೦೧. ಮೊದಲನೆಯ ಸಂಧಿ", body)], k, []);
+  assert.deepEqual(out!.verses!.map((v) => v.n), [1, 2, 3, 4, 5]);
+  assert.equal(out!.verses![0]!.lines[0], "ಒಂದನೆಯ");
+  assert.equal(out!.verses![0]!.lines[5], "ಆರು");
+  assert.equal(out!.verses![1]!.lines[0], "ಎರಡನೆಯ");
+  assert.equal(out!.verses![1]!.lines[5], "ಆರು");
+  assert.equal(out!.verses![2]!.lines[0], "ಮೂರನೆಯ", "a verse that runs on after a number starts its own");
+});
+
+test("ಂ typed as virama and the digit ೦ is mended", () => {
+  assert.equal(mend("ಜಾಯಿಲನ ಜ್೦ಗುಳಿಯ ಭೀಷ್ಮ್೦", k), "ಜಾಯಿಲನ ಜಂಗುಳಿಯ ಭೀಷ್ಮಂ");
+});
+
+test("a garbled copy is left out before duplicates are, so the clean copy is kept", () => {
+  const d = (title: string, line: string) => ({ base: "vachanagalu/basavanna", slug: title, kind: "vachana" as const, author: "basavanna", title, stanzas: [[line]], source: { wiki: "kn.wikisource.org", title, revid: 1 } });
+  const dropped: { title: string; why: string }[] = [];
+  const out = dedupe([d("ಒಂದು", "ಕಳಬೇಡ Zõ ಕೊಲಬೇಡ"), d("ಎರಡು", "ಕಳಬೇಡ ಕೊಲಬೇಡ")], dropped);
+  assert.deepEqual(out.map((t) => t.title), ["ಎರಡು"]);
 });
 
 test("a tripadi's number leaves its first line and its heading", () => {
@@ -163,7 +243,10 @@ test("every text in the data is clean, credited and unique", () => {
     const words = [t.title, ...t.stanzas.flat(), ...(t.verses ?? []).flatMap((v) => v.lines)].join("\n");
     assert.doesNotMatch(words, /[A-Za-z=♠♣♥♦❖✦—<>{}]|ದೊಡ್ಡ ಪಠ್ಯ|ಶಿರೋಲೇಖ|[ಀ-೿]0|0[ಀ-೿]/, t.id);
     if (t.kind === "proverb") assert.doesNotMatch(words, /[()]/, `${t.id} keeps a gloss`);
-    assert.doesNotMatch(words, /[ಕ-ಹಾ-ೌ]೦/u, `${t.id} has ೦ for ಂ`);
+    assert.doesNotMatch(words, /[ಕ-ಹಾ-್]೦/u, `${t.id} has ೦ for ಂ`);
+    if (t.kind === "vachana") assert.doesNotMatch(words, /^[0-9೦-೯]|[0-9೦-೯][.।॥|]*$/, `${t.id} keeps an edition number`);
+    if (t.verses) assert.doesNotMatch(words, /[0-9೦-೯]/, `${t.id} keeps a verse number`);
+    if (t.kind === "pada" || t.kind === "tatvapada") assert.doesNotMatch(words.replace(/(?<![|॥/])\|[0-9೦-೯]+\|(?![|॥/])/g, ""), /[0-9೦-೯]/, `${t.id} keeps a stanza number`);
   }
 });
 
@@ -337,6 +420,14 @@ test("an author card links the author's page, or the shelf when it has no author
   assert.equal(path("kumaravyasa"), "/kumaravyasa-bharata/");
 });
 
+test("an author on 2 shelves links the first and counts the texts on both", () => {
+  const texts = [fixture("vachanagalu/basavanna/a", "basavanna", "ನೀರು", "ನೀರು ಹರಿಯಿತು."), { ...fixture("dasara-padagalu/basavanna/b", "basavanna", "ಹಾಡು", "ಹಾಡು ಹಾಡಿದ."), kind: "pada" as const }];
+  const meta = indexFiles(texts).get("meta") as { authors: { id: string; path: string; count: number }[] };
+  const basavanna = meta.authors.find((a) => a.id === "basavanna")!;
+  assert.equal(basavanna.count, 2);
+  assert.equal(basavanna.path, "/vachanagalu/basavanna/");
+});
+
 test("search asks only for index files that exist", async () => {
   const asked: string[] = [];
   const meta = files.get("meta") as { files: string[] };
@@ -344,6 +435,37 @@ test("search asks only for index files that exist", async () => {
   const missing = asked.filter((n) => /^[ks]-/.test(n) && !meta.files.includes(n));
   assert.deepEqual(missing, []);
   assert.ok(asked.some((n) => n.startsWith("k-")));
+});
+
+test("search fetches the files it needs at once, not 1 after another", async () => {
+  const most = { k: 0, d: 0 };
+  const open = { k: 0, d: 0 };
+  const slow = async (name: string) => {
+    const kind = name.startsWith("d-") ? "d" : name.startsWith("k-") ? "k" : null;
+    if (kind) most[kind] = Math.max(most[kind], ++open[kind]);
+    await new Promise((r) => setTimeout(r, 1));
+    if (kind) open[kind]--;
+    return null;
+  };
+  const many: Text[] = Array.from({ length: 2 * CHUNK + 1 }, (_, i) => ({ ...MINI[0]!, id: `vachanagalu/basavanna/${i}` }));
+  const big = indexFiles(many);
+  const slowBig = async (name: string) => (await slow(name), big.get(name) ?? null);
+  const { total } = await search("ಕೂಡಲಸಂಗಮ", analyzer, slowBig);
+  assert.equal(total, many.length);
+  assert.equal(most.d, 3, "all 3 chunks of texts at once");
+  assert.ok(most.k > 1, "the key files at once");
+});
+
+test("the index is named by a fingerprint of its content", () => {
+  const { version, files: named } = searchIndex();
+  assert.match(version, /^[0-9a-f]{10}$/);
+  assert.equal(version, indexVersion(indexFiles()));
+  assert.equal(indexVersion(indexFiles(MINI)), indexVersion(indexFiles(MINI)));
+  assert.notEqual(indexVersion(indexFiles(MINI)), indexVersion(indexFiles(MINI.slice(1))));
+  assert.ok(named.has("meta"));
+  const hub = readFileSync(new URL("../src/pages/literature/index.astro", import.meta.url), "utf8");
+  assert.match(hub, /data-index=\{version\}/);
+  assert.match(readFileSync(new URL("../src/literature/search-ui.ts", import.meta.url), "utf8"), /dataset\.index\}-\$\{name\}/);
 });
 
 test("a range is marked once when 2 tokens share it", () => {

@@ -2,7 +2,7 @@
   "counts": {
     "vachana": 6418,
     "song": 68,
-    "kumaravyasa": 65,
+    "kumaravyasa": 69,
     "poem": 3,
     "proverb": 2517
   },
@@ -23,7 +23,7 @@
     "kanaka-dasa": 6,
     "raghavendra-tirtha": 1,
     "shishunala-sharif": 19,
-    "kumaravyasa": 65,
+    "kumaravyasa": 69,
     "kailasam": 3
   },
   "dropped": [
@@ -118,6 +118,86 @@
     {
       "title": "ಎಳ್ಳಿಲ್ಲದ ಗಾಣವನಾಡಿದ ಎತ್ತಿನಂತಾುತ್ತೆನ್ನ ಭಕ್ತಿ",
       "why": "no PoemHeader text"
+    },
+    {
+      "title": "ಅಯ್ಯಾ ನೀನು ನಿರಾಕಾರವಾಗಿರ್ದಲ್ಲಿ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಅದುರಿತು ಪಾದಾಘಾತದಿಂದ ಧರೆ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಭವಿಯಾಚಾರವ ಬಿಡದೆ ಭಯಾಗರವ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಅಂಬುದ್ಥಿs ಉರಿಯಿತ್ತು ಅವನಿಯ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಗುದಸ್ಥಾನದಲ್ಲಿ ಆಧಾರಚಕ್ರ, ಪೃಥ್ವಿಯೆಂಬ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಗಂಗಾದೇವಿ ಮುಂಡೆಯಾದಳು, Uõ್ಞರೀದೇವಿ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ನಿರ್ಣಯವನರಿಯದ ಮನವೆ, ದುಗುಡವನಾಹಾರಗೊಂಡೆಯಲ್ಲಾ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಭಕ್ತನಿದgಠ್ಞವಿಂಗೆ ಕರ್ತ ಬಂದಡೆ.",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಮನ ಮುಟ್ಟದ ಮಜ್ಜನ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಹಠಯೋಗ ಲಂಬಿಕೆಯೆಂದು ಆಕುಂಚನವೆಂದು",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಗುದಸ್ಥಾನದಲ್ಲಿ ಆಧಾರಚಕ್ರ, ಅಲ್ಲಿಗೆ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ತನು ಮುಟ್ಟಿದ ಪದಾರ್ಥ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ತನ್ನ ಲಿಂಗಕ್ಕೆ ಬೋನವ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ತನ್ನ ಲಿಂಗಕ್ಕೆ ಕೊಡಬಾರzgಠ್ಞವಿನಲ್ಲಿ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಭವಿತನಕ್ಕೆ ಹೇಸಿ ಭಕ್ತನಾಗಬೇಕೆಂಬಾತನು",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಸುರೆಯ ತುಂಬಿದ ಭಾಂಡವನು",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಸ್ವಸ್ತಿ ಸಮಸ್ತಪ್ರಶಸ್ತಿ ಸಹಿತಂ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ನಿರೂಪ ರೂಪು ಮಾಡಬಲ್ಲುsಡೆ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಮುಕ್ತಿಗೆ ಅಗ್ನಿಮಂಡಲದ ಸದಾ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಸದ್ಗುರುಕಾರುಣ್ಯವ ಬಳಿಕ ಪಡೆದು",
+      "why": "Latin letters left from an old font conversion"
     },
     {
       "title": "ಸರ್ವಜ್ಞನ ವಚನಗಳು",
@@ -296,20 +376,8 @@
       "why": "an index page"
     },
     {
-      "title": "ವಿರಾಟಪರ್ವ: ೦೧. ಒಂದನೆಯ ಸಂಧಿ",
-      "why": "fewer than 5 numbered verses"
-    },
-    {
       "title": "ಕುಮಾರವ್ಯಾಸನ 'ಕೃಷ್ಣ ಕಥೆ'",
       "why": "an index page"
-    },
-    {
-      "title": "ವಿರಾಟಪರ್ವ: ೦೨. ಎರಡನೆಯ ಸಂಧಿ",
-      "why": "fewer than 5 numbered verses"
-    },
-    {
-      "title": "ಉದ್ಯೋಗಪರ್ವ: ೦೪. ನಾಲ್ಕನೆಯ ಸಂಧಿ",
-      "why": "fewer than 5 numbered verses"
     },
     {
       "title": "ಕುಮಾರವ್ಯಾಸಭಾರತ-ಸಟೀಕಾ",
@@ -378,10 +446,6 @@
     {
       "title": "ಕುಮಾರವ್ಯಾಸ ಭಾರತ/ಸಟೀಕಾ (೧೦.ಗದಾಪರ್ವ::ಸಂಧಿ-೧)",
       "why": "has a modern commentary"
-    },
-    {
-      "title": "ಉದ್ಯೋಗಪರ್ವ: ೦೩- ಮೂರನೆಯ ಸಂಧಿ",
-      "why": "fewer than 5 numbered verses"
     },
     {
       "title": "ಕುಮಾರವ್ಯಾಸ ಭಾರತ/ಸಟೀಕಾ (೫-ಉದ್ಯೋಗಪರ್ವ::ಸಂಧಿ-೦೩)",
@@ -9846,86 +9910,6 @@
     {
       "title": "ಅಡುಗೆಮನೆ ಗಾದೆಗಳು",
       "why": "same text as an earlier page"
-    },
-    {
-      "title": "ಅಯ್ಯಾ ನೀನು ನಿರಾಕಾರವಾಗಿರ್ದಲ್ಲಿ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಅದುರಿತು ಪಾದಾಘಾತದಿಂದ ಧರೆ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಭವಿಯಾಚಾರವ ಬಿಡದೆ ಭಯಾಗರವ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಅಂಬುದ್ಥಿs ಉರಿಯಿತ್ತು ಅವನಿಯ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಗುದಸ್ಥಾನದಲ್ಲಿ ಆಧಾರಚಕ್ರ, ಪೃಥ್ವಿಯೆಂಬ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಗಂಗಾದೇವಿ ಮುಂಡೆಯಾದಳು, Uõ್ಞರೀದೇವಿ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ನಿರ್ಣಯವನರಿಯದ ಮನವೆ, ದುಗುಡವನಾಹಾರಗೊಂಡೆಯಲ್ಲಾ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಭಕ್ತನಿದgಠ್ಞವಿಂಗೆ ಕರ್ತ ಬಂದಡೆ.",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಮನ ಮುಟ್ಟದ ಮಜ್ಜನ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಹಠಯೋಗ ಲಂಬಿಕೆಯೆಂದು ಆಕುಂಚನವೆಂದು",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಗುದಸ್ಥಾನದಲ್ಲಿ ಆಧಾರಚಕ್ರ, ಅಲ್ಲಿಗೆ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ತನು ಮುಟ್ಟಿದ ಪದಾರ್ಥ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ತನ್ನ ಲಿಂಗಕ್ಕೆ ಬೋನವ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ತನ್ನ ಲಿಂಗಕ್ಕೆ ಕೊಡಬಾರzgಠ್ಞವಿನಲ್ಲಿ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಭವಿತನಕ್ಕೆ ಹೇಸಿ ಭಕ್ತನಾಗಬೇಕೆಂಬಾತನು",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಸುರೆಯ ತುಂಬಿದ ಭಾಂಡವನು",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಸ್ವಸ್ತಿ ಸಮಸ್ತಪ್ರಶಸ್ತಿ ಸಹಿತಂ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ನಿರೂಪ ರೂಪು ಮಾಡಬಲ್ಲುsಡೆ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಮುಕ್ತಿಗೆ ಅಗ್ನಿಮಂಡಲದ ಸದಾ",
-      "why": "Latin letters left from an old font conversion"
-    },
-    {
-      "title": "ಸದ್ಗುರುಕಾರುಣ್ಯವ ಬಳಿಕ ಪಡೆದು",
-      "why": "Latin letters left from an old font conversion"
     }
   ]
 }

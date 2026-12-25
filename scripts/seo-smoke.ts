@@ -233,7 +233,8 @@ for (const path of libraryPaths) {
   if (!INDEXED && document.querySelector('link[rel="canonical"], script[type="application/ld+json"]')) fail(path, "canonical or JSON-LD on an unlisted page");
   if (!INDEXED) {
     if (existsSync(file(markdownPath(path)))) fail(path, "a markdown mirror of an unlisted page");
-    if (llms.includes(`${path})`) || llms.includes(markdownPath(path)) || full.includes(markdownPath(path))) fail("/llms.txt", `lists the unlisted ${path}`);
+    if (llms.includes(markdownPath(path))) fail("/llms.txt", `lists the unlisted ${path}`);
+    if (full.includes(`Source: ${site ? new URL(path.slice(1), site).href : path}\n`)) fail("/llms-full.txt", `holds the unlisted ${path}`);
     if (sitemap.includes(`${path}</loc>`)) fail("/sitemap.xml", `lists the unlisted ${path}`);
   }
   for (const a of document.querySelectorAll("a[href], link[href], script[src], img[src]")) {
@@ -243,7 +244,8 @@ for (const path of libraryPaths) {
     if (t && !existsSync(file(t))) fail(path, `broken link ${ref}`);
   }
 }
-if (!existsSync(file("/literature/search/meta.json"))) fail(HUB, "the search index is missing");
+const indexVersion = parseHTML(existsSync(file(`${HUB}index.html`)) ? readFileSync(file(`${HUB}index.html`), "utf8") : "").document.querySelector("[data-search]")?.getAttribute("data-index");
+if (!indexVersion || !existsSync(file(`/literature/search/${indexVersion}-meta.json`))) fail(HUB, "the search index the page names is missing");
 
 // The developer docs are Starlight pages with their own layout, so they get the checks that apply to any page.
 const docsPages = built.filter(isDocs);

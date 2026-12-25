@@ -2,9 +2,11 @@
 // The library's front page: search, the shelves, and where the texts come from.
 import { HUB, SHELVES, TEXTS, count, onShelf } from "../../content/literature/library.ts";
 import LibraryPage from "../../layouts/LibraryPage.astro";
+import { searchIndex } from "../../literature/library-index.ts";
 import { href } from "../../lib/paths.ts";
 
 const total = TEXTS.length.toLocaleString("en-US");
+const { version } = searchIndex();
 ---
 <LibraryPage
   path={HUB}
@@ -16,7 +18,7 @@ const total = TEXTS.length.toLocaleString("en-US");
 >
   <p slot="lead" class="lead">Read and search {total} Kannada texts: vachanas, Dasa songs, Kumaravyasa's Bharata, poems and proverbs. Search in Kannada, or type a word the way it sounds in English letters.</p>
 
-  <form class="search" role="search" action={href(HUB)} method="get" data-search>
+  <form class="search" role="search" action={href(HUB)} method="get" data-search data-index={version}>
     <label for="library-q" class="sr-only">Search the library</label>
     <input id="library-q" name="q" type="search" autocomplete="off" enterkeyhint="search" spellcheck="false" placeholder="ಕೂಡಲಸಂಗಮ or kudala sangama" />
     <button type="submit" class="btn btn-primary">Search</button>

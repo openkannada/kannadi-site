@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { INDEXNOW } from "../src/content/site.ts";
-import { contentHash, lastmodOf, recordHashes, staleHashes } from "../src/lib/freshness.ts";
+import { contentHash, gitIn, lastmodsOf, recordHashes, staleHashes } from "../src/lib/freshness.ts";
 import { INDEXNOW_LIMIT, changedUrls, indexNowBody, parseSitemap } from "../src/lib/indexnow.ts";
 import { liveProblems } from "../src/lib/live.ts";
 
@@ -33,15 +33,19 @@ test("the hash file records each page, and a changed or new page is stale", () =
   assert.deepEqual(staleHashes(recorded, [{ path: "/", hash: "aaa" }, { path: "/b/", hash: "xxx" }, { path: "/c/", hash: "c" }]), ["/b/", "/c/"]);
 });
 
-test("a page's lastmod is the commit that recorded its current fingerprint", () => {
+test("a page's lastmod is the newest commit that added its current fingerprint, from 1 pass over the history", () => {
   const calls: string[][] = [];
-  const git = (args: string[]) => {
-    calls.push(args);
-    return args.includes('-S"aaa"') ? "2026-11-24T10:15:00+00:00\n" : "";
-  };
-  assert.equal(lastmodOf("aaa", git), "2026-11-24T10:15:00+00:00");
-  assert.equal(lastmodOf("zzz", git), undefined);
-  assert.deepEqual(calls[0], ["log", "-1", "--first-parent", "-m", "--format=%cI", '-S"aaa"', "--", "data/page-hashes.json"]);
+  const log = [
+    "\u00002026-11-24T10:15:00+00:00\n\ndiff\n@@ -2 +2 @@\n-  \"/a/\": \"bbb\",\n+  \"/a/\": \"aaa\",\n",
+    "\u00002026-11-20T10:15:00+00:00\n\ndiff\n@@ -1 +1,3 @@\n+  \"/a/\": \"bbb\",\n+  \"/b/\": \"ccc\",\n+  \"/c/\": \"aaa\"\n",
+    "\u00002026-11-01T10:15:00+00:00\n\ndiff\n@@ -1 +1 @@\n-  \"/x/\": \"ccc\"\n+  \"/y/\": \"ccc\"\n",
+  ].join("");
+  const git = (args: string[]) => (calls.push(args), log);
+  const dates = lastmodsOf(["aaa", "ccc", "zzz"], git);
+  assert.equal(dates.get("aaa"), "2026-11-24T10:15:00+00:00");
+  assert.equal(dates.get("ccc"), "2026-11-20T10:15:00+00:00", "a line moved with its fingerprint does not date it");
+  assert.equal(dates.has("zzz"), false);
+  assert.deepEqual(calls, [["log", "--first-parent", "-m", "--format=%x00%cI", "-p", "-U0", "--", "data/page-hashes.json"]]);
 });
 
 test("with real git, a merged change is dated by the merge, and text changed back is dated by the commit that brought it back", () => {
@@ -67,9 +71,16 @@ test("with real git, a merged change is dated by the merge, and text changed bac
     run(["checkout", "-q", "main"]);
     run(["merge", "-q", "--no-ff", "-m", "merge", "copy"], "2026-04-10T09:00:00+00:00");
     const git = (args: string[]) => run(args);
-    assert.equal(Date.parse(lastmodOf("bbb", git) ?? ""), Date.parse("2026-04-10T09:00:00Z"));
+    assert.equal(Date.parse(lastmodsOf(["bbb"], git).get("bbb") ?? ""), Date.parse("2026-04-10T09:00:00Z"));
     record("aaa", "2026-04-20T09:00:00+00:00", "back");
-    assert.equal(Date.parse(lastmodOf("aaa", git) ?? ""), Date.parse("2026-04-20T09:00:00Z"));
+    assert.equal(Date.parse(lastmodsOf(["aaa"], git).get("aaa") ?? ""), Date.parse("2026-04-20T09:00:00Z"));
+    // A commit that changes every library page's fingerprint prints more than Node's 1 MB default.
+    const many = Array.from({ length: 20_000 }, (_, i) => `  "/vachanagalu/page-${i}/": "${i.toString(16).padStart(40, "0")}"`).join(",\n");
+    writeFileSync(join(dir, "data/page-hashes.json"), `{\n${many}\n}\n`);
+    run(["add", "."], "2026-05-01T09:00:00+00:00");
+    run(["commit", "-q", "-m", "all"], "2026-05-01T09:00:00+00:00");
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+    assert.equal(Date.parse(lastmodsOf(["0".repeat(40)], gitIn(dir, env)).get("0".repeat(40)) ?? ""), Date.parse("2026-05-01T09:00:00Z"));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

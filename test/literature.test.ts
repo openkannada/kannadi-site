@@ -8,6 +8,7 @@ import { HUB, PER_PAGE, SHARE_MAX, SHELVES, TEXTS, clip, heading, isLibraryPath,
 import { INDEXED } from "../src/content/literature/shelves.ts";
 import type { Text } from "../src/content/literature/types.ts";
 import { NudiOptions, initSync, normalizeAs, toUnicode, transliterate } from "../src/editor/wasm/kannadi_wasm.js";
+import { libraryJsonLd } from "../src/literature/json-ld.ts";
 import { indexFiles, indexVersion, nodeAnalyzer, searchIndex } from "../src/literature/library-index.ts";
 import { markRanges, search } from "../src/literature/search.ts";
 import { CHUNK, buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
@@ -303,11 +304,12 @@ test("a text that starts like another is numbered in its heading and description
   assert.equal(clip("ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು", 10), "ಒಂದು ಎರಡು…");
 });
 
-test("the library stays unlisted until it is indexed", () => {
-  assert.equal(INDEXED, false);
-  assert.equal(isUnlisted("/vachanagalu/basavanna/"), true);
-  assert.equal(isUnlisted(HUB), true);
-  assert.equal(isUnlisted("/editor/"), false);
+test("the library is listed: no library page is held back from the sitemap, llms.txt or the fingerprints", () => {
+  assert.equal(INDEXED, true);
+  assert.equal(isUnlisted("/vachanagalu/basavanna/"), false);
+  assert.equal(isUnlisted(HUB), false);
+  assert.equal(isLibraryPath(HUB), true);
+  assert.equal(isLibraryPath("/editor/"), false);
 });
 
 test("the layout sample covers the hub, every shelf, a long author list and each kind of text page, in at most 30 pages", () => {
@@ -481,4 +483,22 @@ test("a share link carries a short text whole, a long one clipped, and a sandhi 
   for (const t of TEXTS) assert.ok([...seg.segment(shareText(t))].length <= SHARE_MAX, t.id);
   const sandhi = TEXTS.find((t) => t.verses)!;
   assert.equal(shareText(sandhi), `${heading(sandhi)}\nKumaravyasa's sandhi`);
+});
+
+test("a text page's JSON-LD names the text, its author, source and license, and its trail ends at the page", () => {
+  const url = (p: string) => new URL(p.slice(1), "https://example.org/kannada/").href;
+  const trail = [{ name: "Home", path: "/" }, { name: "Literature", path: HUB }, { name: "Vachanas", path: "/vachanagalu/" }, { name: "ಕಳಬೇಡ", lang: "kn" as const }];
+  const source = "https://kn.wikisource.org/w/index.php?oldid=299471";
+  const graph = libraryJsonLd({ path: "/vachanagalu/basavanna/kalabeda/", title: "t", description: "d", trail, work: { name: "ಕಳಬೇಡ", author: "Basavanna", source } }, url)["@graph"] as Record<string, any>[];
+  const node = (type: string) => graph.find((n) => n["@type"] === type)!;
+  assert.equal(node("WebPage").mainEntity["@id"], node("CreativeWork")["@id"]);
+  assert.deepEqual([node("CreativeWork").author.name, node("CreativeWork").isBasedOn, node("CreativeWork").inLanguage], ["Basavanna", source, "kn"]);
+  assert.match(node("CreativeWork").license, /by-sa\/4\.0/);
+  const items = node("BreadcrumbList").itemListElement;
+  assert.deepEqual(items.map((i: any) => i.position), [1, 2, 3, 4]);
+  assert.deepEqual([items[0].item, items.at(-1).item], ["https://example.org/kannada/", "https://example.org/kannada/vachanagalu/basavanna/kalabeda/"]);
+  const proverbGraph = libraryJsonLd({ path: "/gadegalu/x/", title: "t", description: "d", trail, work: { name: "x", source } }, url)["@graph"] as Record<string, any>[];
+  assert.equal(proverbGraph.find((n) => n["@type"] === "CreativeWork")!.author, undefined, "a proverb has no author");
+  const shelf = libraryJsonLd({ path: "/vachanagalu/", title: "t", description: "d", trail: trail.slice(0, 3) }, url)["@graph"] as Record<string, any>[];
+  assert.deepEqual(shelf.map((n) => n["@type"]), ["CollectionPage", "BreadcrumbList"]);
 });

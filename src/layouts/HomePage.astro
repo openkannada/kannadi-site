@@ -5,6 +5,8 @@ import HelpCards from "../components/HelpCards.astro";
 import Problems from "../components/Problems.astro";
 import ToolMark from "../components/ToolMark.astro";
 import { HOME_COPY } from "../content/home.ts";
+import { HUB, TEXTS } from "../content/literature/library.ts";
+import { fmt } from "../i18n/core.ts";
 import { inLanguage, type HomePage, type Page } from "../content/pages.ts";
 import { pagePath } from "../content/site.ts";
 import { href, withBase } from "../lib/paths.ts";
@@ -21,8 +23,12 @@ const url = (p: Page | undefined) => href(pagePath(p?.slug ?? ""));
 const otherLang = (p: Page | undefined) => (p && (p.lang ?? "en") !== lang ? (p.lang ?? "en") : undefined);
 const editor = to("editor");
 const items = C.tools.items;
-const research = items.filter((t) => t.slug === "ai-benchmark");
 const main = items.filter((t) => t.slug !== "ai-benchmark");
+// Full-width cards under the grid: the benchmark, then the library.
+const bands = [
+  ...items.filter((t) => t.slug === "ai-benchmark").map((t) => ({ slug: t.slug, art: t.art, name: t.name, text: t.text, href: url(to(t.slug)), lang: otherLang(to(t.slug)) })),
+  { slug: "literature", art: "library" as const, name: C.library.name, text: fmt(C.library.text, { count: TEXTS.length.toLocaleString("en-US") }), href: href(HUB), lang: undefined },
+];
 ---
 <Base page={page}>
   <div class="home-hero wrap-page">
@@ -83,22 +89,19 @@ const main = items.filter((t) => t.slug !== "ai-benchmark");
         );
       })}
     </ul>
-    {research.map((t) => {
-      const target = to(t.slug);
-      return (
-        <div class="tool-card tool-band">
-          <div class="tool-band-text">
-            <h3 class="tool-name">
-              <ToolMark slug={t.slug} />
-              <a class="tool-link" href={url(target)} lang={otherLang(target)}>{t.name}</a>
-            </h3>
-            <p class="tool-line">{t.text}</p>
-          </div>
-          <Illustration name={t.art} class="tool-art" />
-          <span class="tool-go" aria-hidden="true"><Icon name="arrow" /></span>
+    {bands.map((t) => (
+      <div class="tool-card tool-band">
+        <div class="tool-band-text">
+          <h3 class="tool-name">
+            <ToolMark slug={t.slug} />
+            <a class="tool-link" href={t.href} lang={t.lang}>{t.name}</a>
+          </h3>
+          <p class="tool-line">{t.text}</p>
         </div>
-      );
-    })}
+        <Illustration name={t.art} class="tool-art" />
+        <span class="tool-go" aria-hidden="true"><Icon name="arrow" /></span>
+      </div>
+    ))}
   </section>
 
   <section class="home-section wrap-page" aria-labelledby="why">
@@ -541,6 +544,9 @@ const main = items.filter((t) => t.slug !== "ai-benchmark");
       align-self: stretch;
       align-items: flex-end;
       margin-top: 0.875rem;
+    }
+    .tool-band + .tool-band {
+      margin-top: 1rem;
     }
     .tool-band {
       margin-top: 0;

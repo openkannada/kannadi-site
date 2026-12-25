@@ -153,10 +153,10 @@ for (const [path, links] of hreflangs) {
     if (other !== path && !hreflangs.get(other)?.includes(new URL(path.slice(1), site ?? "http://site/").href)) fail(path, `hreflang ${href} does not link back`);
   }
 }
-const recorded: PageHashes = JSON.parse(readFileSync(HASH_FILE, "utf8"));
-for (const path of staleHashes(recorded, hashes)) fail(path, `text changed since ${HASH_FILE}; run npm run build, then npm run page-hashes, and commit it`);
 
 const llms = existsSync(file("/llms.txt")) ? readFileSync(file("/llms.txt"), "utf8") : "";
+const sitemapXml = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
+const libraryPaths = [HUB, ...SHELVES.flatMap((s) => shelfRoutes(s).map((r) => r.path))];
 const full = existsSync(file("/llms-full.txt")) ? readFileSync(file("/llms-full.txt"), "utf8") : "";
 for (const page of PAGES) {
   const mdPath = `${base}${pagePath(page.slug)}index.md`;
@@ -167,14 +167,15 @@ const robots = existsSync(file("/robots.txt")) ? readFileSync(file("/robots.txt"
 if (!robots.includes("Allow: /")) fail("/robots.txt", "does not allow crawling");
 if (site !== null) {
   if (!robots.includes(`Sitemap: ${new URL("sitemap.xml", site).href}`)) fail("/robots.txt", "does not name the sitemap");
-  const map = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
+  const map = sitemapXml;
   for (const page of PAGES) {
     const loc = new URL(pagePath(page.slug).slice(1), site).href;
     if (!new RegExp(`<loc>${loc.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&")}</loc><lastmod>\\d{4}-\\d{2}-\\d{2}T[^<]+</lastmod>`).test(map)) fail("/sitemap.xml", `lacks ${loc} with its lastmod; a lastmod needs ${HASH_FILE} committed with the page's current fingerprint`);
   }
   const locs = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1] ?? "");
   const docsCount = readdirSync(dist, { recursive: true }).filter((n) => /^docs[/\\](.+[/\\])?index\.html$/.test(String(n))).length;
-  if (locs.length !== PAGES.length + docsCount) fail("/sitemap.xml", `${locs.length} URLs for ${PAGES.length + docsCount} pages`);
+  const expected = PAGES.length + docsCount + (INDEXED ? libraryPaths.length : 0);
+  if (locs.length !== expected) fail("/sitemap.xml", `${locs.length} URLs for ${expected} pages`);
   for (const loc of locs) if (/\.md$|\/404/.test(loc)) fail("/sitemap.xml", `lists ${loc}, which is not an indexable page`);
 } else if (existsSync(file("/sitemap.xml"))) {
   fail("/sitemap.xml", "written without a site URL");
@@ -208,8 +209,6 @@ for (const path of PRIVATE_PAGES) {
 for (const path of built) if (!isDocs(path) && !isLibraryPath(path) && !(PRIVATE_PAGES as readonly string[]).includes(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
 
 // The literature library: 1 page per text, its shelves and authors, and the hub; noindex until it is listed.
-const sitemap = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
-const libraryPaths = [HUB, ...SHELVES.flatMap((s) => shelfRoutes(s).map((r) => r.path))];
 for (const path of built) if (isLibraryPath(path) && !libraryPaths.includes(path)) fail(path, "a library page the library does not list");
 for (const path of libraryPaths) {
   const htmlFile = file(`${path}index.html`);
@@ -231,11 +230,23 @@ for (const path of libraryPaths) {
   const noindex = !!document.querySelector('meta[name="robots"][content="noindex"]');
   if (noindex === INDEXED) fail(path, INDEXED ? "noindex on a listed library page" : "a library page without noindex");
   if (!INDEXED && document.querySelector('link[rel="canonical"], script[type="application/ld+json"]')) fail(path, "canonical or JSON-LD on an unlisted page");
+  if (INDEXED) {
+    const graph: { "@type": string }[] = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}")["@graph"] ?? [];
+    const types = graph.map((n) => n["@type"]);
+    const text = !!document.querySelector("article[data-poem]");
+    for (const t of [text ? "WebPage" : "CollectionPage", "BreadcrumbList", ...(text ? ["CreativeWork"] : [])]) if (!types.includes(t)) fail(path, `JSON-LD lacks ${t}`);
+  }
   if (!INDEXED) {
     if (existsSync(file(markdownPath(path)))) fail(path, "a markdown mirror of an unlisted page");
     if (llms.includes(markdownPath(path))) fail("/llms.txt", `lists the unlisted ${path}`);
     if (full.includes(`Source: ${site ? new URL(path.slice(1), site).href : path}\n`)) fail("/llms-full.txt", `holds the unlisted ${path}`);
-    if (sitemap.includes(`${path}</loc>`)) fail("/sitemap.xml", `lists the unlisted ${path}`);
+    if (sitemapXml.includes(`${path}</loc>`)) fail("/sitemap.xml", `lists the unlisted ${path}`);
+  } else {
+    const text = !!document.querySelector("article[data-poem]");
+    // A text is only in the sitemap; the hub, shelves and author lists also have a mirror.
+    if (existsSync(file(markdownPath(path))) === text) fail(path, text ? "a markdown mirror of a library text" : "no markdown mirror");
+    hashes.push({ path, hash: contentHash(readPage(readFileSync(htmlFile, "utf8"), path).markdown) });
+    if (site && !new RegExp(`<loc>${new URL(path.slice(1), site).href.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&")}</loc><lastmod>`).test(sitemapXml)) fail("/sitemap.xml", `lacks ${path} with its lastmod`);
   }
   for (const a of document.querySelectorAll("a[href], link[href], script[src], img[src]")) {
     const ref = a.getAttribute("href") ?? a.getAttribute("src") ?? "";
@@ -246,6 +257,23 @@ for (const path of libraryPaths) {
 }
 const indexVersion = parseHTML(existsSync(file(`${HUB}index.html`)) ? readFileSync(file(`${HUB}index.html`), "utf8") : "").document.querySelector("[data-search]")?.getAttribute("data-index");
 if (!indexVersion || !existsSync(file(`/literature/search/${indexVersion}-meta.json`))) fail(HUB, "the search index the page names is missing");
+if (INDEXED) for (const path of [HUB, ...SHELVES.map((s) => `/${s.id}/`)]) if (!llms.includes(`${base}${markdownPath(path)})`)) fail("/llms.txt", `does not list ${path}`);
+// A listed library is linked from the home pages and from every page's header menu and footer.
+if (INDEXED) {
+  const homes = PAGES.filter((p) => p.kind === "home").map((p) => pagePath(p.slug));
+  for (const path of [...homes, "/editor/", HUB, `/${SHELVES[0]!.id}/`]) {
+    const { document } = parseHTML(readFileSync(file(`${path}index.html`), "utf8"));
+    const link = `a[href="${base}${HUB}"]`;
+    if (!document.querySelector(`#nav-more ${link}`) || !document.querySelector(`#nav-all ${link}`)) fail(path, "the header menu does not link the library");
+    if (!document.querySelector(`.footer-nav ${link}`)) fail(path, "the footer does not link the library");
+    if (homes.includes(path) && !document.querySelector(`.tool-band ${link}`)) fail(path, "the home page does not link the library");
+    const expected = path === HUB ? "page" : isLibraryPath(path) ? "true" : null;
+    if (document.querySelector(`#nav-more ${link}`)!.getAttribute("aria-current") !== expected) fail(path, `the header menu's library link is not marked ${expected ?? "unmarked"}`);
+  }
+}
+
+const recorded: PageHashes = JSON.parse(readFileSync(HASH_FILE, "utf8"));
+for (const path of staleHashes(recorded, hashes)) fail(path, `text changed since ${HASH_FILE}; run npm run build, then npm run page-hashes, and commit it`);
 
 // The developer docs are Starlight pages with their own layout, so they get the checks that apply to any page.
 const docsPages = built.filter(isDocs);

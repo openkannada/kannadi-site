@@ -4,7 +4,7 @@
  * While false, every library page says noindex in its own markup and stays out of the sitemap, llms.txt,
  * the page fingerprints and the site's navigation, so a merge does not publish it to search engines.
  */
-export const INDEXED = false;
+export const INDEXED = true;
 
 /** The hub, with the search box. */
 export const HUB = "/literature/";
@@ -30,7 +30,7 @@ export const SHELVES: Shelf[] = [
     kn: "ವಚನಗಳು",
     en: "Vachanas",
     one: "vachana",
-    intro: "Vachanas of Basavanna, Allama Prabhu, Akka Mahadevi and the other sharanas of the 12th century, with Sarvajna's tripadis.",
+    intro: "Vachanas of Basavanna, Allama Prabhu, Akka Mahadevi and the other 12th-century sharanas, and of later poets such as Tontada Siddalinga and Shanmukhaswami. The shelf also holds Sarvajna's tripadis.",
     byAuthor: true,
     aliases: ["vachana", "vachanas", "vachanagalu", "vachanagal", "tripadi", "tripadigalu", "ವಚನ", "ವಚನಗಳು", "ತ್ರಿಪದಿ"],
   },
@@ -48,7 +48,7 @@ export const SHELVES: Shelf[] = [
     kn: "ತತ್ವಪದಗಳು",
     en: "Tatvapadas",
     one: "tatvapada",
-    intro: "Tatvapadas of Shishunala Sharif, the 19th century poet and saint of Shishunala.",
+    intro: "Tatvapadas of Shishunala Sharif, the 19th-century poet and saint of Shishunala.",
     byAuthor: true,
     aliases: ["tatvapada", "tatvapadagalu", "tattvapada", "ತತ್ವಪದ", "ತತ್ವಪದಗಳು"],
   },
@@ -66,7 +66,7 @@ export const SHELVES: Shelf[] = [
     kn: "ಕವನಗಳು",
     en: "Poems",
     one: "poem",
-    intro: "Poems by Kannada poets whose work is in the public domain, starting with T. P. Kailasam.",
+    intro: "Poems by T. P. Kailasam (1884 to 1946), the playwright and poet.",
     byAuthor: true,
     aliases: ["kavana", "kavanagalu", "kavite", "kavitegalu", "poem", "poems", "poetry", "ಕವನ", "ಕವನಗಳು", "ಕವಿತೆ"],
   },
@@ -75,7 +75,7 @@ export const SHELVES: Shelf[] = [
     kn: "ಗಾದೆಗಳು",
     en: "Proverbs",
     one: "proverb",
-    intro: "Traditional Kannada proverbs, the sayings people have passed on for generations.",
+    intro: "Traditional Kannada proverbs, as collected on Kannada Wikiquote.",
     byAuthor: false,
     aliases: ["gade", "gadegalu", "gaade", "gaadegalu", "proverb", "proverbs", "saying", "sayings", "ಗಾದೆ", "ಗಾದೆಗಳು", "ಗಾದೆ ಮಾತು"],
   },

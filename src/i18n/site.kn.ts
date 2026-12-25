@@ -9,6 +9,8 @@ export const SITE_KN: SiteStrings = {
     converters: "ಪರಿವರ್ತಕಗಳು",
     typing: "ಟೈಪಿಂಗ್ ಮತ್ತು ಅಕ್ಷರಗಳು",
     org: "ಓಪನ್ ಕನ್ನಡ",
+    literature: "ಸಾಹಿತ್ಯ",
+    library: "ಕನ್ನಡ ಸಾಹಿತ್ಯ",
     allPages: "ಎಲ್ಲ ಪುಟಗಳು",
     more: "ಇನ್ನಷ್ಟು",
     less: "ಕಡಿಮೆ",

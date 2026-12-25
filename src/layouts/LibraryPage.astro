@@ -4,8 +4,12 @@ import serifFont from "../fonts/neha-serif-kannada-wght.woff2?url";
 
 import Breadcrumbs, { type Crumb } from "../components/Breadcrumbs.astro";
 import { INDEXED } from "../content/literature/library.ts";
+import { HOMES } from "../content/pages.ts";
+import { pagePath } from "../content/site.ts";
 import type { Head } from "../lib/head.ts";
-import { scriptJson } from "../lib/seo.ts";
+import { markdownPath } from "../lib/agent-text.ts";
+import { libraryJsonLd, type Work } from "../literature/json-ld.ts";
+import { absolute, scriptJson } from "../lib/seo.ts";
 import Shell from "./Shell.astro";
 
 interface Props {
@@ -18,13 +22,15 @@ interface Props {
   h1Lang?: "kn" | undefined;
   /** A Kannada name after an English heading. */
   h1Kn?: string | undefined;
-  /** The JSON-LD graph, once the library is indexed. */
-  jsonLd?: Record<string, unknown> | undefined;
-  /** The page sets a text in Neha Serif, which then loads with the page so the text does not reflow. */
-  serif?: boolean;
+  /** On a text page, the text, for the JSON-LD graph. */
+  work?: Work | undefined;
+  /** The page shows 1 text, set in Neha Serif, which then loads with the page so the text does not reflow. A text has no markdown mirror. */
+  text?: boolean;
 }
-const { path, title, description, trail, h1, h1Lang, h1Kn, jsonLd, serif = false } = Astro.props;
+const { path, title, description, trail, h1, h1Lang, h1Kn, work, text = false } = Astro.props;
 const site = Astro.site ? new URL(import.meta.env.BASE_URL, Astro.site) : null;
+const home = HOMES.en;
+const jsonLd = libraryJsonLd({ path, title, description, trail: [{ name: home.name, path: pagePath(home.slug) }, ...trail], work }, (p) => absolute(p, site));
 const head: Head = {
   title,
   description,
@@ -34,13 +40,13 @@ const head: Head = {
   ogTitle: h1,
   ogImage: "/og/home.png",
   ogImageAlt: "Open Kannada",
-  jsonLd: INDEXED && jsonLd ? scriptJson(jsonLd) : null,
-  markdown: null,
+  jsonLd: INDEXED ? scriptJson(jsonLd) : null,
+  markdown: INDEXED && !text ? markdownPath(path) : null,
   alternates: [],
 };
 ---
 <Shell head={head} page={{ slug: path.slice(1, -1) }}>
-  {serif && <link slot="head" rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />}
+  {text && <link slot="head" rel="preload" href={serifFont} as="font" type="font/woff2" crossorigin />}
   <div class="library wrap-prose">
     <Breadcrumbs trail={trail} />
     <h1 class="library-title" lang={h1Lang}>{h1}{h1Kn && <span class="library-title-kn" lang="kn">{h1Kn}</span>}</h1>

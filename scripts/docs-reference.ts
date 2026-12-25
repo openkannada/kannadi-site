@@ -31,32 +31,29 @@ function kannadiPage(): string {
 
 function kspellPage(): string {
   const dir = clone("kannada-spell/index", "kannada-spell");
-  const commit = run("git", ["rev-parse", "--short", "HEAD"], dir);
   const commands = ["analyze", "stem", "paradigm", "phonetic"];
   return helpPage(
     "kspell command reference",
     "The options of kspell, the command that analyzes, stems and matches Kannada words, generated from its help text.",
-    `Generated from the help text of \`kspell\` at kannada-spell commit ${commit}. The commands not shown here build and measure the dictionary; [docs/building.md](https://github.com/openkannada/kannada-spell/blob/main/docs/building.md) covers them.`,
+    `Generated from the help text of \`kspell\` in [kannada-spell](https://github.com/openkannada/kannada-spell). The commands not shown here build and measure the dictionary; [docs/building.md](https://github.com/openkannada/kannada-spell/blob/main/docs/building.md) covers them.`,
     [["kspell", run("kspell", ["--help"])], ...commands.map((c): [string, string] => [`kspell ${c}`, run("kspell", [c, "--help"])])],
   );
 }
 
 function kbenchPage(): string {
   const dir = clone("kannada-llm-bench/index", "kannada-llm-bench");
-  const commit = run("git", ["rev-parse", "--short", "HEAD"], dir);
   const kbench = (args: string[]) => run("uv", ["run", "--quiet", "kbench", ...args], dir);
   const commands = ["token-tax", "token-tax-chart", "suite-build", "suite-shortcuts", "run", "report"];
   return helpPage(
     "kbench command reference",
     "Every command and option of kbench, the kannada-llm-bench command, generated from its help text.",
-    `Generated from the help text of \`kbench\` at kannada-llm-bench commit ${commit}.`,
+    `Generated from the help text of \`kbench\` in [kannada-llm-bench](https://github.com/openkannada/kannada-llm-bench).`,
     [["kbench", kbench(["--help"])], ...commands.map((c): [string, string] => [`kbench ${c}`, kbench([c, "--help"])])],
   );
 }
 
 function legacyPage(): string {
   const dir = clone("legacy-encodings/index", "legacy-encodings");
-  const commit = run("git", ["rev-parse", "--short", "HEAD"], dir);
   const [rows, api, fields] = run("python3", [join(process.cwd(), "scripts/docs-reference-legacy.py")], dir).split(/\n?@@/);
   return `---
 title: legacy-encodings reference
@@ -66,7 +63,7 @@ sidebar:
   order: 9
 ---
 
-Generated from legacy-encodings commit ${commit}: the layouts from \`tables/layouts.json\` and \`tables/json\`, and the functions from \`reference/kle.py\`. The [specification](https://github.com/openkannada/legacy-encodings/blob/main/spec/kle.md) defines every field and step.
+Generated from the [legacy-encodings](https://github.com/openkannada/legacy-encodings) repository: the layouts from \`tables/layouts.json\` and \`tables/json\`, and the functions from \`reference/kle.py\`. The [specification](https://github.com/openkannada/legacy-encodings/blob/main/spec/kle.md) defines every field and step.
 
 ## Layouts
 

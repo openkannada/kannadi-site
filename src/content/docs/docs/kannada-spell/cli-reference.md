@@ -6,7 +6,7 @@ sidebar:
   order: 9
 ---
 
-Generated from the help text of `kspell` at kannada-spell commit 077ed5c. The commands not shown here build and measure the dictionary; [docs/building.md](https://github.com/openkannada/kannada-spell/blob/main/docs/building.md) covers them.
+Generated from the help text of `kspell` in [kannada-spell](https://github.com/openkannada/kannada-spell). The commands not shown here build and measure the dictionary; [docs/building.md](https://github.com/openkannada/kannada-spell/blob/main/docs/building.md) covers them.
 
 ## kspell
 
@@ -16,7 +16,7 @@ Builds and measures the Kannada spelling dictionary and analyzer
 Usage: kspell <COMMAND>
 
 Commands:
-  corpus            Splits a Wikipedia XML dump on stdin into training and test word counts
+  corpus            Splits a Wikipedia XML dump on stdin, or a folder of text documents, into training and test word counts, and counts the training documents each word occurs in
   lexicon           Builds the lexicon from Alar, the closed-class list and the training counts
   induce            Adds stems induced from the training counts to a lexicon
   hunspell          Writes the Hunspell .aff and .dic files from the lexicon

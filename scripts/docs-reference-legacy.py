@@ -9,7 +9,7 @@ import kle  # noqa: E402
 
 for meta in json.loads(pathlib.Path("tables/layouts.json").read_text(encoding="utf-8"))["layouts"]:
     t = json.loads(pathlib.Path("tables/json", meta["id"] + ".json").read_text(encoding="utf-8"))
-    cells = [f"`{t['id']}`", t["name"], ", ".join(t["aliases"]) or " ", ", ".join(t["fonts"]), str(len(t["entries"])), t["source"]["commit"][:7]]
+    cells = [f"`{t['id']}`", t["name"], ", ".join(t["aliases"]) or " ", ", ".join(t["fonts"]), str(len(t["entries"]))]
     print("| " + " | ".join(cells) + " |")
 print("@@")
 for name in ["load_tables", "detect", "read", "font_info", "font_key"]:

@@ -113,7 +113,7 @@ python3 conformance/run.py --markdown --no-detect --no-fonts --layouts nudi,akru
 | akruti | 125 | 125 (100.0%) | 125 (100.0%) | 100.00% | 100.00% | 125 | not tested | | | |
 ```
 
-A limited run exits with 1, since it cannot show conformance. The protocol, with the `detect` and `font` operations, is in [conformance/README.md](https://github.com/openkannada/legacy-encodings/blob/main/conformance/README.md). `--cases benchmark/lines` runs the benchmark of government PDF lines in place of the test lines.
+`grep` keeps only the table here. Without it, the run also lists the edge cases that failed, and it exits with 1, since a limited run cannot show conformance. The protocol, with the `detect` and `font` operations, is in [conformance/README.md](https://github.com/openkannada/legacy-encodings/blob/main/conformance/README.md). `--cases benchmark/lines` runs the benchmark of government PDF lines in place of the test lines.
 
 ## Results
 

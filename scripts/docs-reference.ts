@@ -66,8 +66,8 @@ Generated from the [legacy-encodings](https://github.com/openkannada/legacy-enco
 
 ## Layouts
 
-| Id | Name | Aliases | Fonts | Entries | From kannadi |
-|---|---|---|---|---|---|
+| Id | Name | Aliases | Fonts | Entries |
+|---|---|---|---|---|
 ${rows!.trim()}
 
 ## Reference reader

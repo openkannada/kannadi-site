@@ -10,13 +10,13 @@ Generated from the [legacy-encodings](https://github.com/openkannada/legacy-enco
 
 ## Layouts
 
-| Id | Name | Aliases | Fonts | Entries | From kannadi |
-|---|---|---|---|---|---|
-| `nudi` | Nudi | baraha | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi | 156 | 1a3f0b5 |
-| `akruti` | Akruti |   | AkrutiKndPadma, AkrutiKndPadmaDemi | 184 | 1a3f0b5 |
-| `shree-lipi` | Shree-Lipi |   | Shree-Kan-0850 | 174 | 1a3f0b5 |
-| `nudi-b` | Nudi B-Akshara |   | NudiB-Akshar | 184 | 1a3f0b5 |
-| `kan-eng` | Kan-Eng |   | Kan-EngPraja, Kan-EngDeepa, Kan-EngKarn, Kan-EngVani, Kan-EngUsha | 178 | 1a3f0b5 |
+| Id | Name | Aliases | Fonts | Entries |
+|---|---|---|---|---|
+| `nudi` | Nudi | baraha | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi | 156 |
+| `akruti` | Akruti |   | AkrutiKndPadma, AkrutiKndPadmaDemi | 184 |
+| `shree-lipi` | Shree-Lipi |   | Shree-Kan-0850 | 174 |
+| `nudi-b` | Nudi B-Akshara |   | NudiB-Akshar | 184 |
+| `kan-eng` | Kan-Eng |   | Kan-EngPraja, Kan-EngDeepa, Kan-EngKarn, Kan-EngVani, Kan-EngUsha | 178 |
 
 ## Reference reader
 

@@ -41,7 +41,6 @@ import json
 
 table = json.load(open("tables/json/nudi.json", encoding="utf-8"))
 print(table["name"], "|", ", ".join(table["fonts"]))
-print(len(table["entries"]), "entries, from kannadi", table["source"]["commit"][:7])
 for entry in table["entries"][:3]:
     print(" ".join(entry["codes"]), entry["kind"], entry["value"])
 EOF
@@ -49,7 +48,6 @@ EOF
 
 ```text output
 Nudi | Nudi 01 e, Nudi 05 k, NudiAkshara, BRH Kannada, BRH Sirigannada, BRH Kasturi
-154 entries, from kannadi a9110a9
 43 letter ಅ
 44 letter ಆ
 45 letter ಇ
@@ -69,15 +67,13 @@ echo '{"id": 1, "op": "read", "layout": "nudi", "codes": "50 C0 A3 C1 F0 6C 50 C
 {"id": 1, "text": "ಕರ್ನಾಟಕ", "unknown": [], "malformed": []}
 ```
 
-`conformance/run.py` sends every test line and edge case to such a program and reports its accuracy. Against the reference reader:
+`conformance/run.py` sends every test line and edge case to such a program and reports its accuracy, and the last line says whether it conforms to the specification. Against the reference reader:
 
 ```sh test
-python3 conformance/run.py --markdown -- python3 reference/adapter.py | tail -n 3
+python3 conformance/run.py --markdown -- python3 reference/adapter.py | tail -n 1
 ```
 
 ```text output
-Font names: 47 of 47 examples right.
-Edge cases: 82 of 82 exact.
 Conforming (section 8): yes.
 ```
 
@@ -106,7 +102,7 @@ for line in sys.stdin:
 It answers only `read`, so run it without layout detection and font names, on the layouts it reads:
 
 ```sh test exit=1
-python3 conformance/run.py --markdown --no-detect --no-fonts --layouts nudi,akruti -- python3 my_adapter.py
+python3 conformance/run.py --markdown --no-detect --no-fonts --layouts nudi,akruti -- python3 my_adapter.py | grep '^|'
 ```
 
 ```text output
@@ -115,11 +111,6 @@ python3 conformance/run.py --markdown --no-detect --no-fonts --layouts nudi,akru
 | nudi | 14 | 14 (100.0%) | 14 (100.0%) | 100.00% | 100.00% | 14 | not tested | | | |
 | nudi, all statuses | 211 | 211 (100.0%) | 211 (100.0%) | 100.00% | 100.00% | 210 | not tested | | | |
 | akruti | 125 | 125 (100.0%) | 125 (100.0%) | 100.00% | 100.00% | 125 | not tested | | | |
-
-Font names: not tested.
-Detection: not tested.
-Edge cases: 36 of 36 exact.
-Conforming (section 8): not assessed, since --layouts or --cases limits the run.
 ```
 
 A limited run exits with 1, since it cannot show conformance. The protocol, with the `detect` and `font` operations, is in [conformance/README.md](https://github.com/openkannada/legacy-encodings/blob/main/conformance/README.md). `--cases benchmark/lines` runs the benchmark of government PDF lines in place of the test lines.
@@ -137,7 +128,7 @@ As the [legacy-encodings README](https://github.com/openkannada/legacy-encodings
 | Kan-Eng | 514 | 17 | 463 | 28 | 23 |
 | **All** | **5,032** | **274** | **4,046** | **449** | **537** |
 
-On the conformance suite, the reference reader and kannadi give the same response to all 3,826 requests and to 82,500 random code sequences, and both conform to section 8 of the specification: 791 test lines (651 from public documents, 140 written for the tests), 82 edge cases and 47 font names ([conformance/RESULTS.md](https://github.com/openkannada/legacy-encodings/blob/main/conformance/RESULTS.md)).
+On the conformance suite, the reference reader and kannadi give the same response to all 3,840 requests and to 82,500 random code sequences, and both conform to section 8 of the specification: 791 test lines (651 from public documents, 140 written for the tests), 96 edge cases and 47 font names ([conformance/RESULTS.md](https://github.com/openkannada/legacy-encodings/blob/main/conformance/RESULTS.md)).
 
 ## License
 

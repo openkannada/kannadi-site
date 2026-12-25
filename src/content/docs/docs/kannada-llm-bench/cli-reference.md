@@ -6,7 +6,7 @@ sidebar:
   order: 9
 ---
 
-Generated from the help text of `kbench` at kannada-llm-bench commit c1364ae.
+Generated from the help text of `kbench` in [kannada-llm-bench](https://github.com/openkannada/kannada-llm-bench).
 
 ## kbench
 

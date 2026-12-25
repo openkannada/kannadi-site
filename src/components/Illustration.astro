@@ -9,9 +9,10 @@ interface Props {
   /** For convert: the text before and after, such as a tool page's own sample. */
   from?: string;
   to?: string;
+  tiles?: string[];
   class?: string;
 }
-const { name, from = "PÀ£ÀßqÀ", to = "ಕನ್ನಡ", class: className } = Astro.props;
+const { name, tiles, from = "PÀ£ÀßqÀ", to = "ಕನ್ನಡ", class: className } = Astro.props;
 const id = `illo-${name}`;
 const kannada = (s: string) => /[ಀ-೿]/.test(s);
 const typed = [
@@ -56,7 +57,7 @@ const typed = [
   )}
   {name === "letters" && (
     <g class="illo-art">
-      {["ಕ", "ಕಾ", "ಕಿ", "ಕೀ"].map((l, i) => (
+      {(tiles ?? ["ಕ", "ಕಾ", "ಕಿ", "ಕೀ"]).map((l, i) => (
         <g transform={`translate(${36 + i * 64} 74)`}>
           <g class={`illo-tile illo-t${i}`}>
             <rect width="56" height="92" rx="14" class="illo-tile-bg" />

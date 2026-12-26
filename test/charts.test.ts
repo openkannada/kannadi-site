@@ -38,6 +38,14 @@ test("the page shows a small copy of the chart, not the 274 KB print image", () 
   assert.match(component, /<img src=\{href\(previewPath\(chart\)\)\}/);
 });
 
+test("the chart comes after the letters, with a link to it above them", () => {
+  const layout = read("src/layouts/ReferencePage.astro").toString();
+  const at = (text: string) => layout.lastIndexOf(text);
+  assert.ok(at("<PrintableChart") > at("<NumbersTable") && at("<PrintableChart") > at("<KagunitaTable") && at("<PrintableChart") < at("<Faq"));
+  assert.ok(at('href="#chart-heading"') > 0 && at('href="#chart-heading"') < at("<AlphabetTables"));
+  assert.match(read("src/components/PrintableChart.astro").toString(), /<h2 id="chart-heading">/);
+});
+
 test("the kagunita chart has every consonant with every sign, and the alphabet chart every letter and digit", () => {
   const grid = CONSONANTS.flatMap((c) => SIGNS.map((s) => c + s));
   assert.deepEqual(letters(chartHtml("kannada-kagunita-chart").split("<tbody>")[1]!), grid);

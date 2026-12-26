@@ -32,6 +32,8 @@ export interface Phone {
   id: "android" | "iphone";
   name: string;
   setup: Way;
+  /** Between the setup and the ways to write, with the name of the send section. Trusted HTML. */
+  choose: (send: string) => string;
   ways: Way[];
 }
 
@@ -42,8 +44,6 @@ export interface Guide {
   shareText: string;
   sheet: string;
   hint: string;
-  /** Between the setup and the ways to write, with the name of the send section. Trusted HTML. */
-  choose: (send: string) => string;
   send: Way;
   phones: Phone[];
   /** Trusted HTML. */
@@ -69,7 +69,6 @@ const EN: Guide = {
   shareText: "How to type Kannada in WhatsApp, with pictures:",
   sheet: "Print the A4 sheet",
   hint: "Message",
-  choose: (send) => `Now write your message. Pick 1 way, then go to ${send}.`,
   send: {
     id: "send",
     title: "Send it",
@@ -105,6 +104,7 @@ const EN: Guide = {
           { text: "Tap the message box.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `Now write your message. Pick 1 way, then go to ${send}.`,
       ways: [
         {
           id: "android-english",
@@ -165,6 +165,7 @@ const EN: Guide = {
           { text: "Tap the message box.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `Now write your message. Pick 1 way. If you type, go to ${send} next.`,
       ways: [
         {
           id: "iphone-english",
@@ -208,7 +209,6 @@ const KN: Guide = {
   shareText: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ, ಚಿತ್ರಗಳೊಂದಿಗೆ:",
   sheet: "A4 ಹಾಳೆಯನ್ನು ಪ್ರಿಂಟ್ ಮಾಡಿ",
   hint: "ಸಂದೇಶ",
-  choose: (send) => `ಈಗ ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯಿರಿ. ಒಂದು ವಿಧಾನವನ್ನು ಆರಿಸಿ, ನಂತರ ${send} ಭಾಗಕ್ಕೆ ಹೋಗಿ.`,
   send: {
     id: "send",
     title: "ಕಳುಹಿಸಿ",
@@ -244,6 +244,7 @@ const KN: Guide = {
           { text: "ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `ಈಗ ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯಿರಿ. ಒಂದು ವಿಧಾನವನ್ನು ಆರಿಸಿ, ನಂತರ ${send} ಭಾಗಕ್ಕೆ ಹೋಗಿ.`,
       ways: [
         {
           id: "android-english",
@@ -304,6 +305,7 @@ const KN: Guide = {
           { text: "ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `ಈಗ ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯಿರಿ. ಒಂದು ವಿಧಾನವನ್ನು ಆರಿಸಿ. ಟೈಪ್ ಮಾಡಿದರೆ, ನಂತರ ${send} ಭಾಗಕ್ಕೆ ಹೋಗಿ.`,
       ways: [
         {
           id: "iphone-english",

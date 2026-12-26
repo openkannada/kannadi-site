@@ -29,7 +29,7 @@ function side(phone: Phone): string {
     .join("");
   return `<main><h1>${page.h1}: ${phone.name}</h1>
 <h2>${phone.setup.title}</h2><ol class="setup">${phone.setup.steps.map((s, i, all) => step(s, i, all.findIndex((t) => t.shot === s.shot) === i)).join("")}${help ? `<li class="help">${help}</li>` : ""}</ol>
-<p class="choose">${guide.choose(guide.send.title)}</p>
+<p class="choose">${phone.choose(guide.send.title)}</p>
 <div class="ways">${ways}</div>
 <footer><span><strong>${guide.send.title}.</strong> ${guide.send.steps[0]!.text}</span><b>${LIVE.host}${pagePath(page.slug)}</b></footer></main>`;
 }

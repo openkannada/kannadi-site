@@ -45,7 +45,7 @@ const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phon
           </ol>
           {steps.at(-1)!.help && <div class="shot-help">{steps.at(-1)!.help!.map((note) => <p set:html={note} />)}</div>}
         </>))}
-        {way === phone.setup && <p class="choose" set:html={guide.choose(`<a href="#${phone.id}-send">${guide.send.title}</a>`)} />}
+        {way === phone.setup && <p class="choose" set:html={phone.choose(`<a href="#${phone.id}-send">${guide.send.title}</a>`)} />}
       </section>
     ))}
   </section>

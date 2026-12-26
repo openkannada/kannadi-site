@@ -59,9 +59,9 @@ test("the help for a missing gear and another keyboard is at the gear's step, on
 });
 
 test("the ways to write are named as a choice that ends at Send it, on the page and the sheet", () => {
-  for (const guide of Object.values(WHATSAPP)) assert.ok(guide.choose(guide.send.title).includes(guide.send.title));
-  assert.match(read("src/components/WhatsAppGuide.astro").toString(), /way === phone\.setup && [^\n]*guide\.choose/);
-  assert.equal(SHEET_HTML.split(WHATSAPP.en.choose(WHATSAPP.en.send.title)).length - 1, 2);
+  for (const guide of Object.values(WHATSAPP)) for (const phone of guide.phones) assert.ok(phone.choose(guide.send.title).includes(guide.send.title));
+  assert.match(read("src/components/WhatsAppGuide.astro").toString(), /way === phone\.setup && [^\n]*phone\.choose/);
+  for (const phone of WHATSAPP.en.phones) assert.equal(SHEET_HTML.split(phone.choose(WHATSAPP.en.send.title)).length, 2, phone.id);
 });
 
 test("the Kannada guide shows the same pictures in the same order, and waits for a native reader", () => {
@@ -69,6 +69,12 @@ test("the Kannada guide shows the same pictures in the same order, and waits for
   assert.deepEqual(shape(WHATSAPP.kn), shape(WHATSAPP.en));
   assert.equal(ALL_PAGES.find((p) => p.slug === `kn/${SLUG}`)?.needsReview, true);
   assert.equal(PAGES.find((p) => p.slug === SLUG)?.twin, undefined, "no link to the draft");
+});
+
+test("only typing leads to Send it on an iPhone, since its voice message sends itself", () => {
+  assert.match(WHATSAPP.en.phones[1]!.choose("Send it"), /If you type, go to Send it/);
+  assert.match(WHATSAPP.kn.phones[1]!.choose("ಕಳುಹಿಸಿ"), /ಟೈಪ್ ಮಾಡಿದರೆ/);
+  for (const guide of Object.values(WHATSAPP)) assert.doesNotMatch(guide.phones[0]!.choose("x"), /If you type|ಟೈಪ್ ಮಾಡಿದರೆ/);
 });
 
 test("the iPhone's speaking way sends a voice message, since iPhone dictation has no Kannada", () => {

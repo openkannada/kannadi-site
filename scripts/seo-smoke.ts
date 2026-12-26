@@ -48,6 +48,11 @@ function target(href: string, from: string): string | null {
   return path.endsWith("/") ? `${path}index.html` : path;
 }
 
+// Each English converter page's direction: a link to it, in menus and footers too, never names another one.
+const DIRECTIONS = new Map(
+  PAGES.flatMap((p) => (p.kind === "tool" && p.converter && (p.lang ?? "en") === "en" ? [[`${pagePath(p.slug)}index.html`, `${p.converter.from} to ${p.converter.to}`] as const] : [])),
+);
+
 for (const page of PAGES) {
   const path = pagePath(page.slug);
   const where = path;
@@ -149,6 +154,10 @@ for (const page of PAGES) {
     if (ref.startsWith("#") || ref.startsWith("data:")) continue;
     const t = target(ref, path);
     if (t && !existsSync(file(t))) fail(where, `broken link ${ref}`);
+    const direction = t && a.tagName === "A" && (page.lang ?? "en") === "en" ? DIRECTIONS.get(t) : undefined;
+    const name = `${a.textContent} ${a.getAttribute("aria-label") ?? ""} ${a.getAttribute("title") ?? ""}`.replace(/\s+/g, " ");
+    const named = [...DIRECTIONS.values()].filter((d) => name.toLowerCase().includes(d.toLowerCase()));
+    if (direction && named.length && !named.includes(direction)) fail(where, `a link to ${ref} reads "${name.trim()}", which names another converter`);
   }
 }
 

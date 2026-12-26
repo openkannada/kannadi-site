@@ -139,4 +139,7 @@ test("each measured result matches the library's stored result, and says the wor
   // Everywhere else the site gives the figure, it describes the same words the same way.
   const everywhere = [JSON.stringify(ALL_PAGES), readFileSync(new URL("../src/content/press.ts", import.meta.url), "utf8")].join("\n");
   for (const said of everywhere.match(/[^".]*9,047[^".]*/g) ?? []) assert.ok(said.includes(`${words} words typed on ${pages} Karnataka government pages in ${year}`) || said.includes(kannada), said);
+
+test("no Kannada page promises that text with no marks converted correctly", () => {
+  assert.doesNotMatch(JSON.stringify(ALL_PAGES), /ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ/);
 });

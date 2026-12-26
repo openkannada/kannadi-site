@@ -196,7 +196,7 @@ const PRIVATE: Faq = {
 };
 const CHECKED: Faq = {
   q: "How do I know the conversion is right?",
-  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix. Text with no marks converted cleanly.",
+  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix.",
 };
 /** PRIVATE for a converter page, which keeps nothing in the browser. */
 const PRIVATE_BOXES: Faq = {
@@ -205,7 +205,7 @@ const PRIVATE_BOXES: Faq = {
 };
 const CHECKED_BOXES: Faq = {
   q: CHECKED.q,
-  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Text with no marks converted cleanly.",
+  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees English words; paste from Word or upload the file to keep English as it is.",
 };
 const BACK_TO_NUDI_BOXES: Faq = {
   q: "Can it convert Unicode back to Nudi?",
@@ -393,7 +393,7 @@ export const ALL_PAGES: Page[] = [
     howTitle: "How to convert a Nudi file to Unicode",
     steps: [
       "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
-      "Read the Unicode in the other box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
+      "Read the result in the <b>Unicode</b> box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
       "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
     ],
     faq: [
@@ -1286,7 +1286,7 @@ export const ALL_PAGES: Page[] = [
     howTitle: "ನುಡಿ ಫೈಲ್ ಅನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುವ ವಿಧಾನ",
     steps: [
       "ನುಡಿ ಪಠ್ಯವನ್ನು <b>ನುಡಿ</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ. ಫೈಲ್‌ನಲ್ಲಿ ನುಡಿ, ಬರಹ ಅಥವಾ ಆಕೃತಿ ಫಾಂಟ್‌ನಲ್ಲಿರುವ ಪಠ್ಯ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ, ಇಂಗ್ಲಿಷ್ ಇಂಗ್ಲಿಷಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
-      "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ ಇನ್ನೊಂದು ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಯೂನಿಕೋಡ್ ಕಾಣುತ್ತದೆ. ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಗ್ಲಿಫ್ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಾಗುತ್ತದೆ; ಅದನ್ನು ಸರಿಪಡಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ.",
+      "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ <b>ಯೂನಿಕೋಡ್</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಫಲಿತಾಂಶ ಕಾಣುತ್ತದೆ. ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಗ್ಲಿಫ್ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಾಗುತ್ತದೆ; ಅದನ್ನು ಸರಿಪಡಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ.",
       "ಯೂನಿಕೋಡ್ ಅನ್ನು ಎಲ್ಲಿ ಬೇಕಾದರೂ ಅಂಟಿಸಲು <b>ನಕಲಿಸು</b>, ಅಥವಾ Word ಫೈಲ್‌ಗಾಗಿ <b>ಡೌನ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
     ],
     faq: [
@@ -1300,7 +1300,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
-        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ ಫಲಿತಾಂಶದಲ್ಲಿ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಗುರುತು ಏನು ಎಂದು ನೋಡಿ ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ. ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ ಪರಿವರ್ತನೆಯಾಗಿದೆ.",
+        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ ಫಲಿತಾಂಶದಲ್ಲಿ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಗುರುತು ಏನು ಎಂದು ನೋಡಿ ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ. ಸಾದಾ ಪಠ್ಯದಲ್ಲಿರುವ ಇಂಗ್ಲಿಷ್ ಕೂಡ ನುಡಿಯಾಗಿಯೇ ಪರಿವರ್ತನೆಯಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಇಂಗ್ಲಿಷ್ ಪದಗಳು ಕಂಡರೆ ಪುಟ ತಿಳಿಸುತ್ತದೆ; ಇಂಗ್ಲಿಷ್ ಹಾಗೆಯೇ ಉಳಿಯಲು Word ಫೈಲ್‌ನಿಂದ ಅಂಟಿಸಿ ಅಥವಾ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
       },
       {
         q: "ನನ್ನ ಪಠ್ಯ ಎಲ್ಲಿಗಾದರೂ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆಯೇ?",
@@ -1406,7 +1406,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
-        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ, ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರದ ಪ್ರತಿ ಚಿಹ್ನೆಯನ್ನೂ ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಗುರುತನ್ನು ಆರಿಸಿದರೆ ಅದು ಏನು ಎಂದು ಕಾಣುತ್ತದೆ, ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಬಹುದು. ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ ಪರಿವರ್ತನೆಯಾಗಿದೆ.",
+        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ, ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರದ ಪ್ರತಿ ಚಿಹ್ನೆಯನ್ನೂ ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಗುರುತನ್ನು ಆರಿಸಿದರೆ ಅದು ಏನು ಎಂದು ಕಾಣುತ್ತದೆ, ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಬಹುದು.",
       },
       // Spell check, not yet read by a native reader.
       {

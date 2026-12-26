@@ -23,13 +23,15 @@ const illo = illustrationFor(page);
 <Base page={page}>
   <PageHero page={page} illo={illo} />
   <div class="prose-kn wrap-column">
-    {page.chart && <PrintableChart chart={page.chart} />}
+    {page.chart && <p class="chart-link"><a href="#chart-heading">{page.chart.heading}</a></p>}
     {page.table === "alphabet" && <AlphabetTables />}
     {page.table === "kagunita" && <KagunitaTable />}
     {page.table === "ottakshara" && <OttaksharaTable />}
     {page.table === "numbers" && <NumbersTable />}
     {page.table in WORD_LISTS && <WordLists topic={page.table as Topic} />}
     {page.table in LESSONS && <Lesson topic={page.table as LessonTopic} />}
+    {/* On a phone's first screen the picture would hold up the largest paint. */}
+    {page.chart && <PrintableChart chart={page.chart} />}
     <Faq faq={page.faq} lang={page.lang ?? "en"} />
   </div>
 </Base>

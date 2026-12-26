@@ -172,13 +172,15 @@
   font-size: 1.375rem;
 }
 .words .word,
-.words tbody th,
-.words .where {
+.words tbody th {
   line-height: 2.25rem;
 }
-.words tbody th,
-.words .where {
+.words tbody th {
   @apply align-top;
+}
+.words .note {
+  @apply block pb-1 text-[0.9375rem] font-normal text-muted-foreground;
+  line-height: 1.5rem;
 }
 
 /* School grammar: each word with its meaning under it, so 2 columns fit a phone. */

@@ -17,14 +17,13 @@ const lists = WORD_LISTS[topic];
     {list.lead && <p set:html={list.lead} />}
     <div class="table-scroll">
       <table class="numbers words" aria-labelledby={`list-${i + 1}`}>
-        <thead><tr><th scope="col">English</th><th scope="col">Kannada</th><th scope="col">Say it</th>{list.note && <th scope="col">{list.note}</th>}</tr></thead>
+        <thead><tr><th scope="col">English</th><th scope="col">Kannada</th><th scope="col">Say it</th></tr></thead>
         <tbody>
           {list.words.map((w) => (
             <tr>
-              <th scope="row">{w.en}</th>
+              <th scope="row">{w.en}{w.note && <span class="note" set:html={w.note} />}</th>
               <td class="word-kn" lang="kn">{[w.kn, ...(w.also ?? [])].map((x) => <span class="word">{x}</span>)}</td>
               <td class="say">{[w.kn, ...(w.also ?? [])].map((x) => <span class="word">{sayPlain(x)}</span>)}</td>
-              {list.note && <td class="where" set:html={w.note} />}
             </tr>
           ))}
         </tbody>

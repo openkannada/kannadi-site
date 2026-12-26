@@ -6,7 +6,7 @@ export interface Word {
   kn: string;
   /** Other common words for the same thing. */
   also?: string[];
-  /** A last column, where the list has one; trusted HTML. */
+  /** A line under the English name; trusted HTML. */
   note?: string;
 }
 
@@ -14,8 +14,6 @@ export interface WordList {
   title: string;
   /** Trusted HTML. */
   lead?: string;
-  /** The heading of the last column. */
-  note?: string;
   words: Word[];
 }
 
@@ -34,9 +32,8 @@ export const WORD_LISTS: Record<Topic, WordList[]> = {
       ],
     },
     {
-      title: "The 12 months of the Hindu calendar",
-      lead: `Festivals follow these months. Ugadi is the first day of ${kn("ಚೈತ್ರ")}, in March or April. Each month begins the day after a new moon, so its dates move from year to year.`,
-      note: "Around",
+      title: "Months of the Hindu calendar",
+      lead: `Festivals follow these months. Ugadi is the first day of ${kn("ಚೈತ್ರ")}, in March or April. Each month begins the day after a new moon, so its dates move from year to year. Under each name is when it falls.`,
       words: [
         { en: "Chaitra", kn: "ಚೈತ್ರ", note: "March to April" }, { en: "Vaishakha", kn: "ವೈಶಾಖ", note: "April to May" }, { en: "Jyeshtha", kn: "ಜ್ಯೇಷ್ಠ", note: "May to June" },
         { en: "Ashadha", kn: "ಆಷಾಢ", note: "June to July" }, { en: "Shravana", kn: "ಶ್ರಾವಣ", note: "July to August" }, { en: "Bhadrapada", kn: "ಭಾದ್ರಪದ", note: "August to September" },
@@ -48,8 +45,7 @@ export const WORD_LISTS: Record<Topic, WordList[]> = {
   days: [
     {
       title: "Sunday to Saturday",
-      lead: `Each name is a planet, the sun or the moon, with ${kn("ವಾರ")} after it.`,
-      note: "Named after",
+      lead: `Each name is a planet, the sun or the moon, with ${kn("ವಾರ")} after it. Under each day is what it is named after.`,
       words: [
         { en: "Sunday", kn: "ಭಾನುವಾರ", also: ["ಆದಿತ್ಯವಾರ"], note: `the sun, ${kn("ಭಾನು")}` }, { en: "Monday", kn: "ಸೋಮವಾರ", note: `the moon, ${kn("ಸೋಮ")}` },
         { en: "Tuesday", kn: "ಮಂಗಳವಾರ", note: `Mars, ${kn("ಮಂಗಳ")}` }, { en: "Wednesday", kn: "ಬುಧವಾರ", note: `Mercury, ${kn("ಬುಧ")}` },

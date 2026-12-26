@@ -1,6 +1,8 @@
 import { ALL_PAGES, isEditor, isHome, type FontPage, type Page, type ProjectPage, type ScorecardPage } from "../content/pages.ts";
 import { FONTS, NUDI_ZIP } from "../content/fonts.ts";
 import { SCORECARD } from "../content/scorecard.ts";
+import { CONVERTER_STRINGS } from "../i18n/converter.ts";
+import { fmt } from "../i18n/core.ts";
 import { SITE_STRINGS } from "../i18n/site.ts";
 import { AUTHOR, ORG, SITE, pagePath } from "../content/site.ts";
 
@@ -155,11 +157,18 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
     ];
   }
   const practice = page.kind === "practice";
+  const boxes = page.kind === "tool" ? page.converter : undefined;
+  const features = practice
+    ? page.features
+    : boxes
+      ? CONVERTER_STRINGS[page.lang ?? "en"].features[boxes.direction].map((f) => fmt(f, { from: boxes.from }))
+      : SITE_STRINGS[page.lang ?? "en"].features;
   return [
     {
       "@type": "WebApplication",
       "@id": id("app"),
       name: isEditor(page) ? SITE_STRINGS[page.lang ?? "en"].appName : `${page.h1} by ${SITE.name}`,
+      ...(boxes ? { alternateName: boxes.aka } : {}),
       url,
       description: plainText(page.intro),
       applicationCategory: practice ? "EducationalApplication" : "UtilitiesApplication",
@@ -168,7 +177,7 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
       inLanguage: ["kn", "en"],
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-      featureList: practice ? page.features : SITE_STRINGS[page.lang ?? "en"].features,
+      featureList: features,
       author,
       // The practice widgets run on their own code, not on the kannadi library.
       ...(practice ? {} : { isBasedOn: { "@id": library } }),

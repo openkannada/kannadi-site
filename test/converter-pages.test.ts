@@ -1,0 +1,105 @@
+// Tests that each converter page says which way it converts, in its copy, its links and its structured data: npm test
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { CONVERTERS } from "../src/content/converters.ts";
+import { parseHTML } from "linkedom";
+
+import { ALL_PAGES, EDITOR, HOME, PAGES, type ConverterBoxes, type ToolPage } from "../src/content/pages.ts";
+import { CONVERTER_EN, CONVERTER_KN } from "../src/i18n/converter.ts";
+import { EDITOR_KN } from "../src/i18n/editor.kn.ts";
+import { pageStrings } from "../src/editor/strings.ts";
+import { jsonLd } from "../src/lib/seo.ts";
+
+const plain = (html: string) => html.replace(/<[^>]+>/g, "");
+type BoxPage = ToolPage & { converter: ConverterBoxes };
+const isBoxPage = (p: (typeof ALL_PAGES)[number]): p is BoxPage => p.kind === "tool" && !!p.converter;
+// English only: the Kannada twins name their direction in Kannada, and stay drafts until they are read.
+const converterPages = PAGES.filter(isBoxPage).filter((p) => !p.lang);
+type Node = Record<string, unknown>;
+const app = (page: (typeof PAGES)[number]) => ((jsonLd(page, null, HOME) as { "@graph": Node[] })["@graph"]).find((n) => n["@type"] === "WebApplication")!;
+
+test("a converter page's title, heading, description and intro name its own direction and never the reverse", () => {
+  assert.equal(converterPages.length, CONVERTERS.slugs.length);
+  for (const { slug, title, h1, description, intro, converter: { from, to } } of converterPages) {
+    const forward = `${from} to ${to}`.toLowerCase();
+    const reverse = `${to} to ${from}`.toLowerCase();
+    for (const [what, text] of [["title", title], ["h1", h1]]) assert.ok(text.toLowerCase().includes(forward), `${slug}: the ${what} lacks "${forward}"`);
+    for (const [what, text] of [["title", title], ["h1", h1], ["description", description], ["intro", plain(intro)]]) {
+      const lower = text.toLowerCase();
+      assert.ok(!lower.includes(reverse), `${slug}: the ${what} says "${reverse}"`);
+      if (what === "description" || what === "intro") {
+        assert.ok(lower.indexOf(from.toLowerCase()) >= 0 && lower.indexOf(from.toLowerCase()) < lower.indexOf(to.toLowerCase()), `${slug}: the ${what} names ${to} before ${from}`);
+      }
+    }
+  }
+});
+
+test("every link to a converter page names that page's direction, not the reverse", () => {
+  const copy = JSON.stringify(PAGES) + JSON.stringify(CONVERTERS);
+  let seen = 0;
+  for (const { slug, converter: { from, to } } of converterPages) {
+    for (const [, text = ""] of copy.matchAll(new RegExp(`<a href=\\\\?"/${slug}/\\\\?"[^>]*>(.*?)</a>`, "g"))) {
+      seen++;
+      assert.ok(!plain(text).toLowerCase().includes(`${to} to ${from}`.toLowerCase()), `a link to /${slug}/ reads "${plain(text)}"`);
+    }
+  }
+  assert.ok(seen >= CONVERTERS.slugs.length, "found the links to check");
+});
+
+test("each converter page's structured data lists what that converter does, under the names people search for", () => {
+  const lists = new Set<string>();
+  for (const page of converterPages) {
+    const node = app(page);
+    assert.deepEqual(node.alternateName, page.converter.aka, page.slug);
+    const features = node.featureList as string[];
+    assert.match(features[0]!, page.converter.direction === "to-unicode" ? new RegExp(`^Converts ${page.converter.from} text to Unicode`) : /^Converts Unicode Kannada to Nudi/, page.slug);
+    lists.add(JSON.stringify(features));
+  }
+  assert.equal(lists.size, new Set(converterPages.map((p) => `${p.converter.direction} ${p.converter.from}`)).size, "pages that convert differently list different features");
+  assert.ok(!lists.has(JSON.stringify(app(EDITOR).featureList)), "a converter page lists the editor's features");
+  assert.equal(app(EDITOR).alternateName, undefined);
+});
+
+test("only the converter page puts its direction in a title, so the home page and editor do not compete for it", () => {
+  for (const { slug, converter: { from, to } } of converterPages) {
+    const phrase = `${from} to ${to}`.toLowerCase();
+    const rivals = PAGES.filter((p) => p.slug !== slug && p.title.toLowerCase().includes(phrase)).map((p) => p.slug || "home");
+    assert.deepEqual(rivals, [], `"${phrase}" is also in the title of ${rivals.join(", ")}`);
+  }
+});
+
+test("the 2 Nudi pages have Kannada twins that convert the same way, with Kannada labels, and wait for a native reader", () => {
+  const kannada = ALL_PAGES.filter(isBoxPage).filter((p) => p.lang === "kn");
+  assert.deepEqual(kannada.map((p) => p.slug).sort(), ["kn/nudi-to-unicode", "kn/unicode-to-nudi"]);
+  for (const page of kannada) {
+    const english = ALL_PAGES.filter(isBoxPage).find((p) => p.slug === page.twin)!;
+    assert.equal(english.twin, page.slug, `${english.slug} names its Kannada twin`);
+    assert.equal(page.needsReview, true, `${page.slug} stays off the site until it is read`);
+    assert.equal(page.converter.direction, english.converter.direction);
+    assert.equal(page.converter.reverse, english.converter.reverse && `kn/${english.converter.reverse}`, `${page.slug}: the arrow stays in Kannada`);
+    for (const label of [page.converter.from, page.converter.to]) assert.match(label, /^[\u0C80-\u0CFF\u200C\u200D ]+$/, `${page.slug}: ${label}`);
+  }
+});
+
+test("the Kannada converter strings cover every English one, in Kannada", () => {
+  assert.deepEqual(Object.keys(CONVERTER_KN).sort(), Object.keys(CONVERTER_EN).sort());
+  for (const key of ["paste", "upload", "clear", "copy", "download", "editor", "copied", "unicode"] as const) {
+    assert.match(CONVERTER_KN[key], /[\u0C80-\u0CFF]/, key);
+    assert.notEqual(CONVERTER_KN[key], CONVERTER_EN[key], key);
+  }
+  assert.equal(CONVERTER_KN.features["to-unicode"].length, CONVERTER_EN.features["to-unicode"].length);
+});
+
+test("a converter page's file and Nudi messages come from its own strings, over English", () => {
+  const { files, nudi } = EDITOR_KN;
+  const { document } = parseHTML(`<html lang="kn"><body><section class="conv" data-ui-strings='${JSON.stringify({ files, nudi }).replace(/'/g, "&#39;")}'></section></body></html>`);
+  const S = pageStrings(document as unknown as Document);
+  assert.deepEqual(S.files, files);
+  assert.deepEqual(S.nudi, nudi);
+  assert.ok(S.editor, "keys the page did not give stay English");
+});
+
+test("no Kannada page promises that text with no marks converted correctly", () => {
+  assert.doesNotMatch(JSON.stringify(ALL_PAGES), /ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ/);
+});

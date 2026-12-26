@@ -48,6 +48,11 @@ function target(href: string, from: string): string | null {
   return path.endsWith("/") ? `${path}index.html` : path;
 }
 
+// Each English converter page's direction: a link to it, in menus and footers too, never names another one.
+const DIRECTIONS = new Map(
+  PAGES.flatMap((p) => (p.kind === "tool" && p.converter && (p.lang ?? "en") === "en" ? [[`${pagePath(p.slug)}index.html`, `${p.converter.from} to ${p.converter.to}`] as const] : [])),
+);
+
 for (const page of PAGES) {
   const path = pagePath(page.slug);
   const where = path;
@@ -85,6 +90,11 @@ for (const page of PAGES) {
   const subject = page.kind === "project" ? [page.schema] : [];
   const library = page.slug === "editor" ? ["SoftwareSourceCode"] : [];
   for (const t of [...NEEDED, ...faqNeeded, ...BY_KIND[page.kind], ...subject, ...library]) if (!types.includes(t)) fail(where, `JSON-LD lacks ${t}`);
+  if (page.kind === "tool" && page.converter) {
+    const input = document.querySelector("textarea.conv-in")?.textContent;
+    const result = document.querySelector(".conv-out")?.textContent;
+    if (input !== page.converter.sample || result !== page.converter.result) fail(where, "the converter boxes and their sample are not in the page before script runs");
+  }
   const faq = graph.find((n: { "@type": string }) => n["@type"] === "FAQPage")?.mainEntity ?? [];
   const visible = [...document.querySelectorAll(".faq summary")].map((s) => plainText(s.innerHTML));
   const marked = faq.map((q: { name: string }) => q.name);
@@ -142,6 +152,10 @@ for (const page of PAGES) {
     if (ref.startsWith("#") || ref.startsWith("data:")) continue;
     const t = target(ref, path);
     if (t && !existsSync(file(t))) fail(where, `broken link ${ref}`);
+    const direction = t && a.tagName === "A" && (page.lang ?? "en") === "en" ? DIRECTIONS.get(t) : undefined;
+    const name = `${a.textContent} ${a.getAttribute("aria-label") ?? ""} ${a.getAttribute("title") ?? ""}`.replace(/\s+/g, " ");
+    const named = [...DIRECTIONS.values()].filter((d) => name.toLowerCase().includes(d.toLowerCase()));
+    if (direction && named.length && !named.includes(direction)) fail(where, `a link to ${ref} reads "${name.trim()}", which names another converter`);
   }
 }
 

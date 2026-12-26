@@ -173,14 +173,29 @@ function wire(root: HTMLElement): void {
     setTimeout(() => (keyed = false));
     move(undo);
   });
+  /** Where the last edit left the caret, so an edit somewhere else starts a new step. */
+  let caret: number | null = null;
+  /** Set while text dragged from this box is moving, so its delete and drop go in as 1 step when the drag ends. */
+  let dragging = false;
   input.addEventListener("beforeinput", (event) => {
     if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
       event.preventDefault();
       if (!keyed) move(event.inputType === "historyUndo");
-    } else {
-      if (!event.isComposing) mark();
-      if (input.selectionStart !== input.selectionEnd) history.pause();
+    } else if (!event.isComposing && !dragging) {
+      mark();
+      if (input.selectionStart !== input.selectionEnd || input.selectionStart !== caret) history.pause();
     }
+  });
+  input.addEventListener("dragstart", () => {
+    keep();
+    mark();
+    dragging = true;
+  });
+  input.addEventListener("dragend", () => {
+    if (!dragging) return;
+    dragging = false;
+    keep();
+    caret = input.selectionEnd;
   });
 
   /** How the browser changed the box, so typing groups into words and deleting into runs. */
@@ -209,7 +224,10 @@ function wire(root: HTMLElement): void {
     pristine = false;
     opened = null;
     // The text being composed goes in as 1 step when it is done.
-    if (!(event as InputEvent).isComposing) keep(event instanceof InputEvent ? editOf(event) : undefined);
+    if (!(event as InputEvent).isComposing && !dragging) {
+      keep(event instanceof InputEvent ? editOf(event) : undefined);
+      caret = input.selectionEnd;
+    }
     soon();
   });
   input.addEventListener("compositionstart", mark);
@@ -221,6 +239,7 @@ function wire(root: HTMLElement): void {
     }
     history.pause();
     keep();
+    caret = input.selectionEnd;
   });
 
   async function paste(): Promise<void> {

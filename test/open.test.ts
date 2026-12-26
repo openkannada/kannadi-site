@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { writeDocx } from "../src/editor/docx.ts";
-import { MAX_TEXT, NotText, openFile, openRich } from "../src/editor/files.ts";
+import { MAX_TEXT, NotText, openFile, openRich, unreadNote } from "../src/editor/files.ts";
 import { bestLayout, convertLegacy, decodeWindows1252, drawsKannadaDigits, readPdf, readWord, syllableStarts } from "../src/editor/kannadi.ts";
 import { initSync as initPdf } from "../src/editor/pdf/kannadi_wasm.js";
-import { layoutSample, legacyFont, notText, PDF_READER_LOAD } from "../src/editor/text.ts";
+import { docFont, layoutSample, notText, PDF_READER_LOAD } from "../src/editor/text.ts";
 import { fontLayout, initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { readZip, writeZip } from "../src/editor/zip.ts";
 import { FONT_LINES } from "./font-lines.ts";
@@ -120,7 +120,7 @@ test("text in a legacy font with no table stays as typed, and RTF opens by its c
 });
 
 test("the fonts of each layout are the ones the converter knows", () => {
-  const legacyLayout = (family: string) => legacyFont(family, drawsKannadaDigits)?.layout;
+  const legacyLayout = (family: string) => docFont(family, drawsKannadaDigits)?.layout ?? undefined;
   const names = [
     "Shree-Kan-0850", "SHREE-KAN-0850 Bold", "Shree_Kan_0850", "SHREE-KAN7-0850", "SHREE_KAN7_0850", "SHREE-KAN7-0850-Bold", "SHREE-KAN7-Shreenidhi-0850",
     "Kan-EngPraja", "Kan-EngDeepa", "NudiB-Akshar", "NudiB_Akshar", "Nudi B-Akshara", "Nudi 01 e", "Nudi Akshara", "BRH Kannada", "AkrutiKndPadma",
@@ -129,7 +129,7 @@ test("the fonts of each layout are the ones the converter knows", () => {
     assert.ok(fontLayout(name), name);
     assert.equal(legacyLayout(name), fontLayout(name), name);
   }
-  for (const name of ["Shree-Kan-0851", "Shree-Kan-08501", "SHREE-KAN7-0851", "SHREE-DEV7-0850", "Kannada MN", "NudiUni01e", "Shree-Kan-0850 Unicode", "Kan-Eng Unicode"]) {
+  for (const name of ["Shree-Kan-0851", "Shree-Kan-08501", "SHREE-KAN7-0851", "SHREE-KAN7-08501", "SHREE-KAN7-Shreenidhi-08501", "SHREE-DEV7-0850", "Kannada MN", "NudiUni01e", "Shree-Kan-0850 Unicode", "Kan-Eng Unicode"]) {
     assert.equal(legacyLayout(name), fontLayout(name), name);
   }
   assert.equal(legacyLayout("Arial, 'SHREE-KAN7-0850', serif"), "shree-lipi-7");
@@ -149,6 +149,40 @@ test("a Word file in each legacy font layout opens converted, whether a run or a
     assert.equal(opened.text, `${kannada}\n${kannada}\nClass 10`, font);
     assert.deepEqual([opened.layouts, opened.unknown], [[layout], []], font);
   }
+});
+
+test("a file names the fonts it could not read, and keeps their text as it was", async () => {
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const fonts = (font: string) => `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
+  const run = (text: string, font = "") => `<w:r>${font && fonts(font)}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const docx = async (body: string, style = "Old") =>
+    file(await writeZip([
+      ["word/document.xml", `<w:document ${w}><w:body>${body}</w:body></w:document>`],
+      ["word/styles.xml", `<w:styles ${w}><w:style w:type="paragraph" w:styleId="Old"><w:name w:val="Old"/>${fonts(style)}</w:style></w:styles>`],
+    ]), "paper.docx");
+  const codes = FONT_LINES.find((l) => l.layout === "shree-lipi-7")!.typed;
+  const styled = `<w:p><w:pPr><w:pStyle w:val="Old"/></w:pPr>${run(codes)}</w:p>`;
+  for (const font of ["SHREE-KAN7-0851", "AkrutiOfficeKannada"]) {
+    for (const body of [`<w:p>${run(codes, font)}</w:p>`, styled]) {
+      const opened = await openFile(await docx(body, font), io);
+      assert.deepEqual([opened.text, opened.converted, opened.keptFonts], [codes, 0, [font]], font);
+    }
+    const mixed = await docx(`<w:p>${run(NUDI, "Nudi 01 e")}${run(` ${codes}`, font)}</w:p>`);
+    for (const opened of [await openFile(mixed, io), await openRich(mixed, io)]) {
+      assert.deepEqual([opened!.text, opened!.keptFonts], [`ಕನ್ನಡ ನಾಡು ${codes}`, [font]], font);
+    }
+  }
+  const french = await openFile(await docx(`<w:p>${run("Où êtes-vous né ? À Orléans.", "Garamond")}${run(NUDI, "Nudi 01 e")}</w:p>`), io);
+  assert.deepEqual([french.keptFonts, french.unread], [undefined, undefined]);
+  const rtf = rtfFile(["Arial", "AkrutiOfficeKannada"], [[{ font: 1, text: "PÜ®Ü°vÜ ®ÜävÜá" }]]);
+  assert.equal((await openFile(file(rtf, "letter.rtf"), io)).unread, true, "the RTF reader does not give the name");
+});
+
+test("the note names at most 3 fonts", () => {
+  const words = { unread: "Some unread.", keptFonts: "Kept {fonts}." };
+  assert.equal(unreadNote({}, words), "");
+  assert.equal(unreadNote({ keptFonts: ["A", "B", "C"], unread: true }, words), "Kept A, B, C. Some unread.");
+  assert.equal(unreadNote({ keptFonts: ["A", "B", "C", "D"] }, words), "Kept A, B, C, ....");
 });
 
 /** Text typed in 3 fonts, 2 of which draw Kannada digits at the ASCII digit codes, and what each converts to. */

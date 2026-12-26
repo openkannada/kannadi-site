@@ -204,6 +204,8 @@ export const EDITOR_EN = {
     opening: "Opening {name}.",
     /** After opening a PDF with some text in fonts or on pages that could not be read. */
     unread: "Some text in the file could not be read.",
+    /** Fonts the converter has no table for, such as SHREE-KAN7-0851. */
+    keptFonts: "Some text in {fonts} could not be read and was left as it was.",
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {

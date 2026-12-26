@@ -1,6 +1,7 @@
 // The 2 boxes on a converter page: converts as you type or paste, opens files, copies, downloads, and hands the
 // text to the editor. The converter loads on the first touch of the boxes; the sample is in the page already.
 import type { ConverterBoxes } from "../content/pages.ts";
+import type { Unread } from "../editor/files.ts";
 import type { Convert, Joined, Segment } from "../editor/text.ts";
 import { fmt, type Lang, pageLang } from "../i18n/core.ts";
 import type { ConverterStrings } from "../i18n/converter.ts";
@@ -32,7 +33,7 @@ function load(): Promise<Loaded> {
 /** Text longer than this converts once typing pauses, so each key stays quick. */
 const LONG = 20_000;
 
-type Opened = { name: string; joined: Joined };
+type Opened = { name: string; joined: Joined & Unread };
 
 function wire(root: HTMLElement): void {
   const direction = root.dataset.direction as ConverterBoxes["direction"];
@@ -60,7 +61,7 @@ function wire(root: HTMLElement): void {
   };
 
   /** Whether the output shows the box's text converted; on a failed load the output is emptied, so nothing stale is copied. */
-  async function run(note = ""): Promise<boolean> {
+  async function run(): Promise<boolean> {
     let m: Loaded;
     try {
       m = await load();
@@ -70,14 +71,14 @@ function wire(root: HTMLElement): void {
       say(S.loadFailed);
       return false;
     }
-    const k: BoxConverter = { ...m.k, pasted: m.files.pasted, nudiNotes: m.text.nudiNotes };
+    const k: BoxConverter = { ...m.k, pasted: m.files.pasted, unreadNote: (unread) => m.files.unreadNote(unread, m.S.files), nudiNotes: m.text.nudiNotes };
     const html = htmlFor(input.value, clip);
     const r = convertBox(direction, input.value, k, S, lang, { html, ...(opened ? { opened: opened.joined } : {}) });
     result = r.text;
     output.innerHTML = markedHtml(r.text, r.unknown);
     input.readOnly = r.fonts;
     locked.hidden = !r.fonts;
-    say([opened ? fmt(S.opened, { name: opened.name }) : "", note, r.status].filter(Boolean).join(" "));
+    say([opened ? fmt(S.opened, { name: opened.name }) : "", r.status].filter(Boolean).join(" "));
     return true;
   }
 
@@ -278,17 +279,17 @@ function wire(root: HTMLElement): void {
       return;
     }
     try {
-      const { segments, unread } = await m.files.fileSegments(file, m.k);
+      const { segments, ...unread } = await m.files.fileSegments(file, m.k);
       const raw = segments.map((s: Segment) => s.text).join("");
       const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
       take(raw, {
         clip: { html: "", plain: "" },
-        opened: direction === "to-unicode" ? { name: file.name, joined: m.text.joinSegments(segments, convert) } : null,
+        opened: direction === "to-unicode" ? { name: file.name, joined: { ...m.text.joinSegments(segments, convert), ...unread } } : null,
         source: file.name,
       });
       clearTimeout(timer);
-      await run(unread ? m.S.files.unread : "");
-      if (!opened) say([fmt(S.opened, { name: file.name }), status.textContent].filter(Boolean).join(" "));
+      await run();
+      if (!opened) say([fmt(S.opened, { name: file.name }), m.files.unreadNote(unread, m.S.files), status.textContent].filter(Boolean).join(" "));
     } catch (e) {
       const notText = e instanceof m.files.NotText ? m.S.files.notText[e.kind] : undefined;
       say(notText ? fmt(notText, { name: file.name }) : fmt(m.S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : String(e) }));

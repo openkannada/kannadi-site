@@ -206,6 +206,15 @@ test("English in plain Nudi text gets a note, and so does Nudi lost among Englis
   await expect(status(page)).toHaveText(CONVERTER_EN.mixed);
 });
 
+test("a Word file names the font it could not read, and leaves its text as it was", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+  const file = await docx(`<w:p>${run("PÀ£ÀßqÀ ", "Nudi 01 e")}${run(codes, "SHREE-KAN7-0851")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "paper.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText(`ಕನ್ನಡ ${codes}`);
+  await expect(status(page)).toHaveText(`Opened paper.docx. ${EDITOR_EN.files.keptFonts.replace("{fonts}", "SHREE-KAN7-0851")}`);
+});
+
 test("a PDF with text that could not be read says so", async ({ page }) => {
   await page.goto("/nudi-to-unicode/");
   const pdf = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0) Tj ET"));

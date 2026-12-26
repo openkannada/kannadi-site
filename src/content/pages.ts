@@ -357,7 +357,7 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "Which fonts does it convert?",
-        a: "Nudi 1 to 5, Baraha ANSI fonts such as BRH Kannada, and Akruti Kannada fonts such as AkrutiKndPadma. Text that already shows as Kannada letters is Unicode and needs no conversion.",
+        a: "Nudi 1 to 5, Nudi B-Akshara, Baraha ANSI fonts such as BRH Kannada, AkrutiKndPadma, the Shree-Lipi fonts Shree-Kan-0850 and SHREE-KAN7-0850, and Kan-Eng fonts. Other old fonts can't be read yet. Text that already shows as Kannada letters is Unicode and needs no conversion.",
       },
       {
         q: "How do I type Kannada with an English keyboard?",
@@ -403,14 +403,14 @@ export const ALL_PAGES: Page[] = [
     },
     howTitle: "How to convert a Nudi file to Unicode",
     steps: [
-      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a Word, PDF or web page file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
+      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a Word, PDF or web page file, only the text set in an old font the converter reads, such as Nudi, Baraha or Shree-Lipi, is converted, so English stays English.",
       "Read the result in the <b>Unicode</b> box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
       "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
     ],
     faq: [
       {
         q: "How do I convert a Nudi Word file to Unicode?",
-        a: 'Choose <b>Upload</b> and pick the file. The converter reads the font of every run of text and converts the parts set in Nudi, Baraha or Akruti fonts. Choose <b>Download</b> for the Unicode as a Word file, or open the file in the <a href="/editor/">editor</a> to keep its formatting.',
+        a: 'Choose <b>Upload</b> and pick the file. The converter reads the font of every run of text and converts the parts set in old fonts it can read: Nudi 1 to 5, Nudi B-Akshara, Baraha ANSI fonts such as BRH Kannada, AkrutiKndPadma, the Shree-Lipi fonts Shree-Kan-0850 and SHREE-KAN7-0850, and Kan-Eng fonts. Text in other old fonts cannot be read yet, so it stays as it was. Choose <b>Download</b> for the Unicode as a Word file, or open the file in the <a href="/editor/">editor</a> to keep its formatting.',
       },
       {
         q: "How can I tell if my text is Nudi or Unicode?",
@@ -418,7 +418,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "How do I convert a Nudi PDF to Unicode?",
-        a: 'Choose <b>Upload</b> and pick the PDF. The text set in Nudi, Baraha, Akruti or Shree-Lipi fonts turns into Unicode, and <b>Download</b> saves it as a Word file. A scanned PDF has no text to read, so run it through <a href="/ocr/">Kannada OCR</a> first.',
+        a: 'Choose <b>Upload</b> and pick the PDF. The text set in the old fonts listed above turns into Unicode, and <b>Download</b> saves it as a Word file. A scanned PDF has no text to read, so run it through <a href="/ocr/">Kannada OCR</a> first.',
       },
       {
         q: "Why does my Kannada text show as symbols or boxes?",
@@ -570,7 +570,7 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "Which Akruti fonts does it convert?",
-        a: "Akruti's Kannada fonts, such as AkrutiKndPadma and the other AkrutiKnd faces. Akruti fonts for other scripts, such as Devanagari, use different layouts.",
+        a: "AkrutiKndPadma, in its regular, demi and bold weights. Other Akruti fonts, such as AkrutiOfficeKannada, can't be read yet, and those for other scripts, such as Devanagari, use different layouts.",
       },
       {
         q: "How does it know whether text is Akruti or Nudi?",
@@ -1710,14 +1710,14 @@ export const ALL_PAGES: Page[] = [
     },
     howTitle: "ನುಡಿ ಫೈಲ್ ಅನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುವ ವಿಧಾನ",
     steps: [
-      "ನುಡಿ ಪಠ್ಯವನ್ನು <b>ನುಡಿ</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ. Word, PDF ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ನಲ್ಲಿ ನುಡಿ, ಬರಹ ಅಥವಾ ಆಕೃತಿ ಫಾಂಟ್‌ನಲ್ಲಿರುವ ಪಠ್ಯ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ, ಇಂಗ್ಲಿಷ್ ಇಂಗ್ಲಿಷಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
+      "ನುಡಿ ಪಠ್ಯವನ್ನು <b>ನುಡಿ</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ. Word, PDF ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ನಲ್ಲಿ ನುಡಿ, ಬರಹ, ಶ್ರೀಲಿಪಿ ಮುಂತಾದ, ಪರಿವರ್ತಕ ಓದಬಲ್ಲ ಹಳೆಯ ಫಾಂಟ್‌ಗಳಲ್ಲಿರುವ ಪಠ್ಯ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ, ಇಂಗ್ಲಿಷ್ ಇಂಗ್ಲಿಷಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
       "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ <b>ಯೂನಿಕೋಡ್</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಫಲಿತಾಂಶ ಕಾಣುತ್ತದೆ. ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಗ್ಲಿಫ್ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಾಗುತ್ತದೆ; ಅದನ್ನು ಸರಿಪಡಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ.",
       "ಯೂನಿಕೋಡ್ ಅನ್ನು ಎಲ್ಲಿ ಬೇಕಾದರೂ ಅಂಟಿಸಲು <b>ನಕಲಿಸು</b>, ಅಥವಾ Word ಫೈಲ್‌ಗಾಗಿ <b>ಡೌನ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
     ],
     faq: [
       {
         q: "ಇದು ಯಾವ ಫಾಂಟ್‌ಗಳನ್ನು ಪರಿವರ್ತಿಸುತ್ತದೆ?",
-        a: "ನುಡಿ 1 ರಿಂದ 5, BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು, ಮತ್ತು AkrutiKndPadma ಮುಂತಾದ ಆಕೃತಿ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳು. ಈಗಾಗಲೇ ಕನ್ನಡ ಅಕ್ಷರಗಳಾಗಿ ಕಾಣುವ ಪಠ್ಯ ಯೂನಿಕೋಡ್‌ನಲ್ಲೇ ಇದೆ, ಅದಕ್ಕೆ ಪರಿವರ್ತನೆ ಬೇಕಿಲ್ಲ.",
+        a: "ನುಡಿ 1 ರಿಂದ 5, ನುಡಿ ಬಿ-ಅಕ್ಷರ, BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು, AkrutiKndPadma, ಶ್ರೀಲಿಪಿಯ Shree-Kan-0850 ಮತ್ತು SHREE-KAN7-0850, ಮತ್ತು Kan-Eng ಫಾಂಟ್‌ಗಳು. ಬೇರೆ ಹಳೆಯ ಫಾಂಟ್‌ಗಳನ್ನು ಇದು ಇನ್ನೂ ಓದುವುದಿಲ್ಲ. ಈಗಾಗಲೇ ಕನ್ನಡ ಅಕ್ಷರಗಳಾಗಿ ಕಾಣುವ ಪಠ್ಯ ಯೂನಿಕೋಡ್‌ನಲ್ಲೇ ಇದೆ, ಅದಕ್ಕೆ ಪರಿವರ್ತನೆ ಬೇಕಿಲ್ಲ.",
       },
       {
         q: "ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು ಮತ್ತೆ ನುಡಿಗೆ ಬದಲಿಸಬಹುದೇ?",
@@ -1811,7 +1811,7 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "ಇದು ಯಾವ ಫಾಂಟ್‌ಗಳನ್ನು ಪರಿವರ್ತಿಸುತ್ತದೆ?",
-        a: "ನುಡಿ 1 ರಿಂದ 5, BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು, ಮತ್ತು AkrutiKndPadma ಮುಂತಾದ ಆಕೃತಿ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳು. ಈಗಾಗಲೇ ಕನ್ನಡ ಅಕ್ಷರಗಳಾಗಿ ಕಾಣುವ ಪಠ್ಯ ಯೂನಿಕೋಡ್‌ನಲ್ಲೇ ಇದೆ, ಅದಕ್ಕೆ ಪರಿವರ್ತನೆ ಬೇಕಿಲ್ಲ.",
+        a: "ನುಡಿ 1 ರಿಂದ 5, ನುಡಿ ಬಿ-ಅಕ್ಷರ, BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು, AkrutiKndPadma, ಶ್ರೀಲಿಪಿಯ Shree-Kan-0850 ಮತ್ತು SHREE-KAN7-0850, ಮತ್ತು Kan-Eng ಫಾಂಟ್‌ಗಳು. ಬೇರೆ ಹಳೆಯ ಫಾಂಟ್‌ಗಳನ್ನು ಇದು ಇನ್ನೂ ಓದುವುದಿಲ್ಲ. ಈಗಾಗಲೇ ಕನ್ನಡ ಅಕ್ಷರಗಳಾಗಿ ಕಾಣುವ ಪಠ್ಯ ಯೂನಿಕೋಡ್‌ನಲ್ಲೇ ಇದೆ, ಅದಕ್ಕೆ ಪರಿವರ್ತನೆ ಬೇಕಿಲ್ಲ.",
       },
       {
         q: "ಇಂಗ್ಲಿಷ್ ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ?",

@@ -41,6 +41,18 @@ test.describe("real formats", () => {
     await expect.poll(() => docText(page)).toBe(expected);
   });
 
+  test("a Word file in a font that cannot be read says which, and never that nothing needed converting", async ({ page }) => {
+    const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+    const note = "Some text in AkrutiOfficeKannada could not be read and was left as it was.";
+    await openFile(page, "order.docx", Buffer.from(await docx(`<w:p>${run(codes, "AkrutiOfficeKannada")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(codes);
+    await expect(page.locator("#toast-text")).toHaveText(`Opened order.docx. ${note}`);
+    await newDocument(page);
+    await openFile(page, "mixed.docx", Buffer.from(await docx(`<w:p>${run(NUDI, "Nudi 01 e")}${run(` ${codes}`, "AkrutiOfficeKannada")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(`${KANNADA} ${codes}`);
+    await expect(page.locator("#toast-text")).toContainText(note);
+  });
+
   for (const { font, typed, codes, kannada } of FONT_LINES) {
     test(`a Word file and a web page in ${font} open converted, with English kept`, async ({ page }) => {
       test.skip(isPhone(page), "The same code opens them on phones.");

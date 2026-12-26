@@ -65,6 +65,7 @@ const HOME_EN = {
     failed: "This browser would not pass the text on. Open the editor and paste it there.",
     button: "Convert in the editor",
     open: "Open the Kannada editor",
+    whatsapp: "Type Kannada in WhatsApp",
   },
   tools: {
     heading: "Tools",
@@ -108,6 +109,7 @@ const HOME_KN: Home = {
     failed: "ಈ ಬ್ರೌಸರ್ ಪಠ್ಯವನ್ನು ಮುಂದಕ್ಕೆ ಕಳುಹಿಸಲಿಲ್ಲ. ಸಂಪಾದಕವನ್ನು ತೆರೆದು ಅಲ್ಲಿ ಅಂಟಿಸಿ.",
     button: "ಸಂಪಾದಕದಲ್ಲಿ ಪರಿವರ್ತಿಸಿ",
     open: "ಸಂಪಾದಕ ತೆರೆಯಿರಿ",
+    whatsapp: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಿ",
   },
   tools: {
     heading: "ಸಾಧನಗಳು",

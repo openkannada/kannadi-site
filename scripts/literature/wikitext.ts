@@ -13,6 +13,8 @@ export function plain(text: string): string {
     .replace(/\{\{[^{}]*\}\}/g, "")
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
     .replace(/\[https?:\/\/\S+(?: ([^\]]*))?\]/g, "$1")
+    // ``...'' is a quotation, not italics: keep it as curly quotes before the wiki quote marks go.
+    .replace(/``([^`\n]*?)''(?!')/g, "“$1”")
     .replace(/'{2,}/g, "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/?[a-z][^>]*>/gi, "")

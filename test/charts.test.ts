@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { CHART_SIZE, chartPath } from "../src/content/charts.ts";
+import { CHART_SIZE, chartPath, previewPath } from "../src/content/charts.ts";
 import { CONSONANTS, DIGITS, SIGNS, VOWELS, YOGAVAHAS } from "../src/content/letters.ts";
 import { HOME, PAGES, type ReferencePage } from "../src/content/pages.ts";
 import { sitemap } from "../src/lib/agent-text.ts";
@@ -30,6 +30,12 @@ test("every chart is on a page, as a PNG of the size the page gives and a PDF of
     const [, width, height] = /\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf)!;
     assert.deepEqual([Math.round(Number(width)), Math.round(Number(height))], [595, 842], `${chart!.file}.pdf is A4`);
   }
+});
+
+test("the page shows a small copy of the chart, not the 274 KB print image", () => {
+  for (const { chart } of pages) assert.ok(read(`public${previewPath(chart!)}`).length < 80_000, chart!.file);
+  const component = read("src/components/PrintableChart.astro").toString();
+  assert.match(component, /<img src=\{href\(previewPath\(chart\)\)\}/);
 });
 
 test("the kagunita chart has every consonant with every sign, and the alphabet chart every letter and digit", () => {

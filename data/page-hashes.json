@@ -1,9 +1,9 @@
 {
-  "/": "9848aeb054116534",
+  "/": "9313abce19cd08ce",
   "/about/": "59aacff37662aae4",
   "/ai-benchmark/": "8979a730eb013c82",
-  "/akruti-to-unicode/": "fa42a1380a19224c",
-  "/baraha-to-unicode/": "3328f9321af3f6f5",
+  "/akruti-to-unicode/": "86fdc48038990a0b",
+  "/baraha-to-unicode/": "6329ce8ac300bb2f",
   "/brand/": "9686cdc756d4e520",
   "/contribute/": "ad908b7cf996ede7",
   "/dictionary/": "40a765f6a99c8725",
@@ -49,10 +49,11 @@
   "/kn/about/": "cdedbd8ee5cc05bd",
   "/kn/brand/": "e421f50d4bbdf80e",
   "/kn/press/": "aac1eb59021378dd",
-  "/nudi-to-unicode/": "52018323f522dc48",
+  "/nudi-4-to-nudi-6/": "d087d8cf81f3f3fe",
+  "/nudi-to-unicode/": "6fd8193bc700768c",
   "/ocr/": "127821a19b1ce14c",
   "/press/": "c51aa3b5e47463ec",
   "/privacy/": "8f9f8417c08a0cc1",
   "/spell-check/": "2b21ff38b47782d1",
-  "/unicode-to-nudi/": "8b8eec19354cf36b"
+  "/unicode-to-nudi/": "6e2d786695e7821e"
 }

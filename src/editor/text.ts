@@ -74,9 +74,9 @@ export interface Joined {
 const LEGACY_CHAR = /[¡-ÿŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]/gu;
 const KANNADA_CHAR = /[ಀ-೿]/gu;
 const NON_SPACE = /\S/gu;
-// Legacy font families and their layouts. Nudi's Unicode fonts carry "Uni" in their names.
+// Legacy font families and their layouts. Nudi's Unicode fonts are Nudi Parijatha and those with "Uni" or "UC" in their names.
 const LEGACY_FONTS: [RegExp, Layout][] = [
-  [/^(?!.*uni)\s*['"]?(nudi|brh\b|baraha)/i, "nudi"],
+  [/^(?!.*(?:uni|parijatha|nudi\s*uc\b))\s*['"]?(nudi|brh\b|baraha)/i, "nudi"],
   [/^\s*['"]?akruti\s*knd\s*padma/i, "akruti"],
 ];
 

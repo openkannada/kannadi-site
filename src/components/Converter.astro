@@ -21,7 +21,7 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   <div class="conv-sheet">
     <div class="conv-pane">
       <div class="conv-head">
-        <label for="conv-in" class="conv-label">{boxes.from}</label>
+        <label for="conv-in" class="conv-label" data-end="from">{boxes.from}</label>
         <div class="conv-actions">
           <button type="button" class="btn conv-btn" data-act="paste"><Icon name="paste" />{S.paste}</button>
           <button type="button" class="btn conv-btn" data-act="upload"><Icon name="upload" />{S.upload}</button>
@@ -36,12 +36,16 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
         <Icon name="convert" />
         <span class="sr-only">{fmt(S.reverse, { from: boxes.to, to: boxes.from })}</span>
       </a>
+    ) : boxes.swap ? (
+      <button type="button" class="conv-swap" data-act="swap" title={fmt(S.reverse, { from: boxes.to, to: boxes.from })} aria-label={fmt(S.reverse, { from: boxes.to, to: boxes.from })}>
+        <Icon name="convert" />
+      </button>
     ) : (
       <span class="conv-swap" aria-hidden="true"><Icon name="convert" /></span>
     )}
     <div class="conv-pane">
       <div class="conv-head">
-        <span id="conv-out-label" class="conv-label">{boxes.to}</span>
+        <span id="conv-out-label" class="conv-label" data-end="to">{boxes.to}</span>
         <div class="conv-actions">
           <button type="button" class="btn conv-btn" data-act="copy"><Icon name="copy" />{S.copy}</button>
           <button type="button" class="btn conv-btn" data-act="download"><Icon name="save" />{S.download}</button>
@@ -154,7 +158,13 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
       transform: none;
     }
   }
-  a.conv-swap:hover {
+  button.conv-swap {
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  a.conv-swap:hover,
+  button.conv-swap:hover {
     background: var(--accent);
   }
   .conv-swap :global(.icon) {

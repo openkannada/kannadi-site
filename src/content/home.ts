@@ -22,7 +22,7 @@ export interface ToolCard {
   also?: string[];
 }
 
-const CONVERTERS = ["unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"];
+const CONVERTERS = ["unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode", "nudi-4-to-nudi-6"];
 
 /** 1 of the problems Open Kannada works on: a short name, its 1 number, and 1 or 2 short sentences. */
 export interface Problem {

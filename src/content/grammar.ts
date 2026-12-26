@@ -110,7 +110,7 @@ const kinds = {
   },
   jashtva: {
     title: `Jashtva sandhi, ${kn("ಜಶ್ತ್ವಸಂಧಿ")}: ${kn("ಗ, ಜ, ಡ, ದ, ಬ")}`,
-    text: `${kn("ಕ್, ಚ್, ಟ್, ತ್")} or ${kn("ಪ್")} at the end of the first word changes to the third letter of its row in the alphabet: ${kn("ಗ್, ಜ್, ಡ್, ದ್")} or ${kn("ಬ್")}.`,
+    text: `${kn("ಕ್, ಚ್, ಟ್, ತ್")} or ${kn("ಪ್")} at the end of the first word, before a vowel or a consonant such as ${kn("ಗ, ದ, ಬ")} or ${kn("ವ")}, changes to the third letter of its row in the alphabet: ${kn("ಗ್, ಜ್, ಡ್, ದ್")} or ${kn("ಬ್")}.`,
     joins: [
       join("ದಿಕ್ + ಅಂತ", "ದಿಗಂತ", "horizon", `${kn("ಕ್")} becomes ${kn("ಗ್")}`),
       join("ಷಟ್ + ಆನನ", "ಷಡಾನನ", "Shadanana, the god with 6 faces", `${kn("ಟ್")} becomes ${kn("ಡ್")}`),

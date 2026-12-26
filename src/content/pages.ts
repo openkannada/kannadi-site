@@ -947,7 +947,7 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "What is the first day of the week?",
-        a: 'Sunday, <span lang="kn">ಭಾನುವಾರ</span>. The dictionary counts from it, so <span lang="kn">ಶನಿವಾರ</span>, Saturday, is the 7th.',
+        a: 'Sunday, <span lang="kn">ಭಾನುವಾರ</span>. Saturday, <span lang="kn">ಶನಿವಾರ</span>, is the 7th.',
       },
       {
         q: "Why does Sunday have 2 names?",
@@ -970,7 +970,7 @@ export const ALL_PAGES: Page[] = [
       "Fruit names in Kannada and English: mango is ಮಾವು, apple is ಸೇಬು and watermelon is ಕಲ್ಲಂಗಡಿ. 19 fruits in Kannada script, each with how to say it.",
     h1: "Fruit names in Kannada",
     intro:
-      'The fruit names in Kannada here cover what a market in Karnataka sells. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
+      'Here are 19 fruit names in Kannada, with how to say each one. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
     table: "fruits",
     tiles: ["ಮಾವು", "ಸೇಬು", "ಹಲಸು", "ನಿಂಬೆ"],
     faq: [
@@ -999,7 +999,7 @@ export const ALL_PAGES: Page[] = [
       "Vegetable names in Kannada and English: onion is ಈರುಳ್ಳಿ, potato is ಆಲೂಗಡ್ಡೆ and okra is ಬೆಂಡೆಕಾಯಿ. 27 vegetables in Kannada script, each with how to say it.",
     h1: "Vegetable names in Kannada",
     intro:
-      'The vegetable names in Kannada here go from <span lang="kn">ಈರುಳ್ಳಿ</span>, onion, to <span lang="kn">ಮೆಂತ್ಯ</span>, fenugreek. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
+      'Here are 27 vegetable names in Kannada, with how to say each one. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
     table: "vegetables",
     tiles: ["ಕೋಸು", "ಬದನೆ", "ಬೆಂಡೆ", "ಶುಂಠಿ"],
     faq: [
@@ -1024,7 +1024,7 @@ export const ALL_PAGES: Page[] = [
       "Colors in Kannada and English: red is ಕೆಂಪು, blue is ನೀಲಿ and green is ಹಸಿರು. 12 color names in Kannada script, each with how to say it and use it.",
     h1: "Colors in Kannada",
     intro:
-      'The colors in Kannada here go from <span lang="kn">ಕೆಂಪು</span>, red, to <span lang="kn">ಕೇಸರಿ</span>, saffron. A color is <span lang="kn">ಬಣ್ಣ</span>, said baṇṇa.',
+      'Here are 12 colors in Kannada, with how to say each one. A color is <span lang="kn">ಬಣ್ಣ</span>, said baṇṇa.',
     table: "colors",
     tiles: ["ಕೆಂಪು", "ನೀಲಿ", "ಬಿಳಿ", "ಕಪ್ಪು"],
     faq: [
@@ -1053,7 +1053,7 @@ export const ALL_PAGES: Page[] = [
       "Animal names in Kannada and English: dog is ನಾಯಿ, cat is ಬೆಕ್ಕು and elephant is ಆನೆ. 38 animals and birds in Kannada script, each with how to say it.",
     h1: "Animal names in Kannada",
     intro:
-      'The animal names in Kannada here cover animals, birds and fish, from <span lang="kn">ನಾಯಿ</span>, dog, to <span lang="kn">ಮೀನು</span>, fish. An animal is <span lang="kn">ಪ್ರಾಣಿ</span>, said prāṇi.',
+      'Here are 38 animal names in Kannada, birds and fish included, with how to say each one. An animal is <span lang="kn">ಪ್ರಾಣಿ</span>, said prāṇi.',
     table: "animals",
     tiles: ["ಆನೆ", "ಹುಲಿ", "ನಾಯಿ", "ಹಸು"],
     faq: [
@@ -2136,7 +2136,7 @@ export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
   typing: ["type-kannada-in-whatsapp", "kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test"],
-  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "opposite-words-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
+  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

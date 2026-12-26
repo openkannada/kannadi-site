@@ -28,8 +28,8 @@ try {
     if (drawn[file] === hashes[file] && [".png", ".pdf", "-preview.webp"].every((end) => existsSync(join(out, file + end)))) continue;
     await page.setContent(chartHtml(file).replace("<style>", `<style>${faces}`));
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const over = await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]);
-    if (over.some((px) => px > 0)) throw new Error(`${file} runs off the page by ${over.join(" and ")} px.`);
+    const over = await page.evaluate(() => [document.documentElement, document.querySelector("main")!].flatMap((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth]));
+    if (over.some((px) => px > 0)) throw new Error(`${file} runs off the page or over its footer, by ${over.join(", ")} px.`);
     const shot = await page.screenshot({ type: "png" });
     const png = await sharp(shot).png({ palette: true, colours: 32, effort: 10 }).toFile(join(out, `${file}.png`));
     if (png.width !== CHART_SIZE.width || png.height !== CHART_SIZE.height) throw new Error(`${file}.png is ${png.width}x${png.height}.`);

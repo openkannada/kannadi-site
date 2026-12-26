@@ -63,7 +63,10 @@ test("each vocabulary page is in the menu, gives its sources, and counts its wor
     assert.ok(NAV.learn.includes(page.slug), page.slug);
     assert.match(WORD_SOURCES[topic], /<a href="https:/);
     const said = page.description.match(/(\d+) (?:fruits|vegetables|animals|color)/);
-    if (said) assert.equal(Number(said[1]), words(topic).length, page.slug);
+    if (said) {
+      assert.equal(Number(said[1]), words(topic).length, page.slug);
+      assert.ok(page.intro.startsWith(`Here are ${said[1]} `), page.slug);
+    }
   }
 });
 

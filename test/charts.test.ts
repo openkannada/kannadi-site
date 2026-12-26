@@ -9,6 +9,7 @@ import { HOME, PAGES, type ReferencePage } from "../src/content/pages.ts";
 import { sitemap } from "../src/lib/agent-text.ts";
 import { chartHash, chartHtml, CHARTS } from "../src/lib/charts.ts";
 import { jsonLd } from "../src/lib/seo.ts";
+import { SAY_KEY } from "../src/lib/spell.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url));
 const pages = PAGES.filter((p): p is ReferencePage => p.kind === "reference" && !!p.chart);
@@ -51,6 +52,14 @@ test("the kagunita chart has every consonant with every sign, and the alphabet c
   assert.deepEqual(letters(chartHtml("kannada-kagunita-chart").split("<tbody>")[1]!), grid);
   const shown = letters(chartHtml("kannada-alphabet-chart"));
   for (const k of [...VOWELS, ...YOGAVAHAS, ...CONSONANTS, ...DIGITS]) assert.ok(shown.includes(k), k);
+});
+
+test("every chart says how to read its English letters, so ಚ is not read as ka", () => {
+  for (const file of ["kannada-alphabet-chart", "kannada-kagunita-chart"]) assert.match(chartHtml(file), /<span class="key">[^<]*c is said ch/, file);
+  const words = chartHtml("kannada-ottakshara-chart");
+  assert.ok(words.includes(`<p class="key">${SAY_KEY}</p>`));
+  assert.match(words, /ಚಿತ್ರ<\/span><small>chitra, picture/);
+  assert.match(words, /ಪಶ್ಚಿಮ<\/span><small>pashchima, west/);
 });
 
 test("a chart's image is in the sitemap and in the page's structured data with its license", () => {

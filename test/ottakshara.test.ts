@@ -7,7 +7,7 @@ import { CONSONANTS } from "../src/content/letters.ts";
 import { ARKAVATTU_WORDS, ottakshara, OTTAKSHARAS, UNLIKE } from "../src/content/ottakshara.ts";
 import { PAGES } from "../src/content/pages.ts";
 import { chartHtml } from "../src/lib/charts.ts";
-import { spellings } from "../src/lib/spell.ts";
+import { sayPlain, spellings } from "../src/lib/spell.ts";
 
 const common = new Set(readFileSync(new URL("../data/words.tsv", import.meta.url), "utf8").split("\n").map((l) => l.split("\t")[0]));
 
@@ -42,4 +42,11 @@ test("the chart has every ottakshara and the arkavattu", () => {
   const html = chartHtml("kannada-ottakshara-chart");
   for (const k of CONSONANTS) assert.ok(html.includes(`<span lang="kn">${ottakshara(k)}</span>`), k);
   assert.ok(html.includes(ARKAVATTU_WORDS[0]!.kn));
+});
+
+test("the page says every word with letters an English reader can read, and gives the key", () => {
+  for (const w of [...OTTAKSHARAS.flatMap((o) => o.words), ...ARKAVATTU_WORDS]) assert.match(sayPlain(w.kn), /^(?!.*c(?!h))[a-zāīūēōṅñṇṭḍḷ]+$/, w.kn);
+  const table = readFileSync(new URL("../src/components/OttaksharaTable.astro", import.meta.url), "utf8");
+  assert.match(table, /\{SAY_KEY\}/);
+  assert.doesNotMatch(table, /\bsay\(|cakra/);
 });

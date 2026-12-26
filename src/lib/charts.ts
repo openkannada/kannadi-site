@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 
 import { CONSONANTS, DIGITS, SIGNS, STRUCTURED, UNSTRUCTURED, VOWELS, YOGAVAHAS } from "../content/letters.ts";
 import { ARKAVATTU_WORDS, ottakshara as form, OTTAKSHARAS } from "../content/ottakshara.ts";
-import { say, spellings } from "./spell.ts";
+import { SAY_KEY, sayPlain, spellings } from "./spell.ts";
 
 const kn = (text: string) => `<span lang="kn">${text}</span>`;
 const iso = (text: string) => spellings(text).iso;
@@ -13,6 +13,8 @@ const iso = (text: string) => spellings(text).iso;
 interface Drawing {
   title: string;
   titleKn: string;
+  /** How to read its English letters, when that fits in the footer. */
+  key?: string;
   body: () => string;
 }
 
@@ -42,14 +44,17 @@ function kagunita(): string {
 
 function ottakshara(): string {
   const cell = (letter: string, sign: string, word?: { kn: string; en: string }) =>
-    `<div class="ottu"><p>${kn(letter)} ${kn(sign)}</p>${word ? `${kn(word.kn)}<small>${say(word.kn)}, ${word.en}</small>` : "<small>No common word</small>"}</div>`;
+    `<div class="ottu"><p>${kn(letter)} ${kn(sign)}</p>${word ? `${kn(word.kn)}<small>${sayPlain(word.kn)}, ${word.en}</small>` : "<small>No common word</small>"}</div>`;
   const cells = [...OTTAKSHARAS.map((o) => cell(o.letter, form(o.letter), o.words[0])), cell("ರ್", "ರ್ಯ", ARKAVATTU_WORDS[0])];
-  return `<div class="grid ottus">${cells.join("")}</div>`;
+  return `<div class="grid ottus">${cells.join("")}</div>\n<p class="key">${SAY_KEY}</p>`;
 }
 
+// The letter charts keep the ISO 15919 spelling of the pages they are on.
+const LETTER_KEY = "In the English letters, c is said ch as in church, and ś and ṣ are said sh.";
+
 export const CHARTS: Record<string, Drawing> = {
-  "kannada-alphabet-chart": { title: "Kannada alphabet", titleKn: "ಕನ್ನಡ ವರ್ಣಮಾಲೆ", body: alphabet },
-  "kannada-kagunita-chart": { title: "Kannada kagunita", titleKn: "ಕನ್ನಡ ಕಾಗುಣಿತ", body: kagunita },
+  "kannada-alphabet-chart": { title: "Kannada alphabet", titleKn: "ಕನ್ನಡ ವರ್ಣಮಾಲೆ", key: LETTER_KEY, body: alphabet },
+  "kannada-kagunita-chart": { title: "Kannada kagunita", titleKn: "ಕನ್ನಡ ಕಾಗುಣಿತ", key: LETTER_KEY, body: kagunita },
   "kannada-ottakshara-chart": { title: "Kannada ottakshara", titleKn: "ಕನ್ನಡ ಒತ್ತಕ್ಷರ", body: ottakshara },
 };
 
@@ -61,6 +66,7 @@ header { display: flex; align-items: baseline; justify-content: space-between; m
 h1 { font-size: 30px; line-height: 1.4; font-weight: 700; color: #3730a3; }
 header p { font-size: 20px; font-weight: 600; }
 main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+p.key { margin-top: 10px; font-size: 11px; line-height: 1.4; color: #4b4f66; }
 footer { display: flex; justify-content: space-between; margin-top: 12px; font-size: 11px; color: #4b4f66; }
 small { display: block; font-size: 12px; line-height: 1.2; font-weight: 400; color: #4b4f66; }
 h2 { font-size: 16px; line-height: 1.5; font-weight: 650; margin: 9px 0 5px; }
@@ -97,7 +103,7 @@ export function chartHtml(file: string): string {
 <main>
 ${chart.body()}
 </main>
-<footer><span>openkannada.org</span><span>Free to print and share, CC BY 4.0</span></footer>
+<footer><span>openkannada.org</span>${chart.key ? `<span class="key">${chart.key}</span>` : ""}<span>Free to print and share, CC BY 4.0</span></footer>
 </body>
 </html>
 `;

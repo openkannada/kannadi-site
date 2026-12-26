@@ -47,7 +47,7 @@ const RULES: Record<keyof typeof SANDHI, (last: string, first: string) => string
   guna: (l, f) => (like(l) === "ಅ" ? [{ ಇ: ["ಏ"], ಉ: ["ಓ"], ಋ: ["ಅ", "ರ್"] }[like(f)] ?? []] : []),
   vriddhi: (l, f) => (like(l) === "ಅ" ? [{ ಏ: ["ಐ"], ಐ: ["ಐ"], ಓ: ["ಔ"], ಔ: ["ಔ"] }[f] ?? []] : []),
   yan: (l, f) => (isVowel(f) && like(l) !== like(f) ? [[{ ಇ: "ಯ್", ಉ: "ವ್", ಋ: "ರ್" }[like(l)]!, f]] : []),
-  jashtva: (l, f) => [[inRow(l, 2), f]],
+  jashtva: (l, f) => (isVowel(f) || "ಗ್ದ್ಬ್ವ್".includes(f) ? [[inRow(l, 2), f]] : []),
   shchutva: (l, f) => [[l === "ಸ್" ? "ಶ್" : f === "ಜ್" ? "ಜ್" : "ಚ್", f]],
   anunasika: (l, f) => ("ನ್ಮ್".includes(f) ? [[inRow(l, 4), f]] : []),
 };
@@ -120,7 +120,7 @@ test("school grammar has 10 sandhis and 8 samasas, each with at least 3 examples
 test("each grammar page is in the menu, names its sources, has a test, and counts right", () => {
   for (const topic of TOPICS) {
     const page = pageOf(topic);
-    assert.ok(NAV.learn.includes(page.slug as never), page.slug);
+    assert.equal(NAV.learn.includes(page.slug as never), !isDraft(page), page.slug);
     assert.match(LESSONS[topic].sources, /archive\.org\/details\/ktbs-/);
     assert.ok(LESSONS[topic].test.length >= 6, topic);
   }

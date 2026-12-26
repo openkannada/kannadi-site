@@ -1,0 +1,198 @@
+// The converter pages' 2 boxes in the browser: Copy and Download give the text on screen, an opened file's
+// conversion survives a stray key, English in plain text gets a note, and Paste and Clear can be undone.
+import { expect, type Page } from "@playwright/test";
+
+import { CONVERTER_EN } from "../src/i18n/converter.ts";
+import { EDITOR_EN } from "../src/i18n/editor.en.ts";
+import { pageObjects, pdfFile } from "../test/pdf-files.ts";
+import { docx, ENGINE, NEXT, run, test } from "./editor.ts";
+
+test.skip(NEXT || ENGINE, "The converter pages do not use the editor or its suggestions.");
+
+const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ £ÀÄr";
+const UNICODE = "ಕನ್ನಡ ನಾಡು ನುಡಿ";
+
+/** Records what the page writes to the clipboard, and gives `clipboard` to the page's Paste button. */
+async function fakeClipboard(page: Page, clipboard = { plain: "", html: "" }): Promise<void> {
+  await page.addInitScript((clipboard) => {
+    const w = window as unknown as { copied: string[] };
+    w.copied = [];
+    const blob = (type: string, text: string) => Promise.resolve(new Blob([text], { type }));
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: (text: string) => Promise.resolve(void w.copied.push(text)),
+        readText: () => Promise.resolve(clipboard.plain),
+        read: () =>
+          Promise.resolve([
+            { types: clipboard.html ? ["text/plain", "text/html"] : ["text/plain"], getType: (type: string) => blob(type, type === "text/html" ? clipboard.html : clipboard.plain) },
+          ]),
+      },
+    });
+  }, clipboard);
+}
+
+const copied = (page: Page) => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+const input = (page: Page) => page.locator(".conv-in");
+const output = (page: Page) => page.locator(".conv-out");
+const status = (page: Page) => page.locator(".conv-status");
+const act = (page: Page, name: string) => page.locator(`button[data-act="${name}"]`).click();
+
+/**
+ * A paste the way a browser does it: the paste event with the clipboard's data, then the text going in. Firefox drops
+ * data put on a synthetic paste event, so there the text is copied for real from a scratch element and pasted.
+ */
+async function pasteInto(page: Page, plain: string, html = ""): Promise<void> {
+  if (page.context().browser()?.browserType().name() === "firefox") {
+    await page.evaluate(
+      ({ plain, html }) => {
+        const source = document.createElement(html ? "div" : "textarea");
+        source.id = "paste-source";
+        if (source instanceof HTMLTextAreaElement) source.value = plain;
+        else {
+          source.contentEditable = "true";
+          source.innerHTML = html;
+        }
+        document.body.append(source);
+        source.focus();
+        if (source instanceof HTMLTextAreaElement) source.select();
+        else getSelection()!.selectAllChildren(source);
+      },
+      { plain, html },
+    );
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.evaluate(() => {
+      document.getElementById("paste-source")!.remove();
+      const box = document.querySelector<HTMLTextAreaElement>(".conv-in")!;
+      box.focus();
+      box.select();
+    });
+    await page.keyboard.press("ControlOrMeta+v");
+    return;
+  }
+  await page.locator(".conv-in").evaluate(
+    (el: HTMLTextAreaElement, { plain, html }) => {
+      el.focus();
+      el.select();
+      const data = new DataTransfer();
+      data.setData("text/plain", plain);
+      if (html) data.setData("text/html", html);
+      const go = el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+      if (go) document.execCommand("insertText", false, plain);
+    },
+    { plain, html },
+  );
+}
+
+/** Types into the box as a person does, replacing what is there, so the browser can undo it. */
+async function typeInto(page: Page, text: string): Promise<void> {
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.focus();
+    el.select();
+  });
+  await page.keyboard.type(text);
+}
+
+test("Copy waits for the converter, and copies the text typed rather than the sample", async ({ page }) => {
+  await fakeClipboard(page);
+  await page.route(/\.wasm$/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.goto("/nudi-to-unicode/");
+  await input(page).fill(NUDI);
+  await act(page, "copy");
+  await expect(status(page)).toHaveText(CONVERTER_EN.copied);
+  expect(await copied(page)).toEqual([UNICODE]);
+  await expect(output(page)).toHaveText(UNICODE);
+});
+
+test("Copy right after a long paste copies that paste's result, not the one before", async ({ page }) => {
+  await fakeClipboard(page);
+  await page.goto("/nudi-to-unicode/");
+  await input(page).fill(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const long = `${"£ÁqÀÄ ".repeat(5000)}PÀ£ÀßqÀ`;
+  await pasteInto(page, long);
+  await act(page, "copy");
+  await expect(status(page)).toHaveText(CONVERTER_EN.copied);
+  expect(await copied(page)).toEqual([`${"ನಾಡು ".repeat(5000)}ಕನ್ನಡ`]);
+});
+
+test("when the converter does not load, the old result goes and Copy copies nothing", async ({ page }) => {
+  await fakeClipboard(page);
+  // A file that is not WebAssembly, so the converter fails to start without a failed request in the console.
+  await page.route(/\.wasm$/, (route) => route.fulfill({ status: 200, contentType: "application/wasm", body: "not wasm" }));
+  await page.goto("/nudi-to-unicode/");
+  await input(page).fill(NUDI);
+  await expect(status(page)).toHaveText(CONVERTER_EN.loadFailed);
+  await expect(output(page)).toHaveText("");
+  await act(page, "copy");
+  await expect(status(page)).toHaveText(CONVERTER_EN.loadFailed);
+  expect(await copied(page)).toEqual([]);
+});
+
+test("an opened Word file keeps its conversion: the box takes no edits that would drop its fonts", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const file = await docx(`<w:p>${run("PÀ£ÀßqÀ", "Nudi 01 e")}${run(" Karnataka State", "Arial")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "circular.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  await expect(status(page)).toHaveText(`Opened circular.docx. ${CONVERTER_EN.locked}`);
+  await input(page).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("x");
+  await expect(input(page)).toHaveValue("PÀ£ÀßqÀ Karnataka State");
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+});
+
+test("text pasted from Word keeps its conversion, and a new paste replaces it", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  // Font elements rather than style attributes, which the page's CSP keeps Firefox from copying.
+  const html = '<html><body><p><font face="Nudi 01 e">PÀ£ÀßqÀ</font><font face="Arial"> Karnataka State</font></p></body></html>';
+  await pasteInto(page, "PÀ£ÀßqÀ Karnataka State", html);
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  await expect(status(page)).toHaveText(CONVERTER_EN.locked);
+  await page.keyboard.press("End");
+  await page.keyboard.type("x");
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  await pasteInto(page, NUDI);
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await expect(status(page)).toHaveText("");
+});
+
+test("English in plain Nudi text gets a note, and so does Nudi lost among English", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await input(page).fill(`${NUDI} PÀ£ÀßqÀ Karnataka`);
+  await expect(output(page)).toHaveText(`${UNICODE} ಕನ್ನಡ ಏಚಿಡಿಟಿಚಿಣಚಿಞಚಿ`);
+  await expect(status(page)).toHaveText(CONVERTER_EN.english.replace("{word}", "Karnataka"));
+  await input(page).fill("PÀ£ÀßqÀ Karnataka State");
+  await expect(output(page)).toHaveText("PÀ£ÀßqÀ Karnataka State");
+  await expect(status(page)).toHaveText(CONVERTER_EN.mixed);
+});
+
+test("a PDF with text that could not be read says so", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const pdf = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0) Tj ET"));
+  await page.locator(".conv-file").setInputFiles({ name: "mixed.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
+  await expect(output(page)).toHaveText("ಕನ್ನಡ");
+  await expect(status(page)).toHaveText(`Opened mixed.pdf. ${EDITOR_EN.files.unread} ${CONVERTER_EN.locked}`);
+});
+
+test("Paste and Clear replace the text as edits that undo brings back", async ({ page }) => {
+  await fakeClipboard(page, { plain: "£ÁqÀÄ", html: "" });
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await act(page, "clear");
+  await expect(input(page)).toHaveValue("");
+  await expect(output(page)).toHaveText("");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await act(page, "paste");
+  await expect(input(page)).toHaveValue("£ÁqÀÄ");
+  await expect(output(page)).toHaveText("ನಾಡು");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+});

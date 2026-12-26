@@ -628,6 +628,25 @@ test("a paste right after the first click or tap replaces the sample", async ({ 
 
 /** Pastes as the browser does: the page may take the paste itself; otherwise the text goes in at the selection. */
 async function pasteAtCursor(page: Page, text: string): Promise<void> {
+  // Firefox gives a script's paste event no text, so there the text goes through the clipboard.
+  if (page.context().browser()?.browserType().name() === "firefox") {
+    const at = await selection(page);
+    await page.evaluate((text) => {
+      const source = document.createElement("textarea");
+      source.id = "paste-source";
+      source.value = text;
+      document.body.append(source);
+      source.select();
+    }, text);
+    await page.keyboard.press("ControlOrMeta+c");
+    await input(page).evaluate((el: HTMLTextAreaElement, [start, end]) => {
+      document.getElementById("paste-source")!.remove();
+      el.focus();
+      el.setSelectionRange(start, end);
+    }, at);
+    await page.keyboard.press("ControlOrMeta+v");
+    return;
+  }
   await input(page).evaluate((el: HTMLTextAreaElement, text) => {
     const data = new DataTransfer();
     data.setData("text/plain", text);

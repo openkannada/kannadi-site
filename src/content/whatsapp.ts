@@ -106,7 +106,7 @@ const EN: Guide = {
           steps: [
             { text: "Press the space bar and hold it.", shot: "android-space" },
             { text: `Tap the ${kn("ಕನ್ನಡ")} at the bottom.`, shot: "android-menu-letters" },
-            { text: `Tap a letter, such as ${kn("ಮ")}. The top 2 rows change to ${kn("ಮಾ")}, ${kn("ಮಿ")}, ${kn("ಮೀ")}. Tap the one you want.`, chat: { box: "ಮ" }, shot: "android-letters" },
+            { text: `Tap a letter, such as ${kn("ಮ")}. ${kn("ಮಾ")}, ${kn("ಮಿ")} and ${kn("ಮೀ")} appear above it. Tap the one you want.`, chat: { box: "ಮ" }, shot: "android-letters" },
           ],
         },
         {
@@ -155,7 +155,7 @@ const EN: Guide = {
           steps: [
             { text: "Add 1 more keyboard. Go to <b>Add New Keyboard</b> and <b>Kannada</b> again, as above. Tap <b>Alphabetical</b>, then the blue tick.", shot: "iphone-alphabetical" },
             { text: `In your chat, press the globe and hold it. Tap <b>${kn("ಕನ್ನಡ")}</b>.`, shot: "iphone-menu-letters" },
-            { text: `Tap a letter, such as ${kn("ಮ")}. The right side changes to ${kn("ಮಾ")}, ${kn("ಮಿ")}, ${kn("ಮೀ")}. Tap the one you want.`, chat: { box: "ಮ" }, shot: "iphone-letters" },
+            { text: `Tap a letter, such as ${kn("ಮ")}. ${kn("ಮಾ")}, ${kn("ಮಿ")} and ${kn("ಮೀ")} appear on the right. Tap the one you want.`, chat: { box: "ಮ" }, shot: "iphone-letters" },
           ],
         },
         {
@@ -217,7 +217,7 @@ const KN: Guide = {
           steps: [
             { text: "ಸ್ಪೇಸ್ ಬಾರ್ ಅನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.", shot: "android-space" },
             { text: "ಕೊನೆಯಲ್ಲಿರುವ ಕನ್ನಡವನ್ನು ಒತ್ತಿ.", shot: "android-menu-letters" },
-            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ. ಮೇಲಿನ 2 ಸಾಲುಗಳು ಮಾ, ಮಿ, ಮೀ ಎಂದು ಬದಲಾಗುತ್ತವೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "android-letters" },
+            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ. ಮಾ, ಮಿ, ಮೀ ಮೇಲ್ಗಡೆ ಕಾಣುತ್ತವೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "android-letters" },
           ],
         },
         {
@@ -266,7 +266,7 @@ const KN: Guide = {
           steps: [
             { text: 'ಇನ್ನೊಂದು ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ಮೇಲೆ ಮಾಡಿದಂತೆ <b lang="en">Add New Keyboard</b> ಮತ್ತು <b lang="en">Kannada</b> ಒತ್ತಿ. ನಂತರ <b lang="en">Alphabetical</b> ಮತ್ತು ನೀಲಿ ಸರಿ ಗುರುತನ್ನು ಒತ್ತಿ.', shot: "iphone-alphabetical" },
             { text: "ನಿಮ್ಮ ಚಾಟ್‌ನಲ್ಲಿ ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ. <b>ಕನ್ನಡ</b> ಒತ್ತಿ.", shot: "iphone-menu-letters" },
-            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ. ಬಲಭಾಗ ಮಾ, ಮಿ, ಮೀ ಎಂದು ಬದಲಾಗುತ್ತದೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "iphone-letters" },
+            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ. ಮಾ, ಮಿ, ಮೀ ಬಲಗಡೆ ಕಾಣುತ್ತವೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "iphone-letters" },
           ],
         },
         {

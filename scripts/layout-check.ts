@@ -2,7 +2,7 @@
 // every answer open), layout shift,
 // Kannada text cut by an ancestor that hides overflow, or an illustration whose animation does not end
 // on its rest frame. Then, on 3 phone screens, it fails when the editor's writing area starts low, its toolbar is
-// out of reach, or the home page's paste box is below the first screen. With --shots DIR it also saves a screenshot of each:
+// out of reach, the home page's paste box is below the first screen, or a converter page's boxes start below it. With --shots DIR it also saves a screenshot of each:
 // node scripts/layout-check.ts [dist] [--shots DIR] [--phones]
 import { mkdirSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -10,6 +10,8 @@ import { join, relative, sep } from "node:path";
 import puppeteer from "puppeteer-core";
 
 import { isLibraryPath, layoutSample } from "../src/content/literature/library.ts";
+import { PAGES } from "../src/content/pages.ts";
+import { pagePath } from "../src/content/site.ts";
 import { PHONES, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
 import { chrome, serve } from "./browser.ts";
 
@@ -24,6 +26,7 @@ const { server, port } = serve(dist);
 
 // Library pages share 1 template, so a sample of them stands for the thousands.
 const sample = new Set(layoutSample());
+const CONVERTER_PATHS = new Set(PAGES.filter((p) => p.kind === "tool" && p.converter).map((p) => pagePath(p.slug)));
 const pages = readdirSync(dist, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile() && e.name === "index.html")
   .map((e) => `/${relative(dist, e.parentPath).split(sep).join("/")}/`.replace("//", "/"))
@@ -137,14 +140,17 @@ try {
         const sheet = box(".editor .sheet");
         const toolbar = box(".editor .toolbar");
         const paste = box("#handoff-text");
+        const input = box(".conv-in");
+        const result = box(".conv-out");
         return {
           height: window.innerHeight,
           ...(sheet ? { sheetTop: sheet.top } : {}),
           ...(toolbar ? { toolbar: { top: toolbar.top, bottom: toolbar.bottom } } : {}),
           ...(paste ? { pasteBottom: paste.bottom } : {}),
+          ...(input && result ? { boxes: { inputBottom: input.bottom, resultTop: result.top } } : {}),
         };
       });
-      const expects = { sheet: path === "/editor/" || path === "/kn/", paste: path === "/" };
+      const expects = { sheet: path === "/editor/" || path === "/kn/", paste: path === "/", boxes: CONVERTER_PATHS.has(path) };
       for (const p of phoneProblems({ ...m, expects })) problems.push(`${path} phone ${width}x${height}: ${p}`);
     }
   }
@@ -157,4 +163,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Layout: ${pages.length} pages at ${WIDTHS.length} widths in light and dark, with no horizontal scroll, layout shift, clipped Kannada or cards out of line, and every illustration ending on its rest frame; on ${PHONES.length} phone screens the editor and the paste box show on the first screen.`);
+console.log(`Layout: ${pages.length} pages at ${WIDTHS.length} widths in light and dark, with no horizontal scroll, layout shift, clipped Kannada or cards out of line, and every illustration ending on its rest frame; on ${PHONES.length} phone screens the editor, the paste box and the converter boxes show on the first screen.`);

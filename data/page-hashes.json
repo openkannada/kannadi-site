@@ -2,8 +2,8 @@
   "/": "9848aeb054116534",
   "/about/": "59aacff37662aae4",
   "/ai-benchmark/": "8979a730eb013c82",
-  "/akruti-to-unicode/": "8527989120107b84",
-  "/baraha-to-unicode/": "566d87f81b03977d",
+  "/akruti-to-unicode/": "b98f22eee29eccc2",
+  "/baraha-to-unicode/": "3328f9321af3f6f5",
   "/brand/": "9686cdc756d4e520",
   "/contribute/": "ad908b7cf996ede7",
   "/dictionary/": "40a765f6a99c8725",
@@ -18,7 +18,7 @@
   "/docs/kannadi/rust/": "00ad3e7f515a85ae",
   "/docs/legacy-encodings/": "deaf9c042a0f3e49",
   "/docs/legacy-encodings/reference/": "f819d3817334e28b",
-  "/editor/": "bc7a2d91645d9957",
+  "/editor/": "a3d6b0e28f3b3d5a",
   "/english-to-kannada-typing/": "35500006b9ca27b2",
   "/fonts/": "b337baa2eb538600",
   "/fonts/akaya-kanadaka/": "e63325c7a79fd5a8",
@@ -49,10 +49,10 @@
   "/kn/about/": "cdedbd8ee5cc05bd",
   "/kn/brand/": "e421f50d4bbdf80e",
   "/kn/press/": "aac1eb59021378dd",
-  "/nudi-to-unicode/": "f86d4fdc2ca81ac8",
+  "/nudi-to-unicode/": "e02c9346bb079551",
   "/ocr/": "127821a19b1ce14c",
   "/press/": "c51aa3b5e47463ec",
   "/privacy/": "8f9f8417c08a0cc1",
   "/spell-check/": "2b21ff38b47782d1",
-  "/unicode-to-nudi/": "ce50ff58f0c3d4cb"
+  "/unicode-to-nudi/": "8b8eec19354cf36b"
 }

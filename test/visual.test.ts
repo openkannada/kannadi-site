@@ -138,7 +138,7 @@ test("cards side by side line up part by part, and a wider card or a lone card i
   assert.deepEqual(misaligned([card(0, 300, {}), card(0, 300, {}, 80)]), ["card bottoms sit 20px apart across 2 cards"], "equal heights");
 });
 
-test("on a phone the writing area starts high, the toolbar is in reach, and the paste box shows on the first screen", () => {
+test("on a phone the writing area starts high, the toolbar is in reach, and the paste box and converter boxes show on the first screen", () => {
   assert.deepEqual(PHONES.map(([w]) => w), [360, 390, 430]);
   const h = 664;
   assert.deepEqual(phoneProblems({ height: h, sheetTop: 190, toolbar: { top: 600, bottom: 650 } }), []);
@@ -149,5 +149,7 @@ test("on a phone the writing area starts high, the toolbar is in reach, and the 
   assert.match(bad[1]!, /toolbar sits at 700 to 750px/);
   assert.match(bad[2]!, /paste box ends at 700px/);
   assert.deepEqual(phoneProblems({ height: h }), [], "a page with neither has nothing to check");
-  assert.deepEqual(phoneProblems({ height: h, expects: { sheet: true, paste: true } }), ["has no editor sheet to measure", "has no paste box to measure"], "a renamed element fails rather than passing unmeasured");
+  assert.deepEqual(phoneProblems({ height: h, expects: { sheet: true, paste: true, boxes: true } }), ["has no editor sheet to measure", "has no paste box to measure", "has no converter boxes to measure"], "a renamed element fails rather than passing unmeasured");
+  assert.deepEqual(phoneProblems({ height: h, boxes: { inputBottom: 450, resultTop: 600 } }), [], "both converter boxes start on the first screen");
+  assert.deepEqual(phoneProblems({ height: h, boxes: { inputBottom: 700, resultTop: 900 } }), ["the input box ends at 700px, below the first screen", "the result box starts at 900px, below the first screen"]);
 });

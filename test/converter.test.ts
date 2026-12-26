@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { PAGES, type ToolPage } from "../src/content/pages.ts";
+import { ALL_PAGES, type ToolPage } from "../src/content/pages.ts";
 import { CONVERTERS } from "../src/content/converters.ts";
 import { pasted } from "../src/editor/files.ts";
 import { bestLayout, convertLegacy, toNudi } from "../src/editor/kannadi.ts";
@@ -17,10 +17,11 @@ initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm
 
 const k: BoxConverter = { convertLegacy, bestLayout, toNudi, pasted, nudiNotes };
 const box = (direction: "to-unicode" | "to-nudi", text: string, html = "") => convertBox(direction, text, k, CONVERTER_EN, "en", { html });
-const converterPages = PAGES.filter((p): p is ToolPage & { converter: NonNullable<ToolPage["converter"]> } => p.kind === "tool" && !!p.converter);
+// The Kannada drafts too, so their samples are checked before they are read.
+const converterPages = ALL_PAGES.filter((p): p is ToolPage & { converter: NonNullable<ToolPage["converter"]> } => p.kind === "tool" && !!p.converter);
 
 test("every converter page opens with its 2 boxes, and its sample converts to the result it shows", () => {
-  assert.deepEqual(converterPages.map((p) => p.slug).sort(), [...CONVERTERS.slugs].sort());
+  assert.deepEqual(converterPages.filter((p) => !p.lang).map((p) => p.slug).sort(), [...CONVERTERS.slugs].sort());
   for (const { slug, converter } of converterPages) {
     const r = box(converter.direction, converter.sample);
     assert.equal(r.text, converter.result, slug);
@@ -113,5 +114,5 @@ test("a text file converts as plain text: it stays editable, and English in it g
 });
 
 test("no page promises that text with no marks converted cleanly, since English in plain text converts unmarked", () => {
-  assert.doesNotMatch(JSON.stringify(PAGES), /no marks converted cleanly/);
+  assert.doesNotMatch(JSON.stringify(ALL_PAGES), /no marks converted cleanly/);
 });

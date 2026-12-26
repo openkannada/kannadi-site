@@ -4,20 +4,24 @@
 import type { ConverterBoxes } from "../content/pages.ts";
 import { pagePath } from "../content/site.ts";
 import { CONVERTER_STRINGS } from "../i18n/converter.ts";
-import { fmt } from "../i18n/core.ts";
+import { fmt, type Lang } from "../i18n/core.ts";
+import { EDITOR_STRINGS } from "../i18n/editor.ts";
 import { href } from "../lib/paths.ts";
 import Icon from "./Icon.astro";
 
 interface Props {
   boxes: ConverterBoxes;
-  lang?: "en";
+  lang?: Lang;
 }
 const { boxes, lang = "en" } = Astro.props;
 const S = CONVERTER_STRINGS[lang];
+// The editor's file and Nudi messages, which the script reads in place of English on a Kannada page.
+const { files, nudi } = EDITOR_STRINGS[lang];
+const editorStrings = lang === "en" ? undefined : JSON.stringify({ files, nudi });
 const toUnicode = boxes.direction === "to-unicode";
 const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
 ---
-<section class="conv wrap-column" data-direction={boxes.direction} data-strings={JSON.stringify(S)} aria-label={`${boxes.from} to ${boxes.to}`} data-md-skip>
+<section class="conv wrap-column" data-direction={boxes.direction} data-strings={JSON.stringify(S)} data-ui-strings={editorStrings} aria-label={fmt(S.reverse, { from: boxes.from, to: boxes.to })} data-md-skip>
   <div class="conv-sheet">
     <div class="conv-pane">
       <div class="conv-head">
@@ -56,8 +60,9 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   </div>
   <div class="conv-foot">
     <p class="conv-status" aria-live="polite"></p>
-    <a class="btn btn-quiet conv-editor" href={href(pagePath("editor"))}><Icon name="edit" />{S.editor}</a>
+    <a class="btn btn-quiet conv-editor" href={href(pagePath(lang === "en" ? "editor" : lang))}><Icon name="edit" />{S.editor}</a>
   </div>
+  <p class="conv-measured">{boxes.measured.text} <a href={boxes.measured.method}>{S.method}</a></p>
 </section>
 
 <script>
@@ -194,5 +199,11 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   }
   .conv-editor {
     text-decoration: none;
+  }
+  .conv-measured {
+    margin: 0.75rem 0.5rem 0;
+    color: var(--muted-foreground);
+    font-size: var(--type-ui);
+    line-height: 1.5;
   }
 </style>

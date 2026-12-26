@@ -49,7 +49,7 @@ const FACTS = [
     label: "Measured results",
   },
   {
-    fact: "Unicode back to Nudi: 9,029 of 9,047 words from Karnataka government pages of 2002 encode to the exact bytes that were typed.",
+    fact: "Unicode back to Nudi: the glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and 9,029 of them come out in the exact bytes typed.",
     source: `${KANNADI}#measured-results`,
     label: "Measured results",
   },
@@ -141,7 +141,7 @@ const PRESS_KN: Press = {
   facts: [
     { fact: "ಕನ್ನಡಿ 6 ಹಳೆಯ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ: ನುಡಿ, ಬರಹ, ನುಡಿ ಬಿ-ಅಕ್ಷರ, ಕನ್-ಇಂಗ್, ಆಕೃತಿ ಮತ್ತು ಶ್ರೀಲಿಪಿ.", source: KANNADI, label: "ಕನ್ನಡಿ README" },
     { fact: "2002ರ 31 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಿಂದ ತೆಗೆದ 207 ಸಾಲುಗಳ ಮಾನದಂಡ ಸಂಗ್ರಹದಲ್ಲಿ, ನುಡಿ ಮತ್ತು ಬರಹದ ಎಲ್ಲ 207 ಸಾಲುಗಳು ಪರಿವರ್ತಕದ ಪರಿಶೀಲಿತ ಔಟ್‌ಪುಟ್‌ಗೆ ಹೊಂದುತ್ತವೆ, ಮತ್ತು 1 ಸಾಲನ್ನು ಗುರುತಿಸಲಾಗಿದೆ. 100 ಸಾಲುಗಳನ್ನು ಕನ್ನಡ ಓದುಗರೊಬ್ಬರು ಪರಿಶೀಲಿಸುವ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
-    { fact: "ಯೂನಿಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ನುಡಿಗೆ: 2002ರ ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳ 9,047 ಪದಗಳಲ್ಲಿ 9,029 ಪದಗಳು, ಮೂಲದಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಿಗೇ ನಿಖರವಾಗಿ ಬದಲಾಗುತ್ತವೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
+    { fact: "ಯೂನಿಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ನುಡಿಗೆ: ಗ್ಲಿಫ್ ಆಯ್ಕೆಗಳನ್ನು 2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳಿಂದ ಎಣಿಸಲಾಗಿದೆ; ಅವುಗಳಲ್ಲಿ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಂತೆಯೇ ಬರುತ್ತವೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
     { fact: "ಆಕೃತಿ: 33 ಕರ್ನಾಟಕ ಕಾಯ್ದೆ ಮತ್ತು ಅಧ್ಯಾದೇಶಗಳು ಹಾಗೂ 2 ಬಜೆಟ್ ದಾಖಲೆಗಳ 908,075 ಗ್ಲಿಫ್‌ಗಳಲ್ಲಿ 6 ಅಪರಿಚಿತ ಗ್ಲಿಫ್‌ಗಳು ಮತ್ತು 22 ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ಮೂಲ ಪುಟದೊಂದಿಗೆ ಓದಿ ನೋಡಲಾಗಿದೆ.", source: `${KANNADI}/blob/main/docs/akruti.md`, label: "ಆಕೃತಿ ಟಿಪ್ಪಣಿಗಳು" },
     { fact: "ಶ್ರೀಲಿಪಿ: 2003 ಮತ್ತು 2004ರ 173 ಉದಯವಾಣಿ ಪತ್ರಿಕೆ ಪುಟಗಳ 233,346 ಗ್ಲಿಫ್‌ಗಳಲ್ಲಿ 0 ಅಪರಿಚಿತ ಗ್ಲಿಫ್‌ಗಳು ಮತ್ತು 20 ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ಫಾಂಟ್‌ನಲ್ಲಿ ಮೂಡಿದ ಪಠ್ಯದೊಂದಿಗೆ ಓದಿ ನೋಡಲಾಗಿದೆ.", source: `${KANNADI}/blob/main/docs/shree-lipi.md`, label: "ಶ್ರೀಲಿಪಿ ಟಿಪ್ಪಣಿಗಳು" },
     { fact: "ಕನ್ನಡ ಫಾಂಟ್‌ಗಳ ಅಕ್ಷರ ಜೋಡಣೆ ಪರೀಕ್ಷೆಗಳು, 41 ಫಾಂಟ್‌ಗಳ ಫಲಿತಾಂಶಗಳೊಂದಿಗೆ.", source: `${KANNADI}/tree/main/tools/fontqa`, label: "fontqa" },

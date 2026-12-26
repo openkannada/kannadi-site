@@ -5,12 +5,12 @@ import { EDITOR_EN, type EditorStrings } from "../i18n/editor.en.ts";
 export { fmt };
 export type { EditorStrings };
 
-/** The dictionary Editor.astro wrote into the page, or English where there is none, as in Node tests. */
+/** The dictionary Editor.astro or Converter.astro wrote into the page, over English, or English where there is none. */
 export function pageStrings(doc: Document | undefined = globalThis.document): EditorStrings {
-  const json = doc?.querySelector<HTMLElement>(".editor[data-ui-strings]")?.dataset.uiStrings;
+  const json = doc?.querySelector<HTMLElement>("[data-ui-strings]")?.dataset.uiStrings;
   if (!json) return EDITOR_EN;
   try {
-    return JSON.parse(json) as EditorStrings;
+    return { ...EDITOR_EN, ...(JSON.parse(json) as Partial<EditorStrings>) };
   } catch {
     return EDITOR_EN;
   }

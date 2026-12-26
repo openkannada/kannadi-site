@@ -16,12 +16,15 @@ interface Loaded {
 
 let loading: Promise<Loaded> | null = null;
 function load(): Promise<Loaded> {
-  loading ??= Promise.all([import("../editor/kannadi.ts"), import("../editor/files.ts"), import("../editor/text.ts"), import("../editor/strings.ts")]).then(
-    async ([k, files, text, strings]) => {
+  loading ??= Promise.all([import("../editor/kannadi.ts"), import("../editor/files.ts"), import("../editor/text.ts"), import("../editor/strings.ts")])
+    .then(async ([k, files, text, strings]) => {
       await k.init();
       return { k, files, text, S: strings.S };
-    },
-  );
+    })
+    .catch((e: unknown) => {
+      loading = null;
+      throw e;
+    });
   return loading;
 }
 
@@ -57,7 +60,7 @@ function wire(root: HTMLElement): void {
     root.dataset.direction = direction;
     label("from").textContent = way.from;
     label("to").textContent = way.to;
-    root.setAttribute("aria-label", `${way.from} to ${way.to}`);
+    root.setAttribute("aria-label", fmt(S.reverse, { from: way.from, to: way.to }));
     const reverse = fmt(S.reverse, { from: way.to, to: way.from });
     button.title = reverse;
     button.setAttribute("aria-label", reverse);
@@ -65,29 +68,43 @@ function wire(root: HTMLElement): void {
     output.lang = direction === "to-nudi" ? "" : "kn";
     opened = null;
     clip = { html: "", plain: "" };
+    const before = input.value;
     input.value = result;
-    void run();
+    // The sample converts back to itself, so its boxes trade places without loading the converter.
+    if (pristine) output.textContent = result = before;
+    else void run();
   }
 
   const say = (message: string) => {
     status.textContent = message;
   };
 
-  async function run(): Promise<void> {
+  /** Whether the output shows the box's text converted; on a failed load the output is emptied, so nothing stale is copied. */
+  async function run(note = ""): Promise<boolean> {
     let m: Loaded;
     try {
       m = await load();
     } catch {
+      result = "";
+      output.textContent = "";
       say(S.loadFailed);
-      return;
+      return false;
     }
     const k: BoxConverter = { ...m.k, pasted: m.files.pasted, nudiNotes: m.text.nudiNotes };
     const html = htmlFor(input.value, clip);
     const r = convertBox(direction, input.value, k, S, lang, { html, ...(opened ? { opened: opened.joined } : {}) });
     result = r.text;
     output.innerHTML = markedHtml(r.text, r.unknown);
-    say(opened ? [fmt(S.opened, { name: opened.name }), r.status].filter(Boolean).join(" ") : r.status);
+    input.readOnly = r.fonts;
+    say([opened ? fmt(S.opened, { name: opened.name }) : "", note, r.status, r.fonts ? S.locked : ""].filter(Boolean).join(" "));
+    return true;
   }
+
+  /** Converts what the box holds now, for Copy and Download: the sample's result is in the page already. */
+  const current = (): Promise<boolean> => {
+    clearTimeout(timer);
+    return pristine ? Promise.resolve(true) : run();
+  };
 
   const soon = () => {
     clearTimeout(timer);
@@ -102,21 +119,54 @@ function wire(root: HTMLElement): void {
   input.addEventListener("focus", () => {
     if (pristine) input.select();
   });
+  /** The text before the last Paste or Clear, while the box still holds what that put in. */
+  let replaced: { before: string; after: string } | null = null;
+  let replacing = false;
+
+  /** Replaces the box's text as an edit the browser can undo, which fires the input event that converts it. */
+  const put = (text: string) => {
+    input.readOnly = false;
+    input.focus();
+    input.select();
+    if (!document.execCommand(text ? "insertText" : "delete", false, text)) {
+      input.value = text;
+      input.dispatchEvent(new Event("input"));
+    }
+  };
+  const replace = (text: string) => {
+    const before = input.value;
+    replacing = true;
+    put(text);
+    replacing = false;
+    replaced = { before, after: input.value };
+  };
+
+  // Safari can merge a Paste or Clear into the typing before it, so its own undo would take both away.
+  input.addEventListener("keydown", (event) => {
+    const undo = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z";
+    if (!undo || !replaced || input.value !== replaced.after) return;
+    event.preventDefault();
+    const { before } = replaced;
+    replaced = null;
+    put(before);
+  });
+
   input.addEventListener("paste", (event) => {
     const data = event.clipboardData;
     clip = { html: data?.getData("text/html") ?? "", plain: data?.getData("text/plain") ?? "" };
+    // A box that converted by its fonts takes a paste as new text in place of the old.
+    if (input.readOnly) {
+      event.preventDefault();
+      opened = null;
+      replace(clip.plain);
+    }
   });
   input.addEventListener("input", () => {
+    if (!replacing) replaced = null;
     pristine = false;
     opened = null;
     soon();
   });
-
-  const replace = (text: string) => {
-    pristine = false;
-    input.value = text;
-    soon();
-  };
 
   async function paste(): Promise<void> {
     try {
@@ -154,7 +204,7 @@ function wire(root: HTMLElement): void {
       readPdf: m.k.readPdf,
     };
     try {
-      const { segments } = await m.files.fileSegments(file, io);
+      const { segments, unread } = await m.files.fileSegments(file, io);
       const raw = segments.map((s: Segment) => s.text).join("");
       const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
       opened = direction === "to-unicode" ? { name: file.name, joined: m.text.joinSegments(segments, convert) } : null;
@@ -162,8 +212,8 @@ function wire(root: HTMLElement): void {
       clip = { html: "", plain: "" };
       pristine = false;
       input.value = raw;
-      await run();
-      if (!opened) say(fmt(S.opened, { name: file.name }));
+      await run(unread ? m.S.files.unread : "");
+      if (!opened) say([fmt(S.opened, { name: file.name }), unread ? m.S.files.unread : ""].filter(Boolean).join(" "));
     } catch (e) {
       const notText = e instanceof m.files.NotText ? m.S.files.notText[e.kind] : undefined;
       say(notText ? fmt(notText, { name: file.name }) : fmt(m.S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : String(e) }));
@@ -171,6 +221,7 @@ function wire(root: HTMLElement): void {
   }
 
   async function copy(): Promise<void> {
+    if (!(await current())) return;
     try {
       await navigator.clipboard.writeText(result);
       say(S.copied);
@@ -180,6 +231,7 @@ function wire(root: HTMLElement): void {
   }
 
   async function download(): Promise<void> {
+    if (!(await current())) return;
     const name = downloadName(direction, source);
     let blob: Blob;
     if (direction === "to-nudi") {

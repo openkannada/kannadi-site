@@ -2,7 +2,7 @@
 // Kept apart from the page script so tests can run it with the real converter.
 import type { ConverterBoxes } from "../content/pages.ts";
 import type { Convert, Converted, Joined, Layout } from "../editor/text.ts";
-import { type Lang, plural } from "../i18n/core.ts";
+import { fmt, type Lang, plural } from "../i18n/core.ts";
 import type { ConverterStrings } from "../i18n/converter.ts";
 
 /** The parts of the converter and the file reader the boxes use. */
@@ -19,6 +19,16 @@ export interface BoxResult {
   /** UTF-16 offsets in `text` of glyphs with no Kannada letter. */
   unknown: number[];
   status: string;
+  /** Whether the result depends on fonts the box does not hold: a file's, or those of text pasted from Word. */
+  fonts: boolean;
+}
+
+/** The first word of the input that reads as English and did not come through the conversion as it was. */
+export function convertedEnglish(input: string, result: string): string | null {
+  // Nudi and Baraha text puts a character above ASCII in nearly every word, so a word of 4 or more plain letters is English.
+  const kept = new Set(result.split(/[^A-Za-z]+/));
+  for (const word of input.split(/[\s.,;:!?()"'\-]+/)) if (/^[A-Za-z][a-z]{3,}$/.test(word) && !kept.has(word)) return word;
+  return null;
 }
 
 /**
@@ -35,16 +45,23 @@ export function convertBox(
 ): BoxResult {
   if (direction === "to-nudi") {
     const encoded = k.toNudi(text);
-    return { text: encoded.text, unknown: [], status: k.nudiNotes(encoded.unencodable.length, encoded.malformed.length / 2) };
+    return { text: encoded.text, unknown: [], status: k.nudiNotes(encoded.unencodable.length, encoded.malformed.length / 2), fonts: false };
   }
   const convert: Convert = (t, layout, kannadaDigits = false) => k.convertLegacy(t, { layout, kannadaDigits });
-  const joined = opened ?? k.pasted(html, text, { convert, bestLayout: k.bestLayout });
-  const status = joined.unknown.length
-    ? plural(joined.unknown.length, S.marked, lang)
-    : joined.converted === 0 && /[\u0C80-\u0CFF]/.test(text)
-      ? S.unicode
-      : "";
-  return { text: joined.text, unknown: joined.unknown, status };
+  const io = { convert, bestLayout: k.bestLayout };
+  const joined = opened ?? k.pasted(html, text, io);
+  const fonts = !!opened || (html !== "" && joined.text !== k.pasted("", text, io).text);
+  const english = fonts ? null : convertedEnglish(text, joined.text);
+  const kannada = /[\u0C80-\u0CFF]/.test(text);
+  // Nudi glyph codes among more English than the converter takes for Nudi text: nothing converts, so say why.
+  const leftAsIs = !fonts && joined.converted === 0 && !kannada && (text.match(/[\u00A1-\u00FF]/g)?.length ?? 0) >= 2;
+  const status = [
+    joined.unknown.length ? plural(joined.unknown.length, S.marked, lang) : joined.converted === 0 && kannada ? S.unicode : leftAsIs ? S.mixed : "",
+    english ? fmt(S.english, { word: english }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return { text: joined.text, unknown: joined.unknown, status, fonts };
 }
 
 /** Which way the boxes convert, and what they are called. */

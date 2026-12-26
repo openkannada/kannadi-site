@@ -38,6 +38,16 @@ test("Kannada digits are stored as 0 to 9 in Nudi 4, and a k font draws them bac
   assert.equal(convertLegacy("0123456789", { layout: "nudi", kannadaDigits: true }).text, "೦೧೨೩೪೫೬೭೮೯");
 });
 
+test("a halant with a joiner after it stays visible in Nudi 4", () => {
+  // Written with a ZWJ in the help file of Nudi 6.5.
+  for (const word of ["ಯೂನಿಕೋಡ್\u200Dಗೆ", "ಯೂನಿಕೋಡ್\u200Dನಲ್ಲಿ"]) {
+    const { text, unencodable } = toNudi(word);
+    assert.deepEqual(unencodable, []);
+    assert.equal(back(text), word.replace("\u200D", "\u200C"));
+  }
+  assert.equal(back(toNudi("ಆರ\u200D್ಯ").text), "ಆರ\u200D್ಯ");
+});
+
 test("the fonts of Nudi 6 are Unicode, and the old ones beside them are not", () => {
   for (const f of ["NudiParijatha", "Nudi Parijatha", "NudiUni01e", "NUDI UNI 03 E", "NUDI UC 01 E "]) assert.ok(!isLegacyFont(f), f);
   for (const f of ["Nudi 01 e", "Nudi 05 k", "Nudi 28 k", "Nudi Akshar", "Nudi Akshara-01"]) assert.ok(isLegacyFont(f), f);

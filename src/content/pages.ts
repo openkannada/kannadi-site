@@ -56,6 +56,8 @@ export interface ConverterBoxes {
   swap?: true;
   /** Other names people search for this converter by, for the structured data. */
   aka: string[];
+  /** A result from our own published test on real documents, in plain text, and where its method is written up. */
+  measured: { text: string; method: string };
 }
 
 interface ToolBase extends PageBase {
@@ -196,7 +198,7 @@ const PRIVATE: Faq = {
 };
 const CHECKED: Faq = {
   q: "How do I know the conversion is right?",
-  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix. Text with no marks converted cleanly.",
+  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix.",
 };
 /** PRIVATE for a converter page, which keeps nothing in the browser. */
 const PRIVATE_BOXES: Faq = {
@@ -205,7 +207,7 @@ const PRIVATE_BOXES: Faq = {
 };
 const CHECKED_BOXES: Faq = {
   q: CHECKED.q,
-  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Text with no marks converted cleanly.",
+  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees English words; paste from Word or upload the file to keep English as it is.",
 };
 const BACK_TO_NUDI_BOXES: Faq = {
   q: "Can it convert Unicode back to Nudi?",
@@ -368,6 +370,7 @@ export const ALL_PAGES: Page[] = [
   },
   {
     slug: "nudi-to-unicode",
+    twin: "kn/nudi-to-unicode",
     kind: "tool",
     name: "Nudi to Unicode",
     title: "Nudi to Unicode converter: Kannada ASCII to Unicode online",
@@ -384,11 +387,15 @@ export const ALL_PAGES: Page[] = [
       result: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
       reverse: "unicode-to-nudi",
       aka: ["Kannada ASCII to Unicode converter", "Nudi converter", "Nudi font to Unicode converter"],
+      measured: {
+        text: "The converter's glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and when those same words go to Unicode and then to Nudi again, 9,029 come out in the exact bytes typed.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
     },
     howTitle: "How to convert a Nudi file to Unicode",
     steps: [
       "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
-      "Read the Unicode in the other box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
+      "Read the result in the <b>Unicode</b> box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
       "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
     ],
     faq: [
@@ -426,6 +433,7 @@ export const ALL_PAGES: Page[] = [
   },
   {
     slug: "unicode-to-nudi",
+    twin: "kn/unicode-to-nudi",
     kind: "tool",
     name: "Unicode to Nudi",
     title: "Unicode to Nudi converter: Kannada Unicode to Nudi ASCII",
@@ -442,6 +450,10 @@ export const ALL_PAGES: Page[] = [
       result: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
       reverse: "nudi-to-unicode",
       aka: ["Kannada Unicode to ASCII converter", "Unicode to Nudi font converter", "Unicode to Baraha converter"],
+      measured: {
+        text: "The converter's glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and when those same words go to Unicode and then to Nudi again, 9,029 come out in the exact bytes typed.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
     },
     howTitle: "How to convert Unicode to Nudi",
     steps: [
@@ -460,7 +472,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Will the Nudi text convert back the same?",
-        a: "Yes. Well-formed Kannada converts to Nudi and back to the same letters, and the encoder stores text the way typists did: of 9,047 words from 35 Karnataka government pages from 2002, 9,029 encode to the exact bytes that were typed.",
+        a: "Yes. Well-formed Kannada converts to Nudi and back to the same letters, and the encoder stores text the way typists did: its glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and 9,029 of those words come out in the exact bytes typed.",
       },
       {
         q: "How do I convert Tunga to Nudi?",
@@ -479,12 +491,12 @@ export const ALL_PAGES: Page[] = [
     slug: "nudi-4-to-nudi-6",
     kind: "tool",
     name: "Nudi 4 to Nudi 6",
-    title: "Nudi 4 to Nudi 6 converter, and Nudi 6 to Nudi 4",
+    title: "Nudi 4 to Nudi 6 converter: old Nudi text to Unicode",
     description:
-      "Convert Nudi 4 text or Word files to the Unicode Kannada that Nudi 6 types, or turn the boxes round to convert Nudi 6 back to Nudi 4. It runs in your browser.",
+      "Convert Nudi 4 text or Word files to the Unicode Kannada that Nudi 6 types, or turn the boxes round to convert back. It runs in your browser.",
     h1: "Nudi 4 to Nudi 6 converter",
     intro:
-      'Convert Nudi 4 text, saved as symbols such as <code>PÀ£ÀßqÀ</code>, to the Unicode Kannada that Nudi 6 types, such as <span lang="kn">ಕನ್ನಡ</span>. The arrow between the boxes turns them round for Nudi 6 to Nudi 4.',
+      'Convert Nudi 4 text, saved as symbols such as <code>PÀ£ÀßqÀ</code>, to the Unicode Kannada that Nudi 6 types, such as <span lang="kn">ಕನ್ನಡ</span>. Choose the arrow between the boxes to convert back.',
     converter: {
       direction: "to-unicode",
       from: "Nudi 4",
@@ -493,6 +505,10 @@ export const ALL_PAGES: Page[] = [
       result: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
       swap: true,
       aka: ["Nudi 6 to Nudi 4 converter", "Nudi 4 to Unicode converter"],
+      measured: {
+        text: "The converter's glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and when those same words go to Unicode and then to Nudi again, 9,029 come out in the exact bytes typed.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
     },
     howTitle: "How to convert Nudi 4 to Nudi 6",
     steps: [
@@ -543,6 +559,10 @@ export const ALL_PAGES: Page[] = [
       sample: "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.",
       result: "ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ಶಿಕ್ಷಕರಿಗೆ ತರಬೇತಿ ನೀಡುವುದು.",
       aka: ["BRH Kannada to Unicode converter", "Baraha ANSI to Unicode converter"],
+      measured: {
+        text: "The converter's glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and when those same words go to Unicode and then to Baraha again, 9,029 come out in the exact bytes typed.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
     },
     howTitle: "How to convert Baraha text to Unicode",
     steps: [
@@ -586,6 +606,10 @@ export const ALL_PAGES: Page[] = [
       sample: "dâ½¸ Àâ°yâ°K Éâª±ªºyâ Àâ·Ìâ°gâÔâ°",
       result: "ಕೃಷಿ ಮತ್ತು ಸಂಬಂಧಿತ ವಲಯಗಳು",
       aka: ["AkrutiKndPadma to Unicode converter", "Akruti font converter"],
+      measured: {
+        text: "Measured on 35 Karnataka Acts and budget papers from 2001 to 2003: 6 of their 908,075 glyphs had no Kannada letter, and 125 lines from 5 of them, read against the page image, all came out the same.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/akruti.md",
+      },
     },
     howTitle: "How to convert Akruti text to Unicode",
     steps: [
@@ -1295,6 +1319,112 @@ export const ALL_PAGES: Page[] = [
   },
   // Kannada pages, each the twin of an English page.
   {
+    slug: "kn/nudi-to-unicode",
+    lang: "kn",
+    twin: "nudi-to-unicode",
+    needsReview: true,
+    kind: "tool",
+    name: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್",
+    title: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ: ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ",
+    description:
+      "ನುಡಿ ಮತ್ತು ಬರಹ ಫಾಂಟ್‌ಗಳ ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ, ಇಲ್ಲವೇ Word ಅಥವಾ PDF ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ.",
+    h1: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ",
+    intro:
+      'ನುಡಿ ಪಠ್ಯವನ್ನು, ಅಂದರೆ <code>PÀ£ÀßqÀ</code> ಎಂದು ಕಾಣುವ ಕನ್ನಡ ಆಸ್ಕಿಯನ್ನು, ಕನ್ನಡ ಎಂಬಂತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ. ಯೂನಿಕೋಡ್ ಪಠ್ಯ ಎಲ್ಲ ಫೋನ್ ಮತ್ತು ವೆಬ್‌ಸೈಟ್‌ಗಳಲ್ಲಿ ಸರಿಯಾಗಿ ಕಾಣುತ್ತದೆ.',
+    converter: {
+      direction: "to-unicode",
+      from: "ನುಡಿ",
+      to: "ಯೂನಿಕೋಡ್",
+      sample: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
+      result: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
+      reverse: "kn/unicode-to-nudi",
+      aka: ["ಆಸ್ಕಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ", "ನುಡಿ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ", "Nudi to Unicode converter"],
+      measured: {
+        text: "ಪರಿವರ್ತಕದ ಗ್ಲಿಫ್ ಆಯ್ಕೆಗಳನ್ನು 2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳಿಂದ ಎಣಿಸಲಾಗಿದೆ; ಅದೇ ಪದಗಳನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ, ನಂತರ ಮತ್ತೆ ನುಡಿಗೆ ಪರಿವರ್ತಿಸಿದಾಗ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಂತೆಯೇ ಬರುತ್ತವೆ.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
+    },
+    howTitle: "ನುಡಿ ಫೈಲ್ ಅನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುವ ವಿಧಾನ",
+    steps: [
+      "ನುಡಿ ಪಠ್ಯವನ್ನು <b>ನುಡಿ</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ. ಫೈಲ್‌ನಲ್ಲಿ ನುಡಿ, ಬರಹ ಅಥವಾ ಆಕೃತಿ ಫಾಂಟ್‌ನಲ್ಲಿರುವ ಪಠ್ಯ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ, ಇಂಗ್ಲಿಷ್ ಇಂಗ್ಲಿಷಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
+      "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ <b>ಯೂನಿಕೋಡ್</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಫಲಿತಾಂಶ ಕಾಣುತ್ತದೆ. ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಗ್ಲಿಫ್ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಾಗುತ್ತದೆ; ಅದನ್ನು ಸರಿಪಡಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ.",
+      "ಯೂನಿಕೋಡ್ ಅನ್ನು ಎಲ್ಲಿ ಬೇಕಾದರೂ ಅಂಟಿಸಲು <b>ನಕಲಿಸು</b>, ಅಥವಾ Word ಫೈಲ್‌ಗಾಗಿ <b>ಡೌನ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
+    ],
+    faq: [
+      {
+        q: "ಇದು ಯಾವ ಫಾಂಟ್‌ಗಳನ್ನು ಪರಿವರ್ತಿಸುತ್ತದೆ?",
+        a: "ನುಡಿ 1 ರಿಂದ 5, BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು, ಮತ್ತು AkrutiKndPadma ಮುಂತಾದ ಆಕೃತಿ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳು. ಈಗಾಗಲೇ ಕನ್ನಡ ಅಕ್ಷರಗಳಾಗಿ ಕಾಣುವ ಪಠ್ಯ ಯೂನಿಕೋಡ್‌ನಲ್ಲೇ ಇದೆ, ಅದಕ್ಕೆ ಪರಿವರ್ತನೆ ಬೇಕಿಲ್ಲ.",
+      },
+      {
+        q: "ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು ಮತ್ತೆ ನುಡಿಗೆ ಬದಲಿಸಬಹುದೇ?",
+        a: 'ಹೌದು, <a href="/kn/unicode-to-nudi/">ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ</a>ದಲ್ಲಿ. ಫಲಿತಾಂಶವನ್ನು ನುಡಿ ಅಥವಾ BRH ಫಾಂಟ್‌ನಲ್ಲಿ ಹಾಕಿ.',
+      },
+      {
+        q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
+        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ ಫಲಿತಾಂಶದಲ್ಲಿ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಗುರುತು ಏನು ಎಂದು ನೋಡಿ ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ. ಸಾದಾ ಪಠ್ಯದಲ್ಲಿರುವ ಇಂಗ್ಲಿಷ್ ಕೂಡ ನುಡಿಯಾಗಿಯೇ ಪರಿವರ್ತನೆಯಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಇಂಗ್ಲಿಷ್ ಪದಗಳು ಕಂಡರೆ ಪುಟ ತಿಳಿಸುತ್ತದೆ; ಇಂಗ್ಲಿಷ್ ಹಾಗೆಯೇ ಉಳಿಯಲು Word ಫೈಲ್‌ನಿಂದ ಅಂಟಿಸಿ ಅಥವಾ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+      },
+      {
+        q: "ನನ್ನ ಪಠ್ಯ ಎಲ್ಲಿಗಾದರೂ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆಯೇ?",
+        a: "ಇಲ್ಲ. ಪರಿವರ್ತಕ WebAssembly ಆಗಿ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಹೀಗಾಗಿ ನಿಮ್ಮ ಪಠ್ಯ ಮತ್ತು ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ. ಕುಕೀಗಳಿಲ್ಲ, ಅನಾಲಿಟಿಕ್ಸ್ ಇಲ್ಲ.",
+      },
+    ],
+    og: { from: "PÀ£ÀßqÀ", to: "ಕನ್ನಡ" },
+    keywords: "",
+  },
+  {
+    slug: "kn/unicode-to-nudi",
+    lang: "kn",
+    twin: "unicode-to-nudi",
+    needsReview: true,
+    kind: "tool",
+    name: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ",
+    title: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ: ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು ನುಡಿ ಆಸ್ಕಿಗೆ",
+    description:
+      "ಇನ್ನೂ ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ Word ಫೈಲ್, ಅರ್ಜಿ ನಮೂನೆ ಮತ್ತು ಕಚೇರಿ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿಗಾಗಿ, ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.",
+    h1: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ",
+    intro:
+      'ಕನ್ನಡ ಎಂಬಂತಹ ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು <code>PÀ£ÀßqÀ</code> ಎಂಬಂತಹ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ. ಇನ್ನೂ ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ ಅರ್ಜಿ ನಮೂನೆ, ಟೆಂಪ್ಲೇಟ್ ಮತ್ತು ಕಚೇರಿಗಳಿಗೆ ಇದು ಬೇಕಾಗುತ್ತದೆ.',
+    converter: {
+      direction: "to-nudi",
+      from: "ಯೂನಿಕೋಡ್",
+      to: "ನುಡಿ",
+      sample: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
+      result: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
+      reverse: "kn/nudi-to-unicode",
+      aka: ["ಯೂನಿಕೋಡ್‌ನಿಂದ ಆಸ್ಕಿ ಪರಿವರ್ತಕ", "Unicode to Nudi converter"],
+      measured: {
+        text: "ಪರಿವರ್ತಕದ ಗ್ಲಿಫ್ ಆಯ್ಕೆಗಳನ್ನು 2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳಿಂದ ಎಣಿಸಲಾಗಿದೆ; ಅದೇ ಪದಗಳನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ, ನಂತರ ಮತ್ತೆ ನುಡಿಗೆ ಪರಿವರ್ತಿಸಿದಾಗ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಂತೆಯೇ ಬರುತ್ತವೆ.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
+    },
+    howTitle: "ಯೂನಿಕೋಡ್ ಅನ್ನು ನುಡಿಗೆ ಬದಲಿಸುವ ವಿಧಾನ",
+    steps: [
+      "ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು <b>ಯೂನಿಕೋಡ್</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
+      "ನುಡಿ ಪಠ್ಯವನ್ನು Word ನಲ್ಲಿ ಅಂಟಿಸಲು <b>ನಕಲಿಸು</b>, ಅಥವಾ ನುಡಿ ಪಠ್ಯ ಫೈಲ್‌ಗಾಗಿ <b>ಡೌನ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
+      "Word ನಲ್ಲಿ ಅಂಟಿಸಿದ ಪಠ್ಯವನ್ನು ಆರಿಸಿ, Nudi 01 e ಅಂತಹ ನುಡಿ ಫಾಂಟ್ ಅಥವಾ BRH Kannada ಅಂತಹ ಬರಹ ಫಾಂಟ್ ಆರಿಸಿ.",
+    ],
+    faq: [
+      {
+        q: "ಫಲಿತಾಂಶವನ್ನು ಯಾವ ಫಾಂಟ್‌ಗಳು ತೋರಿಸುತ್ತವೆ?",
+        a: "ಆವೃತ್ತಿ 5 ರವರೆಗಿನ ನುಡಿ ಫಾಂಟ್‌ಗಳು, ಮತ್ತು BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು. ಇವೆಲ್ಲವೂ ಒಂದೇ ಗ್ಲಿಫ್ ವಿನ್ಯಾಸ ಬಳಸುತ್ತವೆ. ಬೇರೆ ಯಾವುದೇ ಫಾಂಟ್‌ನಲ್ಲಿ ಪಠ್ಯ ಲ್ಯಾಟಿನ್ ಅಕ್ಷರ ಮತ್ತು ಚಿಹ್ನೆಗಳಾಗಿ ಕಾಣುತ್ತದೆ.",
+      },
+      {
+        q: "ನುಡಿಯಲ್ಲಿ ತೋರಿಸಲಾಗದ ಅಕ್ಷರಗಳಿಗೆ ಏನಾಗುತ್ತದೆ?",
+        a: "ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳು ಮತ್ತು ಕೆಲವು ಹಳಗನ್ನಡ ಚಿಹ್ನೆಗಳಂತೆ ವಿನ್ಯಾಸದಲ್ಲಿ ಗ್ಲಿಫ್ ಇಲ್ಲದ ಅಕ್ಷರಗಳು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ, ಮತ್ತು ಅವು ಎಷ್ಟು ಎಂದು ಪರಿವರ್ತಕ ಹೇಳುತ್ತದೆ. ನುಡಿ ಫಾಂಟ್ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳನ್ನು ಕನ್ನಡ ಆಕಾರಗಳಾಗಿ ತೋರಿಸುತ್ತದೆ, ಹೀಗಾಗಿ ಇಂಗ್ಲಿಷ್ ಪಠ್ಯವನ್ನು ಬೇರೆ ಫಾಂಟ್‌ನಲ್ಲಿ ಹಾಕಿ.",
+      },
+      {
+        q: "ನುಡಿ ಪಠ್ಯವನ್ನು ಮತ್ತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಬಹುದೇ?",
+        a: 'ಹೌದು, <a href="/kn/nudi-to-unicode/">ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ</a>ದಲ್ಲಿ. ಸರಿಯಾಗಿ ರೂಪುಗೊಂಡ ಕನ್ನಡ ನುಡಿಗೆ ಹೋಗಿ ಮತ್ತೆ ಅದೇ ಅಕ್ಷರಗಳಾಗಿ ಹಿಂತಿರುಗುತ್ತದೆ.',
+      },
+      {
+        q: "ನನ್ನ ಪಠ್ಯ ಎಲ್ಲಿಗಾದರೂ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆಯೇ?",
+        a: "ಇಲ್ಲ. ಪರಿವರ್ತಕ WebAssembly ಆಗಿ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಹೀಗಾಗಿ ನಿಮ್ಮ ಪಠ್ಯ ಮತ್ತು ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ. ಕುಕೀಗಳಿಲ್ಲ, ಅನಾಲಿಟಿಕ್ಸ್ ಇಲ್ಲ.",
+      },
+    ],
+    og: { from: "ಕನ್ನಡ", to: "PÀ£ÀßqÀ" },
+    keywords: "",
+  },
+  {
     slug: "kn",
     lang: "kn",
     twin: "editor",
@@ -1337,7 +1467,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
-        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ, ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರದ ಪ್ರತಿ ಚಿಹ್ನೆಯನ್ನೂ ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಗುರುತನ್ನು ಆರಿಸಿದರೆ ಅದು ಏನು ಎಂದು ಕಾಣುತ್ತದೆ, ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಬಹುದು. ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ ಪರಿವರ್ತನೆಯಾಗಿದೆ.",
+        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ, ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರದ ಪ್ರತಿ ಚಿಹ್ನೆಯನ್ನೂ ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಗುರುತನ್ನು ಆರಿಸಿದರೆ ಅದು ಏನು ಎಂದು ಕಾಣುತ್ತದೆ, ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಬಹುದು.",
       },
       // Spell check, not yet read by a native reader.
       {

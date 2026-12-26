@@ -305,7 +305,7 @@ test("every Kannada page has an English twin that names it back, and waits for a
   const drafts = published(ALL_PAGES, true);
   assert.deepEqual(twinProblems(drafts), []);
   const kn = drafts.filter((p) => p.lang === "kn");
-  assert.deepEqual(kn.map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/contribute"]);
+  assert.deepEqual(kn.map((p) => p.slug), ["kn/nudi-to-unicode", "kn/unicode-to-nudi", "kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/contribute"]);
   for (const p of drafts.filter((p) => p.needsReview)) assert.equal(p.lang, "kn", `only Kannada drafts wait for a review: ${p.slug}`);
   const links = alternates(drafts.find((p) => p.slug === "about"), drafts, siteUrl("https://example.org/"));
   assert.deepEqual(links, [
@@ -337,7 +337,7 @@ test("pages that wait for a native reader stay out of the build, and so do links
 test("the Kannada pages are published, with their twins", () => {
   assert.deepEqual(PAGES.filter((p) => p.needsReview), []);
   assert.deepEqual(PAGES.filter((p) => p.lang === "kn").map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand"]);
-  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/contribute"]);
+  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/nudi-to-unicode", "kn/unicode-to-nudi", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/contribute"]);
   assert.equal(PAGES.find((p) => p.slug === "about").twin, "kn/about");
 });
 

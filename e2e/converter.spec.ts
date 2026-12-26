@@ -578,3 +578,58 @@ test("composing over the sample, with the input event after the composition ends
   await expect(input(page)).toHaveValue("kan");
   await presses(page, "ControlOrMeta+z", [sample]);
 });
+
+test("moving the cursor starts a new undo step, by key or by click", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "abc");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+  await page.keyboard.type("x");
+  await expect(input(page)).toHaveValue("xabc");
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(2, 2));
+  await page.keyboard.type("y");
+  await expect(input(page)).toHaveValue("xaybc");
+  await presses(page, "ControlOrMeta+z", ["xabc", "abc"]);
+  await presses(page, "ControlOrMeta+Shift+z", ["xabc", "xaybc"]);
+});
+
+/** Moves text in the box the way a drag does: the browser deletes it and drops it, in an order of its own, then the drag ends. */
+async function drag(page: Page, edits: { type: "deleteByDrag" | "insertFromDrop"; start: number; end: number; text: string }[], from: [number, number]): Promise<void> {
+  await page.locator(".conv-in").evaluate(
+    (el: HTMLTextAreaElement, { edits, from }) => {
+      el.focus();
+      el.setSelectionRange(...from);
+      el.dispatchEvent(new DragEvent("dragstart", { bubbles: true }));
+      for (const { type, start, end, text } of edits) {
+        el.dispatchEvent(new InputEvent("beforeinput", { inputType: type, bubbles: true, cancelable: true }));
+        el.setRangeText(text, start, end, "end");
+        el.dispatchEvent(new InputEvent("input", { inputType: type, bubbles: true }));
+      }
+      el.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
+    },
+    { edits, from },
+  );
+}
+
+test("moving text by dragging it is 1 undo step, whichever order the browser sends its parts in", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "one two");
+  await drag(page, [{ type: "deleteByDrag", start: 0, end: 4, text: "" }, { type: "insertFromDrop", start: 3, end: 3, text: " one" }], [0, 4]);
+  await expect(input(page)).toHaveValue("two one");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue("one two");
+  expect(await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, 4]);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(input(page)).toHaveValue("two one");
+  await drag(page, [{ type: "insertFromDrop", start: 0, end: 0, text: "one " }, { type: "deleteByDrag", start: 7, end: 11, text: "" }], [3, 7]);
+  await expect(input(page)).toHaveValue("one two");
+  await presses(page, "ControlOrMeta+z", ["two one", "one two"]);
+});
+
+test("dragging text out of the box is 1 undo step", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "one two");
+  await drag(page, [{ type: "deleteByDrag", start: 3, end: 7, text: "" }], [3, 7]);
+  await expect(input(page)).toHaveValue("one");
+  await page.keyboard.type(" three");
+  await presses(page, "ControlOrMeta+z", ["one", "one two"]);
+});

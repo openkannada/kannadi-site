@@ -103,7 +103,13 @@ function wire(root: HTMLElement): void {
   });
   // Safari places the caret on the mouseup or tap that focused the box, after the focus selected the sample.
   let focusedBefore = false;
-  input.addEventListener("pointerdown", () => (focusedBefore = document.activeElement === input));
+  input.addEventListener("pointerdown", (event) => {
+    focusedBefore = document.activeElement === input;
+    // A tap inside a selection keeps it on Android, so a tap on the selected sample would never place the caret.
+    if (focusedBefore && pristine && event.pointerType !== "mouse" && input.selectionStart === 0 && input.selectionEnd === input.value.length) {
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  });
   input.addEventListener("click", () => {
     if (pristine && !focusedBefore) setTimeout(() => input.select());
   });

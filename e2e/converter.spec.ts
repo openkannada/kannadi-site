@@ -608,7 +608,8 @@ test("the first click or tap selects the sample, so typing replaces it, and a se
   await touch(page, isMobile);
   await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
   await touch(page, isMobile, { x: 30, y: 20 });
-  await expect.poll(async () => { const [a, b] = await selection(page); return a === b; }).toBe(true);
+  // Near the start of the first line, where the touch was, and not left at either end of the sample.
+  await expect.poll(async () => { const [a, b] = await selection(page); return a === b && a > 0 && a < 10; }).toBe(true);
   await page.reload();
   await touch(page, isMobile);
   await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);

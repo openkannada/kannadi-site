@@ -534,16 +534,18 @@ body.dragging .drop-hint {
 .template-source {
   @apply mt-1 ms-4 inline-block text-xs text-muted-foreground;
 }
+/* At least 24 px high, so a tap meant for the link does not land on the letter above it. */
 a.template-source {
-  @apply underline underline-offset-2;
+  @apply inline-flex min-h-6 items-center underline underline-offset-2;
 }
 
-/* Printing, as Save as PDF does, prints the document's text alone, from the top of the first page. */
+/* Printing a document with text, as Save as PDF does, prints that text alone, from the top of the first page; an empty editor prints the page. */
 @media print {
-  body *:not(:has(.doc), .doc, .doc *) {
+  :root[data-print-doc] body *:not(:has(.doc), .doc, .doc *) {
     display: none !important;
   }
-  *:has(.doc) {
+  :root[data-print-doc],
+  :root[data-print-doc] *:has(.doc) {
     position: static !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -554,7 +556,7 @@ a.template-source {
     box-shadow: none !important;
     transform: none !important;
   }
-  .doc {
+  :root[data-print-doc] .doc {
     min-height: 0;
     padding: 0;
     border: 0;

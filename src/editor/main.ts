@@ -288,6 +288,8 @@ function showCount(el: HTMLElement, n: number, forms: Plural): void {
 
 function update(text: string): void {
   ui.welcome.hidden = text.length > 0;
+  // Printing shows the document alone only when it has text; an empty editor prints the page.
+  document.documentElement.toggleAttribute("data-print-doc", /\S/.test(text));
   showCount(ui.chars, text.length, S.counts.characters);
   clearTimeout(countTimer);
   countTimer = setTimeout(() => {
@@ -830,17 +832,37 @@ async function newDocument(): Promise<void> {
   say(keeps ? S.edit.newDocumentKept : S.edit.newDocument);
 }
 
-/** A letter template as a new document, with its first blank selected for typing over. */
+/** Asks before a letter takes the place of typed text; Escape keeps the text. */
+function askReplace(name: string): Promise<boolean> {
+  const dialog = byId<HTMLDialogElement>("template-replace");
+  byId("template-replace-question").textContent = fmt(S.templates.replace, { name });
+  dialog.returnValue = "";
+  dialog.showModal();
+  return new Promise((resolve) => dialog.addEventListener("close", () => resolve(dialog.returnValue === "replace"), { once: true }));
+}
+
+/**
+ * A letter template, with its first blank selected for typing over. Over typed text it asks first; where documents
+ * are kept the text stays among the recent ones, and elsewhere the letter replaces it as 1 step that undo takes back.
+ */
 async function useTemplate(id: string): Promise<void> {
   const letter = LETTER_TEMPLATES.find((l) => l.id === id);
   if (!letter) return;
-  await newDocument();
+  const name = letter.name[pageLang()];
+  const typed = /\S/.test(editor.text);
+  if (typed && !(await askReplace(name))) {
+    editor.focus();
+    return;
+  }
+  const keeps = typed && (await docs.recent()) !== null;
+  if (keeps) await newDocument();
+  else clearMarks();
   editor.setText(letter.text);
   const [first] = blanks(letter.text);
   if (first) editor.select(first.start, first.end);
   fileName = letter.file;
   editor.focus();
-  say(fmt(S.templates.used, { name: letter.name[pageLang()] }));
+  say(fmt(typed && !keeps ? S.templates.usedUndo : S.templates.used, { name }));
 }
 
 /** Find and replace, on the ProseMirror editor: a bar that stays open while the text is edited. */

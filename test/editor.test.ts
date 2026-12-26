@@ -66,7 +66,7 @@ test("fonts the converter cannot read are named, most text first, and other font
   const segment = (font, text) => ({ text, legacy: false, font });
   const isLegacy = names.isLegacyFont;
   assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ")], isLegacy), ["Shree-Kan-0851"], "a known legacy font, however short its text");
-  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "12 ")], isLegacy), [], "digits and spaces read as they are");
+  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "12 - .")], isLegacy), [], "digits and stops read as they are");
   assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ"), segment("BAkshara1", NUDI)], isLegacy), ["BAkshara1", "Shree-Kan-0851"]);
   assert.deepEqual(unreadFonts([segment("Arial", "Señor Müller’s “naïve” résumé — déjà vu"), segment("Webdings", "ÀÀÀÀÀÀÀÀÀÀÀÀ")], isLegacy), []);
   assert.deepEqual(unreadFonts([{ text: NUDI, legacy: false }, { text: "Plain English with no font.", legacy: false }], isLegacy), [""]);

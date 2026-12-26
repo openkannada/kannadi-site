@@ -166,7 +166,7 @@ export function unreadFonts(segments: Segment[], isLegacyFont: FontNames["isLega
   const texts = new Map<string, string>();
   for (const { font = "", text, legacy } of segments) if (!legacy && (font || looksLegacy(text))) texts.set(font, (texts.get(font) ?? "") + text);
   return [...texts]
-    .filter(([font, text]) => (isLegacyFont(font) ? /[^\s\d]/.test(text) : readsAsGlyphs(text)))
+    .filter(([font, text]) => (isLegacyFont(font) ? /[A-Za-z\u0080-\uFFFF]/.test(text) : readsAsGlyphs(text)))
     .sort((a, b) => b[1].length - a[1].length)
     .map(([font]) => font);
 }

@@ -2,7 +2,7 @@
 // as TXT, HTML or DOCX.
 import { readDocx, readDocxRich, type RichLine, writeDocx, writeRichDocx } from "./docx.ts";
 import { parseHtml, STYLE } from "./html.ts";
-import { mhtPage } from "./mht.ts";
+import { mhtPages } from "./mht.ts";
 import { isOdt, readOdt } from "./odt.ts";
 import { fmt, S } from "./strings.ts";
 import {
@@ -93,7 +93,7 @@ const BLOCK = new Set([
   "TABLE", "TR", "UL",
 ]);
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "TITLE", "TEXTAREA"]);
-const FONT_FAMILY = /font-family\s*:\s*([^;}]+)/i;
+const FONT_FAMILY = /(?:^|[^\w-])font-family\s*:\s*([^;}]+)/i;
 
 /**
  * The font that style rules in the page give class names and tag names. Tag rules count only for legacy fonts, so a page-wide rule
@@ -293,12 +293,17 @@ export async function fileSegments(file: File, io: Omit<Converter, "convert">): 
     return { segments: ready(fits(segments), io), ...(unread ? { unread } : {}), ...(skippedFonts?.length ? { skippedFonts } : {}) };
   }
   if (kind) throw new NotText(kind);
-  const page = mhtPage(bytes);
-  if (page === "none" || (!page && /\.mht(ml)?$/.test(name))) throw new NotText("webArchive");
-  const text = unixLines(decodeBytes(page ?? bytes, decodeWindows1252));
+  const pages = mhtPages(bytes);
+  if (pages || /\.mht(ml)?$/.test(name)) {
+    const html = (page: Uint8Array) => htmlSegments(parseHtml(unixLines(decodeBytes(page, decodeWindows1252))), io);
+    const segments = (pages ?? []).flatMap((page, i): Segment[] => [...(i ? [{ text: "\n", legacy: false as const }] : []), ...html(page)]);
+    if (!segments.some((s) => s.text.trim())) throw new NotText("webArchive");
+    return read(segments);
+  }
+  const text = unixLines(decodeBytes(bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;
   if (own !== null) return read([{ text: own, legacy: false }]);
-  if (page || name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
+  if (name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
     return read(htmlSegments(parseHtml(text), io));
   }
   return read(plainSegments(text));

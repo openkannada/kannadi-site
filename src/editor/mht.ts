@@ -1,6 +1,14 @@
 // The page in a web archive (.mht), which Word and old Internet Explorer save: 1 MIME message holding a page and its files.
 
-const latin1 = new TextDecoder("latin1");
+/** Bytes as a string of 1 character each; a TextDecoder reads 80 to 9F as Windows-1252. */
+function binary(bytes: Uint8Array): string {
+  let text = "";
+  for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return text;
+}
+
+const FRAMES = /<frameset\b/i;
+const NOT_SHOWN = /<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script|$)/gi;
 
 interface Part {
   headers: Map<string, string>;
@@ -21,17 +29,15 @@ function readPart(raw: string): Part | null {
 
 const typeOf = (part: Part) => part.headers.get("content-type") ?? "";
 
-/** The first HTML part in `part`, itself or 1 it holds. */
-function htmlPart(part: Part, depth = 0): Part | null {
-  if (/^text\/html/i.test(typeOf(part))) return part;
+/** The HTML parts in `part`, itself or those it holds, in order. */
+function htmlParts(part: Part, depth = 0): Part[] {
+  if (/^text\/html/i.test(typeOf(part))) return [part];
   const boundary = typeOf(part).match(/^multipart\/.*boundary=(?:"([^"]+)"|([^\s;]+))/i);
-  if (!boundary || depth > 5) return null;
-  for (const raw of `\n${part.body}`.split(`\n--${boundary[1] ?? boundary[2]}`).slice(1)) {
+  if (!boundary || depth > 5) return [];
+  return `\n${part.body}`.split(`\n--${boundary[1] ?? boundary[2]}`).slice(1).flatMap((raw) => {
     const inner = readPart(raw.replace(/^[ \t]*\r?\n/, ""));
-    const html = inner && htmlPart(inner, depth + 1);
-    if (html) return html;
-  }
-  return null;
+    return inner ? htmlParts(inner, depth + 1) : [];
+  });
 }
 
 const bytesOf = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
@@ -49,11 +55,15 @@ function decodeBody({ headers, body }: Part): Uint8Array {
   return bytesOf(body.replace(/=[ \t]*\r?\n|=([0-9A-F]{2})/gi, (_, hex: string | undefined) => (hex ? String.fromCharCode(parseInt(hex, 16)) : "")));
 }
 
-/** The HTML page of a web archive as its bytes, "none" for an archive with no page, or null for any other file. */
-export function mhtPage(bytes: Uint8Array): Uint8Array | "none" | null {
-  if (!/^mime-version:/im.test(latin1.decode(bytes.subarray(0, 2048)))) return null;
-  const message = readPart(latin1.decode(bytes).trimStart());
+/**
+ * The HTML of a web archive as bytes: its page, or the pages in the frames of 1 that has frames. Empty for an archive
+ * with no page, and null for any other file.
+ */
+export function mhtPages(bytes: Uint8Array): Uint8Array[] | null {
+  if (!/^mime-version:/im.test(binary(bytes.subarray(0, 2048)))) return null;
+  const message = readPart(binary(bytes).trimStart());
   if (!message || !/^(multipart\/(related|alternative)|text\/html)/i.test(typeOf(message))) return null;
-  const html = htmlPart(message);
-  return html ? decodeBody(html) : "none";
+  const pages = htmlParts(message).map(decodeBody);
+  const framed = pages.map((page) => FRAMES.test(binary(page).replace(NOT_SHOWN, "")));
+  return framed[0] ? pages.filter((_, i) => !framed[i]) : pages.slice(0, 1);
 }

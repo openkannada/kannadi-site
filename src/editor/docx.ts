@@ -1,5 +1,6 @@
-// DOCX to text segments, and text to DOCX. Only the main document text is read, with its headings, lists, quotes,
-// bold, italic, underline and links; headers, footers, notes, images and other formatting are left out.
+// DOCX to text segments, and text to DOCX. The document text is read with its headings, lists, quotes, bold,
+// italic, underline and links, and its footnotes and endnotes after a blank line. Headers, footers, images and other
+// formatting are left out.
 import { S } from "./strings.ts";
 import { type DocFont, docFont, escapeMarkup, type FontNames, fontSegment, type LineBlock, type RunFormat, type Segment, SYMBOL_CODES } from "./text.ts";
 import { tokens } from "./xml.ts";
@@ -21,6 +22,8 @@ interface Style {
   basedOn: string | null;
   /** Word's built-in style names stay English in every language of Word, unlike style ids. */
   name: string;
+  /** The style of a paragraph that names none. */
+  normal: boolean;
 }
 
 function readStyles(xml: string, names: FontNames): Map<string, Style> {
@@ -31,13 +34,13 @@ function readStyles(xml: string, names: FontNames): Map<string, Style> {
   for (const t of tokens(xml)) {
     if (t.text !== undefined) continue;
     if (t.name === "w:style" && !t.close) {
-      current = { font: null, basedOn: null, name: "" };
+      current = { font: null, basedOn: null, name: "", normal: t.attrs["w:type"] === "paragraph" && /^(1|true|on)$/.test(t.attrs["w:default"] ?? "") };
       styles.set(t.attrs["w:styleId"] ?? "", current);
     } else if (t.name === "w:style" && t.close) {
       current = null;
     } else if (t.name === "w:docDefaults") {
       inDefaults = !t.close;
-      if (inDefaults) styles.set("", (current = { font: null, basedOn: null, name: "" }));
+      if (inDefaults) styles.set("", (current = { font: null, basedOn: null, name: "", normal: false }));
       else current = null;
     } else if (t.name === "w:name" && current) {
       current.name = (t.attrs["w:val"] ?? "").toLowerCase();
@@ -105,17 +108,20 @@ export async function readDocx(bytes: Uint8Array, names: FontNames): Promise<Seg
   return (await readDocxRich(bytes, names)).segments;
 }
 
+const NOTES = ["word/footnotes.xml", "word/endnotes.xml"];
+
 /**
  * Reads a DOCX file as segments with their runs' formats, and the block of each line of the text they make: a line
  * starts with each paragraph and each line break.
  */
 export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise<{ segments: Segment[]; lines: LineBlock[] }> {
-  const entries = await readZip(bytes, ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels"]);
+  const entries = await readZip(bytes, ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels", ...NOTES]);
   const documentXml = entries.get("word/document.xml");
   if (!documentXml) throw new Error(S.files.errors.noDocument);
   const decoder = new TextDecoder();
   const stylesXml = entries.get("word/styles.xml");
   const styles = readStyles(stylesXml ? decoder.decode(stylesXml) : "", names);
+  const normalStyle = [...styles].find(([, s]) => s.normal)?.[0] ?? null;
   const defaultFont = styles.get("")?.font ?? null;
   const numberingXml = entries.get("word/numbering.xml");
   const numbering = readNumbering(numberingXml ? decoder.decode(numberingXml) : "");
@@ -151,9 +157,22 @@ export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise
     const format = run && (run.format.bold || run.format.italic || run.format.underline || href) ? { ...run.format, ...(href ? { href } : {}) } : null;
     segments.push({ ...fontSegment(text, font), ...(format ? { format } : {}) });
   };
-  const runFont = (r: Run) => r.font ?? styleFont(styles, r.style) ?? styleFont(styles, paragraphStyle) ?? defaultFont;
+  const runFont = (r: Run) => r.font ?? styleFont(styles, r.style) ?? styleFont(styles, paragraphStyle ?? normalStyle) ?? defaultFont;
 
-  for (const t of tokens(decoder.decode(documentXml))) {
+  let inNotes = false;
+  let inOther = false;
+  for (const t of tokens([documentXml, ...NOTES.map((part) => entries.get(part))].map((part) => decoder.decode(part)).join(""))) {
+    if (t.name === "w:footnote" || t.name === "w:endnote") {
+      // The other types are the lines Word draws above notes.
+      const isNote = /^(normal)?$/.test(t.attrs["w:type"] ?? "");
+      inOther = !t.close && !t.empty && !isNote;
+      if (!t.close && isNote && !inNotes) {
+        inNotes = true;
+        breakLine();
+        line = lines[lines.length - 1] = { block: "p" };
+      }
+    }
+    if (inOther) continue;
     if (t.text === undefined && SKIPPED.has(t.name) && !t.empty) {
       skipDepth += t.close ? -1 : 1;
       continue;
@@ -209,8 +228,8 @@ export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise
         if (inParagraphProps) numId = t.attrs["w:val"] ?? null;
         break;
       case "w:hyperlink":
-        // A link to a place inside the document has no relationship and stays plain text.
-        href = t.close || t.empty ? null : (rels.get(t.attrs["r:id"] ?? "") ?? null);
+        // A link to a place in the document has no relationship and stays plain text; notes number theirs in parts of their own.
+        href = t.close || t.empty || inNotes ? null : (rels.get(t.attrs["r:id"] ?? "") ?? null);
         break;
       case "w:r":
         run = t.close || t.empty ? null : { style: null, font: null, format: {} };
@@ -240,6 +259,9 @@ export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise
       }
       case "w:t":
         inText = !t.close && !t.empty;
+        break;
+      case "w:noBreakHyphen":
+        if (run && !t.close) push("\u2011", runFont(run));
         break;
       case "w:tab":
         if (run && !t.close) push("\t", null);

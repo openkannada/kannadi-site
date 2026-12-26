@@ -46,12 +46,17 @@ export function bestLayout(text: string): Layout {
 
 // Pages also ask for the fonts by the names of their programs, which the converter's list of fonts leaves out.
 const PROGRAM_NAME = /^(nudi|baraha(?!.*uni).*)$/i;
+// Baraha's fonts for other scripts, some of which the converter's list takes for Kannada.
+const OTHER_SCRIPT = /^(brh|baraha)[\s_-]*(latin|devanagari|sanskrit|hindi|marathi|tamil|telugu|malayalam|bengali|assamese|gujarati|gur[mu]+khi|punjabi|oriya|odia)/i;
 
 /** The layout of the font named `name`, or undefined for a font the converter has no table for. */
-export const fontLayout = (name: string): Layout | undefined => (wasm.fontLayout(name) as Layout | undefined) ?? (PROGRAM_NAME.test(name) ? "nudi" : undefined);
+export function fontLayout(name: string): Layout | undefined {
+  if (OTHER_SCRIPT.test(name)) return undefined;
+  return (wasm.fontLayout(name) as Layout | undefined) ?? (PROGRAM_NAME.test(name) ? "nudi" : undefined);
+}
 
 /** Whether a font stores Kannada as glyph codes, with or without a table. */
-export const isLegacyFont = (name: string): boolean => wasm.isLegacyFont(name);
+export const isLegacyFont = (name: string): boolean => fontLayout(name) !== undefined || (wasm.isLegacyFont(name) && !OTHER_SCRIPT.test(name));
 
 /** Whether a font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
 export const drawsKannadaDigits = (name: string): boolean => wasm.drawsKannadaDigits(name);
@@ -147,9 +152,12 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfText> {
   }
 }
 
+/** A halant with a ZWJ before a consonant. Fonts draw it as they draw a ZWNJ, but the library writes a subscript; ರ is left to the library. */
+const VISIBLE_HALANT = /(?<=[ಕ-ಯಱ-ಹೞ]಼?್)\u200D(?=[ಕ-ಹೞ])/gu;
+
 /** Unicode Kannada as Nudi and Baraha glyph codes. Report offsets are UTF-16 code units in the input. */
 export function toNudi(text: string): Encoded {
-  const result = wasm.unicodeToNudi(text);
+  const result = wasm.unicodeToNudi(text.replace(VISIBLE_HALANT, "\u200C"));
   const out = { text: result.text, unencodable: Array.from(result.unencodable), malformed: Array.from(result.malformed) };
   result.free();
   return out;

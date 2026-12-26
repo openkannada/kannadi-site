@@ -334,8 +334,9 @@ test("a .docx and a web page read the fonts a .doc does, and leave other scripts
       assert.deepEqual([word?.text, page.text], [expected, expected], font);
     }
     for (const font of ["BRHVijay", "K-vanjre-10", "Baraha Kannada", "Nudi"]) assert.ok(fontLayout(font), font);
-    for (const font of ["Nudi Parijatha", "BRH Devanagari", "Baraha Unicode"]) {
-      assert.equal((await openFile(await docx(typed(font, "café on 12 March")), io)).text, "café on 12 March", font);
+    for (const font of ["Nudi Parijatha", "BRH Devanagari", "Baraha Unicode", "BRH Latin", "BRH Gurumukhi", "Baraha Tamil"]) {
+      const opened = await openFile(await docx(typed(font, "café on 12 March")), io);
+      assert.deepEqual([opened.text, opened.keptFonts], ["café on 12 March", undefined], font);
     }
   }));
 
@@ -350,6 +351,41 @@ test("a symbol inserted in a Word file converts in a legacy font, and is marked 
   assert.equal(await byte("0092"), await byte("F092"), "a code with or without F000 added is the font's byte");
 });
 
+test("a Word file's hyphens that keep a line together stay, and its notes come after a blank line", async () => {
+  const note = (kind: string, attrs: string, text: string) => `<w:${kind} ${attrs}><w:p>${text}</w:p></w:${kind}>`;
+  const notes = (kind: string, own: string) =>
+    `<w:${kind}s ${W}>${note(kind, 'w:type="separator" w:id="-1"', "<w:r><w:separator/></w:r>")}${note(kind, 'w:type="continuationSeparator" w:id="0"', "<w:r><w:continuationSeparator/></w:r>")}${note(kind, 'w:type="continuationNotice" w:id="1"', "")}${own}</w:${kind}s>`;
+  const body = `<w:p>${typed("Arial", "2010")}${run("Arial", "<w:noBreakHyphen/>")}${typed("Arial", "15 ")}${typed("Nudi 01 e", "PÀ")}${run("Nudi 01 e", "<w:noBreakHyphen/>")}${typed("Nudi 01 e", "PÀ")}</w:p>`;
+  const parts = (own: string): [string, string][] => [["word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`], ["word/footnotes.xml", notes("footnote", own)], ["word/endnotes.xml", notes("endnote", "")]];
+  const text = "2010\u201115 ಕ\u2011ಕ";
+  const noted = file(await writeZip(parts(note("footnote", 'w:id="1"', typed("Nudi 01 e", "£ÁqÀÄ")))), "noted.docx");
+  assert.equal((await openFile(noted, io)).text, `${text}\n\nನಾಡು`);
+  assert.equal((await openRich(noted, io))?.lines.length, 3, "a block for each line");
+  const link = `<w:hyperlink r:id="rId1">${typed("Arial", "Link")}</w:hyperlink>`;
+  const rels = '<Relationships><Relationship Id="rId1" Target="https://example.org/"/></Relationships>';
+  const linked = await writeZip([...parts(note("footnote", 'w:id="1"', typed("Arial", "One")) + note("footnote", 'w:id="2"', link)), ["word/_rels/document.xml.rels", rels]]);
+  const rich = (await openRich(file(linked, "linked.docx"), io))!;
+  assert.equal(rich.text, `${text}\n\nOne\nLink`);
+  assert.deepEqual(rich.spans, [], "a note's links are numbered apart from the document's");
+  assert.equal((await openFile(file(await writeZip(parts("")), "plain.docx"), io)).text, text);
+});
+
+test("a paragraph that names no style has the font of the Normal style", async () => {
+  const fonts = (font: string) => `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
+  const styles = `<w:styles ${W}><w:docDefaults><w:rPrDefault>${fonts("Calibri")}</w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal">${fonts("Nudi 01 e")}</w:style><w:style w:type="paragraph" w:styleId="Plain">${fonts("Arial")}</w:style></w:styles>`;
+  const text = `<w:r><w:t>${NUDI}</w:t></w:r>`;
+  const body = `<w:p>${text}</w:p><w:p><w:pPr><w:pStyle w:val="Plain"/></w:pPr>${text}</w:p>`;
+  const docx = await writeZip([["word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`], ["word/styles.xml", styles]]);
+  assert.equal((await openFile(file(docx, "letter.docx"), io)).text, `ಕನ್ನಡ ನಾಡು\n${NUDI}`);
+});
+
+test("broken XML in a Word file opens at once", async () => {
+  const started = performance.now();
+  const xml = `<w:document ${W}><w:body><w:p>${typed("Arial", "text")}</w:p>${"<!".repeat(50_000)}`;
+  assert.equal((await openFile(file(await writeZip([["word/document.xml", xml]]), "broken.docx"), io)).text, "text");
+  assert.ok(performance.now() - started < 1_000, `${Math.round(performance.now() - started)} ms`);
+});
+
 test("a file names the fonts it could not read, and says their text was left as it was", async () => {
   const body = typed("Nudi 01 e", "PÀ£ÀßqÀ") + typed("Shree-Kan-0851", " PÜ®Ü°vÜ") + typed("BAkshara1", LINE) + typed("Arial", " café");
   for (const opened of [await openFile(await docx(body), io), await openRich(await docx(body), io)]) {
@@ -361,6 +397,12 @@ test("a file names the fonts it could not read, and says their text was left as 
   const doc = wordDoc({ fonts: ["Times New Roman", "BAkshara1"], body: [[{ font: 0, text: "Ward 12, Bengaluru: a long line of English." }, { font: 1, text: LINE.trim() }]] });
   assert.equal((await openFile(file(doc, "ward.doc"), io)).unread, true, "a .doc gives no name for a font it does not convert");
 });
+
+test("a font Word names for another script does not take the text from its own font", () =>
+  withDom(async () => {
+    const page = `<html><body><p style='font-family:"Nudi 01 e"'><span style='mso-bidi-font-family:Tunga'>PÀ£ÀßqÀ</span></p></body></html>`;
+    assert.equal((await openFile(file(page, "page.html"), io)).text, "ಕನ್ನಡ");
+  }));
 
 test("a web page set in a font with no table is kept and named, and not read in another layout", () =>
   withDom(async () => {
@@ -385,6 +427,18 @@ test("a web archive opens as its page, however the page is encoded, and is refus
     };
     for (const [name, part] of Object.entries(parts)) {
       for (const as of ["page.mht", "page.txt"]) assert.equal((await openFile(file(latin1(mht(part)), as), io)).text, "ಕನ್ನಡ on 12 March", `${name} ${as}`);
+    }
+    const utf8 = `Content-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n<html><body><p>ಕನ್ನಡ ನಾಡು</p></body></html>`;
+    assert.equal((await openFile(file(mht(utf8), "page.mht"), io)).text, "ಕನ್ನಡ ನಾಡು");
+    const curly = new Uint8Array([...latin1(mht("Content-Type: text/html\r\n\r\n<html><body><p>").split("\r\n------=_Next.01\r\nContent-Type: image")[0]!), 0x93, ...latin1("A quoted line"), 0x94]);
+    assert.equal((await openFile(file(curly, "page.mht"), io)).text, "“A quoted line”");
+    const page = (text: string) => `Content-Type: text/html\r\n\r\n<html><body><p>${text}</p></body></html>`;
+    const frames = `Content-Type: text/html\r\n\r\n<html><frameset cols="20%,80%"><frame src="a.htm"><frame src="b.htm"></frameset></html>`;
+    assert.equal((await openFile(file(mht([frames, page("Menu"), page("ಕನ್ನಡ")].join("\r\n------=_Next.01\r\n")), "frames.mht"), io)).text, "Menu\nಕನ್ನಡ");
+    assert.equal((await openFile(file(mht([page("Page"), page("Advert")].join("\r\n------=_Next.01\r\n")), "page.mht"), io)).text, "Page");
+    await assert.rejects(openFile(file(mht(frames), "frames.mht"), io), refused("webArchive"));
+    for (const quoted of ["<!-- the old <frameset> layout -->", "<script>document.write('<frameset>')</script>"]) {
+      assert.equal((await openFile(file(mht([page(`Page${quoted}`), page("Advert")].join("\r\n------=_Next.01\r\n")), "page.mht"), io)).text, "Page");
     }
     const nested = `Content-Type: multipart/alternative; boundary=inner\r\n\r\n--inner\r\nContent-Type: text/plain\r\n\r\nplain\r\n--inner\r\n${parts.quoted}\r\n--inner--`;
     assert.equal((await openFile(file(latin1(mht(nested)), "page.mht"), io)).text, "ಕನ್ನಡ on 12 March");

@@ -44,6 +44,13 @@ async function expectFilled(page: Page, label: string): Promise<void> {
 test.describe("@layout on phones", () => {
   test.skip(({ page }) => !isPhone(page), "Phones only.");
 
+  test("the OCR results table fits the screen without scrolling sideways", async ({ page }) => {
+    await page.goto("/ocr/");
+    const table = page.locator(".compare-wrap");
+    await expect(table).toBeVisible();
+    expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  });
+
   test("the toolbar is in reach without scrolling, from the top of the page to its foot", async ({ page }, info) => {
     await openEditor(page);
     for (const to of [0, 0.5, 1]) {

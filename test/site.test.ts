@@ -112,6 +112,12 @@ test("project pages say what each tool does, its license and where to get it, wi
     ["MILE lines from IISc, 600", "2.7%", "3.8%"],
   ], "the v0.3 results as released, and no other");
   assert.doesNotMatch(text("ocr"), /dots/i);
+  // kannada-ocr #18: our reader with the English pass against our model alone, on the same 122 test lines.
+  for (const slug of ["ocr", "kn/ocr"]) {
+    const [english] = ALL_PAGES.find((p) => p.slug === slug).sections.find((s) => s.id === "result").items;
+    for (const figure of ["kocr read", "122", "9.9%", "27.4%", "github.com/openkannada/kannada-ocr#pages-with-english-words"]) assert.ok(english.includes(figure), `${slug}: ${figure}`);
+    assert.doesNotMatch(english, /Google|Indic|Easy|Paddle|ABBYY/i, `${slug} scores no other project`);
+  }
   const BRIEF = ["3,798", "13,887", "10,827", "21.7%", "47.8%", "1.6%", "21.6%", "86", "2.2", "22", "100", "27", "28", "25", "24", "400", "1876", "1894", "20", "7.6%", "12.4%", "22.7%", "30.1%", "60", "6.2%", "7.5%", "10", "0.2", "4", "1", "2"];
   const figures = (html) => plainText(html).replace(/15919|ODbL-1\.0|Apache-2\.0|BY(?:-SA)? 4\.0|License 1\.0/g, "").match(/\d[\d,.]*\d%?|\d%?/g) ?? [];
   const CREDIT = 'Contains information from Alar by V. Krishna (<a href="https://alar.ink">https://alar.ink</a>), made available under the Open Database License 1.0.';

@@ -60,6 +60,20 @@ export function phoneProblems(m: PhoneMeasure): string[] {
   return out;
 }
 
+/** The narrowest phone the header must fit. */
+export const NARROWEST = 320;
+
+/** Short windows that each header menu must scroll in: laptops for More, a phone on its side for the phone menu. */
+export const MENU_SCREENS = [[1280, 600, "nav-more"], [1366, 640, "nav-more"], [640, 360, "nav-all"]] as const;
+
+/** The most A4 sheets a page of words or lessons may take: numbers and sandhi need 3. */
+export const SHEETS_MAX = 3;
+
+/** What is wrong with a page of tables on A4: more sheets than it needs, or a table wider than its column. */
+export function printProblems(m: { sheets: number; wide: string[] }): string[] {
+  return [...(m.sheets > SHEETS_MAX ? [`prints on ${m.sheets} sheets, more than ${SHEETS_MAX}`] : []), ...m.wide.map((t) => `the table "${t}" prints wider than its column`)];
+}
+
 /** A card in a row of cards: its box, and the top of each part marked with `data-align`. */
 export interface Card {
   top: number;

@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { PAGES } from "../src/content/pages.ts";
 import { ICONS } from "../src/icons/icons.ts";
 import { illustrationFor } from "../src/lib/illustrations.ts";
-import { MAX_CLS, PHONES, SHEET_TOP_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems } from "../src/lib/layout.ts";
+import { MAX_CLS, PHONES, SHEET_TOP_MAX, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems, printProblems } from "../src/lib/layout.ts";
 import { watchInView } from "../src/lib/inview.ts";
 import { iconsPage } from "../scripts/icons.ts";
 
@@ -152,4 +152,9 @@ test("on a phone the writing area starts high, the toolbar is in reach, and the 
   assert.deepEqual(phoneProblems({ height: h, expects: { sheet: true, paste: true, boxes: true } }), ["has no editor sheet to measure", "has no paste box to measure", "has no converter boxes to measure"], "a renamed element fails rather than passing unmeasured");
   assert.deepEqual(phoneProblems({ height: h, boxes: { inputBottom: 450, resultTop: 600 } }), [], "both converter boxes start on the first screen");
   assert.deepEqual(phoneProblems({ height: h, boxes: { inputBottom: 700, resultTop: 900 } }), ["the input box ends at 700px, below the first screen", "the result box starts at 900px, below the first screen"]);
+});
+
+test("a page of words is reported when it takes too many sheets or a table leaves its column", () => {
+  assert.deepEqual(printProblems({ sheets: SHEETS_MAX, wide: [] }), []);
+  assert.equal(printProblems({ sheets: SHEETS_MAX + 1, wide: ["No. Digits"] }).length, 2);
 });

@@ -27,8 +27,8 @@ const cell = ({ kn, en }: Term) => ({ kn, say: sayPlain(kn), en });
             <tbody>
               {k.joins.map((j) => (
                 <tr>
-                  <td><span class="word-kn" lang="kn">{j.parts.join(" + ")}</span>{j.change && <span class="gloss change" set:html={j.change} />}</td>
-                  <th scope="row"><span class="word-kn" lang="kn">{j.whole}</span><span class="gloss">{j.en}</span></th>
+                  <td><span class="word-kn" lang="kn">{j.parts.join(" + ")}</span><i class="gloss">{j.parts.map(sayPlain).join(" + ")}</i>{j.change && <span class="gloss change" set:html={j.change} />}</td>
+                  <th scope="row"><span class="word-kn" lang="kn">{j.whole}</span><span class="gloss"><i>{sayPlain(j.whole)}</i>, {j.en}</span></th>
                 </tr>
               ))}
             </tbody>
@@ -66,4 +66,4 @@ const cell = ({ kn, en }: Term) => ({ kn, say: sayPlain(kn), en });
   </section>
 ))}
 <Faq faq={lesson.test} id="test" heading="Test yourself" lead="Answer first, then open the question to check." />
-<p class="number-sources">{(topic === "opposites" || topic === "synonyms") && `${SAY_KEY} `}<Fragment set:html={`${lesson.sources}${lesson.sources.includes("Alar") ? ` ${ALAR_CREDIT}` : ""}`} /></p>
+<p class="number-sources">{SAY_KEY} <Fragment set:html={`${lesson.sources}${lesson.sources.includes("Alar") ? ` ${ALAR_CREDIT}` : ""}`} /></p>

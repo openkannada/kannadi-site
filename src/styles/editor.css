@@ -140,6 +140,32 @@
   @apply hidden font-medium lg:inline;
 }
 
+/* Phones: a tighter toolbar, so Save stays on the screen beside the problem count. */
+@media (max-width: 27.99rem) {
+  .dock {
+    padding: 0 0.25rem;
+  }
+  .toolbar {
+    @apply gap-0 p-1;
+  }
+  .toolbar .divider,
+  .toolbar .chip-dot {
+    @apply hidden;
+  }
+  .toolbar .seg label {
+    @apply min-w-8 px-1.5;
+  }
+  .toolbar .chip {
+    @apply min-w-8 justify-center px-1.5;
+  }
+}
+@media (max-width: 24rem) {
+  .toolbar .btn-icon,
+  .toolbar .btn-primary {
+    @apply size-9 px-0;
+  }
+}
+
 /* The writing surface. */
 .sheet {
   @apply relative rounded-[1.75rem] border border-border bg-card px-5 pt-14 pb-16 sm:px-12 sm:pt-16;

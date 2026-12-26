@@ -27,7 +27,7 @@ const cell = ({ kn, en }: Term) => ({ kn, say: sayPlain(kn), en });
             <tbody>
               {k.joins.map((j) => (
                 <tr>
-                  <td><span class="word-kn" lang="kn">{j.parts.join(" + ")}</span>{j.change && <span class="gloss" set:html={j.change} />}</td>
+                  <td><span class="word-kn" lang="kn">{j.parts.join(" + ")}</span>{j.change && <span class="gloss change" set:html={j.change} />}</td>
                   <th scope="row"><span class="word-kn" lang="kn">{j.whole}</span><span class="gloss">{j.en}</span></th>
                 </tr>
               ))}

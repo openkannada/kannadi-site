@@ -31,6 +31,7 @@ test("plain sentences, a named owner and inline code pass the voice lint", () =>
     "Run `kannadi own --step-by-step` to see.",
     "Most have had very few people working on them.",
     "ಆಮೆ is a turtle or a tortoise.",
+    "ಸೂರ್ಯೋದಯ is sunrise.",
   ]) {
     assert.deepEqual(voiceProblems(text), [], `"${text}" fails the voice lint`);
   }

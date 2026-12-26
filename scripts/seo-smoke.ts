@@ -87,10 +87,12 @@ for (const page of PAGES) {
   const library = page.slug === "editor" ? ["SoftwareSourceCode"] : [];
   for (const t of [...NEEDED, ...faqNeeded, ...BY_KIND[page.kind], ...subject, ...library]) if (!types.includes(t)) fail(where, `JSON-LD lacks ${t}`);
   const faq = graph.find((n: { "@type": string }) => n["@type"] === "FAQPage")?.mainEntity ?? [];
-  const visible = [...document.querySelectorAll(".faq summary")].map((s) => plainText(s.innerHTML));
+  // A lesson's self-test looks the same, and is not marked up as an FAQ.
+  const faqOnPage = "[aria-labelledby=faq-heading] .faq details";
+  const visible = [...document.querySelectorAll(`${faqOnPage} > summary`)].map((s) => plainText(s.innerHTML));
   const marked = faq.map((q: { name: string }) => q.name);
   if (JSON.stringify(visible) !== JSON.stringify(marked)) fail(where, "FAQ questions on the page and in JSON-LD differ");
-  const answers = [...document.querySelectorAll(".faq details > p")].map((p) => plainText(p.innerHTML));
+  const answers = [...document.querySelectorAll(`${faqOnPage} > p`)].map((p) => plainText(p.innerHTML));
   const markedAnswers = faq.map((q: { acceptedAnswer: { text: string } }) => q.acceptedAnswer.text);
   if (JSON.stringify(answers) !== JSON.stringify(markedAnswers)) fail(where, "FAQ answers on the page and in JSON-LD differ");
 

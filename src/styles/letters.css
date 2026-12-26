@@ -103,7 +103,7 @@
 .numbers .say {
   @apply text-[0.9375rem];
 }
-.numbers th:first-child {
+.numbers :is(th, td):first-child {
   @apply pl-3;
 }
 /* The longest words, such as 99, fit a 360px phone without scrolling. */
@@ -115,7 +115,7 @@
   .numbers td {
     padding-inline: 0.3rem;
   }
-  .numbers th:first-child {
+  .numbers :is(th, td):first-child {
     padding-left: 0.5rem;
   }
   .numbers .word-kn {
@@ -193,6 +193,9 @@
 }
 .lesson .gloss {
   @apply block text-[0.9375rem] font-normal text-muted-foreground;
+}
+.lesson .change {
+  @apply whitespace-nowrap;
 }
 .lesson .synonyms {
   @apply flex flex-wrap gap-x-5 gap-y-2;

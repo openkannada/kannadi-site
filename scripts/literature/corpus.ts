@@ -1,13 +1,15 @@
 // Builds the library's texts from the fetched sources: node scripts/literature/corpus.ts
-// Reads .cache/literature (from fetch.ts), writes data/literature/<kind>.json and data/literature/report.json.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Reads .cache/literature (from fetch.ts), writes data/literature/<kind>.json, report.json, and moved.json for texts whose
+// address changed since the last run.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { AUTHORS, authorFor, authorById, isPublicDomain, type Author } from "../../src/content/literature/authors.ts";
 import { SOURCES } from "../../src/content/literature/sources.ts";
 import type { Kind, Text, Verse } from "../../src/content/literature/types.ts";
 import type { RawPage } from "./fetch.ts";
-import { Attested, type Letters, type Repair, brokenAt, checked, isClean, marks, replaceLogged, sure } from "./repair.ts";
+import { Attested, type Letters, type Repair, brokenAt, checked, isClean, knownOnly, marks, plural, replaceLogged, sure } from "./repair.ts";
+import { moves } from "./moves.ts";
 import { links, param, plain, poemBlocks, stanzas } from "./wikitext.ts";
 
 export const DATA = "data/literature";
@@ -27,19 +29,33 @@ export interface Kannadi extends Letters {
 export function mend(text: string, k: Kannadi, title = "", repairs: Repair[] = []): string {
   const au = replaceLogged(text, /([A-Za-z\u00A1-\u00BF])õ್ಞ/gu, (m) => `${k.nudi(m[1]!)}ೌ`, title, "au in Nudi glyphs", repairs);
   // ಽ follows ಾ, ೇ or ೋ, as in ಸೋಽಹಂ, or lengthens a word's last vowel, as in a song's ಮತ್ತಽ. In a word after a short
-  // vowel the s is part of a lost glyph, as in "ಆರೂಡಿsಯ" for ಆರೂಢಿಯ.
-  const avagraha = replaceLogged(au, /(?<=[\u0CBE\u0CC7\u0CCB])\[?s\]?(?=[\u0C80-\u0CFF\s,.]|$)|(?<=[\u0C80-\u0CFF])\[?s\]?(?=[\s,.]|$)/gmu, () => "ಽ", title, "avagraha typed as s", repairs);
+  // vowel the s is part of a lost glyph, as in "ಆರೂಡಿsಯ" for ಆರೂಢಿಯ, and so it is after a short vowel sign at a word's end.
+  const avagraha = replaceLogged(au, /(?<=[\u0CBE\u0CC7\u0CCB])\[?s\]?(?=[\u0C80-\u0CFF\s,.]|$)|(?<=[\u0C95-\u0CB9\u0CDE])\[?s\]?(?=[\s,.]|$)/gmu, () => "ಽ", title, "avagraha typed as s", repairs);
   // ಂ typed as a virama and the digit ೦, as in "ಜ್೦ಗುಳಿಯ": the digit must not reach the verse numbers.
   return replaceLogged(avagraha, /(?<=\u0CCD)\u0CE6/gu, () => "ಂ", title, "zero for anusvara", repairs);
 }
 
 /** A vachana without the edition's numbers: a number before or after it, and a second copy of it after a number. */
 export function vachanaText(text: string): string {
-  let out = text.replace(/^\(?[0-9೦-೯]+\)?[.।]?\s+/, "").replace(/\s*\|?\(?[0-9೦-೯]+\)?[.।॥|]*$/, "");
+  // No vachana has a slash; 1 page has a stray one, as in "ಆದಿಯೆ ಲಿಂಗವು/;".
+  let out = text.replace(/\//g, "").replace(/^\(?[0-9೦-೯]+\)?[.।]?\s+/, "").replace(/\s*\|?\(?[0-9೦-೯]+\)?[.।॥|]*$/, "");
   // Some pages give the vachana, its number, then the same vachana unpunctuated: "ಕೂಡಲಸಂಗಮದೇವಾ. 46 ಆಸೆ ಆಮಿಷ…".
   const mid = out.match(/\s\(?[0-9೦-೯]+\)?\s/);
   if (mid && letters(out.slice(0, mid.index)) === letters(out.slice(mid.index! + mid[0].length))) out = out.slice(0, mid.index);
-  return out;
+  return once(out);
+}
+
+/**
+ * A text without a second copy of itself after it, comparing letters only, since some pages give it once plainly and
+ * once with line breaks. The second copy may lack the first's opening words, so it must only end the first.
+ */
+export function once(text: string): string {
+  for (const space of text.matchAll(/\s/g)) {
+    const first = letters(text.slice(0, space.index));
+    const second = letters(text.slice(space.index));
+    if (second.length >= Math.max(20, first.length / 2) && first.endsWith(second)) return text.slice(0, space.index).trim();
+  }
+  return text;
 }
 
 /** A Latin slug from Kannada: ISO 15919 with marks dropped, ś and ṣ as sh and c as ch, up to 5 words. */
@@ -101,6 +117,7 @@ export interface Dropped {
 export function vachanas(pages: RawPage[], k: Kannadi, dropped: Dropped[], mended: Repair[] = []): Draft[] {
   const source = SOURCES.find((s) => s.id === "vachana")!;
   const out: Draft[] = [];
+  const retitled = new Set<Draft>();
   for (const page of pages) {
     if (/\{\{\s*db/i.test(page.wikitext)) {
       dropped.push({ title: page.title, why: "marked for deletion" });
@@ -126,10 +143,63 @@ export function vachanas(pages: RawPage[], k: Kannadi, dropped: Dropped[], mende
       dropped.push({ title: page.title, why: "too short to be a vachana" });
       continue;
     }
-    const title = tidy(k.clean(page.title)).replace(/[,.;:]+$/, "");
-    out.push({ base: `vachanagalu/${author.id}`, slug: slugify(title, k), kind: "vachana", author: author.id, title, stanzas: [[text]], source: src(source, page) });
+    const heading = tidy(k.clean(page.title)).replace(/[,.;:]+$/, "");
+    const fits = headingFits(heading, text);
+    const title = fits ? heading : opening(text);
+    const draft: Draft = { base: `vachanagalu/${author.id}`, slug: slugify(title, k), kind: "vachana", author: author.id, title, stanzas: [[text]], source: src(source, page) };
+    if (!fits) retitled.add(draft);
+    out.push(draft);
   }
-  return dedupe(out, dropped);
+  // A page whose heading is not its text's may hold a vachana that has its own page: "ಆದಿಯಲಾಗಲಿ" holds "ಆರತವಡಗಿತ್ತೆನ್ನ".
+  const kept = out.filter((d) => {
+    const twin = retitled.has(d) && out.find((o) => o !== d && o.slug === d.slug && nearly(letters(o.stanzas.flat().join(" ")), letters(d.stanzas.flat().join(" "))));
+    if (twin) dropped.push({ title: d.source.title, why: `a heading that is not its text's, over the text of ${twin.source.title}` });
+    return !twin;
+  });
+  return dedupe(kept, dropped);
+}
+
+const kannadaWords = (s: string) => s.split(/[^\u0C80-\u0CFF]+/u).filter(Boolean);
+
+/** Whether 2 words differ by at most 1 character added, dropped or changed. */
+function nearWord(a: string, b: string): boolean {
+  const x = [...a];
+  const y = [...b];
+  if (Math.abs(x.length - y.length) > 1) return false;
+  let i = 0;
+  while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  const rest = (m: number, n: number) => x.slice(i + m).join("") === y.slice(i + n).join("");
+  return rest(1, 1) || rest(1, 0) || rest(0, 1);
+}
+
+/**
+ * Whether a page's heading belongs to its text: more than half of its words of 3 or more characters are in the text,
+ * begin a word of it, or differ from one of its words by 1 character, as in "ಆರತವಡಗಿತ್ತೆನ್ನ" over "ಅರತವಡಗಿತ್ತೆನ್ನ".
+ */
+export function headingFits(heading: string, text: string): boolean {
+  const words = kannadaWords(heading).filter((w) => [...w].length >= 3);
+  const inText = kannadaWords(text);
+  const joined = inText.join("");
+  const fit = words.filter((w) => joined.includes(w) || inText.some((t) => t.startsWith(w) || nearWord(w, t)));
+  return !words.length || fit.length * 2 > words.length;
+}
+
+/** A heading from a text's opening words: up to 3, stopping at the first mark that ends a phrase. */
+export function opening(text: string): string {
+  const phrase = text.split(/[,.;:?!।॥]/u)[0]!;
+  return phrase.trim().split(/\s+/).slice(0, 3).join(" ");
+}
+
+/** Whether 2 texts' letters are the same but for at most 1 in 50 changed. */
+function nearly(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > a.length / 50) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length]! <= a.length / 50;
 }
 
 // Latin words left in a few tripadis by editors, such as "delete".
@@ -161,14 +231,15 @@ export function dropGarbled(texts: Draft[], dropped: Dropped[]): Draft[] {
 
 /** Drops a text whose words repeat an earlier text's words exactly. */
 export function dedupe(texts: Draft[], dropped: Dropped[]): Draft[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   return dropGarbled(texts, dropped).filter((t) => {
     const key = [...t.stanzas.flat(), ...(t.verses ?? []).flatMap((v) => v.lines)].join(" ").replace(/[^ಀ-೿]+/g, "");
-    if (seen.has(key)) {
-      dropped.push({ title: t.source.title, why: "same text as an earlier page" });
+    const earlier = seen.get(key);
+    if (earlier !== undefined) {
+      dropped.push({ title: t.source.title, why: `same text as ${earlier}` });
       return false;
     }
-    seen.add(key);
+    seen.set(key, t.source.title);
     return true;
   });
 }
@@ -251,6 +322,11 @@ export function songStanzas(blocks: string[][]): string[][] {
   return out;
 }
 
+/** A refrain cue between slashes, "/ಪ/" or "/ಅ.ಪ/", set between bars as other songs have it, and a slash that ends a half line dropped. */
+export function slashes(line: string): string {
+  return line.replace(/\s*\/\s*(ಪ|ಅ\.\s*ಪ)\s*\/\s*$/u, "||$1||").replace(/(?<=[\u0C80-\u0CFF])\/$/u, "");
+}
+
 export function songs(pages: RawPage[], k: Kannadi, dropped: Dropped[], mended: Repair[] = []): Draft[] {
   const source = SOURCES.find((s) => s.id === "dasa")!;
   const sharifIndex = pages.find((p) => p.title === "ಶರೀಫ ಸಾಹಿತ್ಯ");
@@ -272,7 +348,7 @@ export function songs(pages: RawPage[], k: Kannadi, dropped: Dropped[], mended: 
     const blocks = stanzas(plain(body))
       .map((lines) =>
         lines
-          .map((l) => tidy(k.clean(mend(l.replace(/\([^)]*[=A-Za-z][^)]*\)/g, ""), k, page.title, mended))).replace(/^[:*\s]+/, ""))
+          .map((l) => slashes(tidy(k.clean(mend(l.replace(/\([^)]*[=A-Za-z][^)]*\)/g, ""), k, page.title, mended))).replace(/^[:*\s]+/, "")))
           .filter((l) => {
             if (/^ರಾಗ\s*:/.test(l)) music ??= raga(l);
             return l && !/[A-Za-z]/.test(l) && !CREDIT.test(l);
@@ -472,7 +548,9 @@ export function proverb(line: string): string {
       .replace(/^\s*\*+\s*/, "")
       .replace(/\s*\([^)]*\)/g, "")
       .replace(/(?<=[ಅ-ಹಾ-ೌ])0/g, "ಂ")
-      .replace(/\s*[-–]{2,}.*$/, ""),
+      .replace(/\s*[-–]{2,}.*$/, "")
+      // The proverb pages were typed, not converted from Nudi, so a ? before a letter is a question missing its space.
+      .replace(/\?(?=[\u0C80-\u0CFF])/gu, "? "),
   ).replace(/[,;:]+$/, "");
 }
 
@@ -540,23 +618,37 @@ const linesOf = (t: Draft | Text) => [t.title, ...t.stanzas.flat(), ...(t.verses
  * Repairs broken letters and drops layout marks in every line of every text. A text with a line the rules cannot settle
  * is left out, with the broken spot, for a person to read.
  */
-export function repairTexts(texts: Draft[], k: Kannadi, attested: Attested, dropped: Dropped[], repairs: Repair[]): Draft[] {
+export function repairTexts(texts: Draft[], k: Kannadi, attested: Attested, dropped: Dropped[], repairs: Repair[], dictionary: Set<string> = new Set(), unsettled: Repair[] = []): Draft[] {
+  const known = (word: string) => attested.word(word) > 0 || dictionary.has(word);
   return texts.flatMap((t) => {
     const found: Repair[] = [];
+    const unread: Repair[] = [];
     let stuck: string | null = null;
     const fix = (line: string) => {
-      const out = marks(sure(mend(line, k, t.source.title, found), t.source.title, found));
+      const marked = knownOnly(marks(sure(mend(line, k, t.source.title, found), t.source.title, found)), t.source.title, known, found, unread, (w) => dictionary.has(w));
+      const out = plural(marked, t.source.title, attested, found);
+      if (out === null) {
+        stuck ??= marked.match(/\S*ಗ\?(?=\s|$)/u)![0];
+        return marked;
+      }
       if (isClean(out, k)) return out;
       const done = checked(out, t.source.title, k, attested, found);
       if (done === null && stuck === null) stuck = brokenAt(out, k);
       return done ?? out;
     };
-    const fixed = { ...t, title: fix(t.title), stanzas: t.stanzas.map((s) => s.map(fix)), ...(t.verses ? { verses: t.verses.map((v) => ({ ...v, lines: v.lines.map(fix) })) } : {}) };
+    const repaired = fix(t.title);
+    const stanzasFixed = t.stanzas.map((s) => s.map(fix));
+    // A heading cut short in the source ("ದ್ವೈತಿಯಲ್ಲ ಅದ್ವೆ") fits its text only once both are repaired.
+    const title = t.kind === "vachana" && !headingFits(repaired, stanzasFixed.flat().join(" ")) ? opening(stanzasFixed.flat().join(" ")) : repaired;
+    // A slug made from the title follows its repair, so the address carries no lost letter.
+    const slug = title !== t.title && t.slug === slugify(t.title, k) ? slugify(title, k) : t.slug;
+    const fixed = { ...t, title, slug, stanzas: stanzasFixed, ...(t.verses ? { verses: t.verses.map((v) => ({ ...v, lines: v.lines.map(fix) })) } : {}) };
     if (stuck !== null) {
       dropped.push({ title: t.source.title, why: `letters a person must read: ${stuck}` });
       return [];
     }
     repairs.push(...found);
+    unsettled.push(...unread);
     return [fixed];
   });
 }
@@ -572,7 +664,7 @@ export function assertWellFormed(texts: Text[], k: Letters): void {
   for (const t of texts) for (const line of linesOf(t)) if (!isClean(line, k) || /[_\\`]/.test(line)) throw new Error(`${t.id}: broken letters or marks in "${line}"`);
 }
 
-export function build(k: Kannadi): { texts: Record<string, Text[]>; dropped: Dropped[]; repairs: Repair[] } {
+export function build(k: Kannadi, dictionary: Set<string> = new Set()): { texts: Record<string, Text[]>; dropped: Dropped[]; repairs: Repair[]; unsettled: Repair[] } {
   const dropped: Dropped[] = [];
   const repairs: Repair[] = [];
   // Repairs made while importing, before a text is known to be kept.
@@ -585,12 +677,18 @@ export function build(k: Kannadi): { texts: Record<string, Text[]>; dropped: Dro
     proverb: proverbs(load("gade"), k, dropped),
   };
   const attested = new Attested(Object.values(drafts).flat().flatMap(linesOf).filter((l) => isClean(l, k)), k);
-  const texts = Object.fromEntries(Object.entries(drafts).map(([kind, list]) => [kind, assignIds(dedupe(repairTexts(list, k, attested, dropped, repairs), dropped))]));
+  const unsettled: Repair[] = [];
+  const texts = Object.fromEntries(Object.entries(drafts).map(([kind, list]) => [kind, assignIds(dedupe(repairTexts(list, k, attested, dropped, repairs, dictionary, unsettled), dropped))]));
   for (const list of Object.values(texts)) {
     assertPublicDomain(list);
     assertWellFormed(list, k);
   }
-  return { texts, dropped, repairs: [...keptRepairs(mended, texts), ...repairs] };
+  return { texts, dropped, repairs: [...keptRepairs(mended, texts), ...repairs], unsettled: keptRepairs(unsettled, texts) };
+}
+
+/** The commonest words of Kannada Wikipedia, from the speller's list, to confirm a repair the library cannot. */
+export function wordList(tsv: string): Set<string> {
+  return new Set(tsv.split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t")[0]!));
 }
 
 if (import.meta.main) {
@@ -603,11 +701,15 @@ if (import.meta.main) {
     malformed,
     aksharas,
   };
-  const { texts, dropped, repairs } = build(k);
+  const { texts, dropped, repairs, unsettled } = build(k, wordList(readFileSync("data/words.tsv", "utf8")));
   mkdirSync(DATA, { recursive: true });
+  const read = <T>(file: string, empty: T): T => (existsSync(join(DATA, file)) ? (JSON.parse(readFileSync(join(DATA, file), "utf8")) as T) : empty);
+  const previous = Object.keys(texts).flatMap((kind) => read<Text[]>(`${kind}.json`, []));
+  const moved = moves(previous, Object.values(texts).flat(), read<Record<string, string>>("moved.json", {}));
+  writeFileSync(join(DATA, "moved.json"), `${JSON.stringify(moved, null, 2)}\n`);
   for (const [kind, list] of Object.entries(texts)) writeFileSync(join(DATA, `${kind}.json`), `${JSON.stringify(list, null, 0).replace(/\},\{"id"/g, '},\n{"id"')}\n`);
   const counts = Object.fromEntries(Object.entries(texts).map(([kind, list]) => [kind, list.length]));
   const byAuthor = Object.fromEntries(AUTHORS.map((a) => [a.id, Object.values(texts).flat().filter((t) => t.author === a.id).length]));
-  writeFileSync(join(DATA, "report.json"), `${JSON.stringify({ counts, byAuthor, dropped, repairs }, null, 2)}\n`);
+  writeFileSync(join(DATA, "report.json"), `${JSON.stringify({ counts, byAuthor, dropped, repairs, unsettled }, null, 2)}\n`);
   console.log(counts, `${dropped.length} pages or lines left out, ${repairs.length} letters repaired`);
 }

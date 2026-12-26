@@ -10,6 +10,8 @@ export const SITE_KN: SiteStrings = {
     typing: "ಟೈಪಿಂಗ್",
     learn: "ಕನ್ನಡ ಕಲಿಯಿರಿ",
     org: "ಓಪನ್ ಕನ್ನಡ",
+    literature: "ಸಾಹಿತ್ಯ",
+    library: "ಕನ್ನಡ ಸಾಹಿತ್ಯ",
     allPages: "ಎಲ್ಲ ಪುಟಗಳು",
     more: "ಇನ್ನಷ್ಟು",
     less: "ಕಡಿಮೆ",

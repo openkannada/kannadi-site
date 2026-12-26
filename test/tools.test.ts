@@ -17,12 +17,13 @@ test("the header puts the editor, converters, fonts, spell check, dictionary and
   }
 });
 
-test("every page the header leaves out is in its More menu", () => {
+test("every page the header leaves out is in its More menu, with the library", () => {
   const header = readFileSync(new URL("../src/components/SiteHeader.astro", import.meta.url), "utf8");
-  assert.match(header, /pages\(NAV\.typing\)/);
-  assert.match(header, /pages\(NAV\.learn\)/);
-  assert.match(header, /pages\(NAV\.converters\)/);
-  assert.match(header, /pages\(\["ai-benchmark", \.\.\.NAV\.org\]\)/);
+  assert.match(header, /links\(NAV\.typing\)/);
+  assert.match(header, /links\(NAV\.learn\)/);
+  assert.match(header, /links\(NAV\.converters\)/);
+  assert.match(header, /links\(\["ai-benchmark", \.\.\.NAV\.org\]\)/);
+  assert.match(header, /href: href\(HUB\)/);
   const reachable = new Set([...PRIMARY_TOOLS, ...NAV.typing, ...NAV.learn, ...NAV.converters, "ai-benchmark", ...NAV.org]);
   for (const slug of Object.values(NAV).flat()) assert.ok(reachable.has(slug), `${slug} is in the header or More`);
 });

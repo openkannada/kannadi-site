@@ -10,6 +10,8 @@ export const SITE_EN = {
     typing: "Typing",
     learn: "Learn Kannada",
     org: "Open Kannada",
+    literature: "Literature",
+    library: "Kannada literature",
     allPages: "All pages",
     more: "More",
     less: "Less",

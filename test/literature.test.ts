@@ -304,9 +304,11 @@ test("a text that starts like another is numbered in its heading and description
   assert.equal(clip("ಒಂದು ಎರಡು ಮೂರು ನಾಲ್ಕು", 10), "ಒಂದು ಎರಡು…");
 });
 
-test("the library is listed: no library page is held back from the sitemap, llms.txt or the fingerprints", () => {
+test("the library is listed, all but the held proverb shelf, in the sitemap, llms.txt and the fingerprints", () => {
   assert.equal(INDEXED, true);
   assert.equal(isUnlisted("/vachanagalu/basavanna/"), false);
+  for (const shelf of SHELVES.filter((s) => s.id !== "gadegalu")) for (const { path } of shelfRoutes(shelf)) assert.equal(isUnlisted(path), false, path);
+  assert.equal(isUnlisted("/gadegalu/"), true);
   assert.equal(isUnlisted(HUB), false);
   assert.equal(isLibraryPath(HUB), true);
   assert.equal(isLibraryPath("/editor/"), false);

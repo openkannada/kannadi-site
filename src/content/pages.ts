@@ -371,7 +371,7 @@ export const ALL_PAGES: Page[] = [
     name: "Nudi to Unicode",
     title: "Nudi to Unicode converter: Kannada ASCII to Unicode online",
     description:
-      "Convert Nudi and Baraha Kannada ASCII text to Unicode as you type, or upload a Word or PDF file. Anything left unconverted is marked, and files stay with you.",
+      "Convert Nudi and Baraha Kannada ASCII text to Unicode as you type, or upload a Word or PDF file. Glyphs with no Kannada letter are marked, and files stay with you.",
     h1: "Nudi to Unicode converter",
     intro:
       'Convert Nudi text, the Kannada ASCII that shows as <code>PÀ£ÀßqÀ</code>, to Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span>, which reads the same on every phone and website.',
@@ -386,7 +386,7 @@ export const ALL_PAGES: Page[] = [
     },
     howTitle: "How to convert a Nudi file to Unicode",
     steps: [
-      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
+      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a Word, PDF or web page file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
       "Read the result in the <b>Unicode</b> box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
       "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
     ],

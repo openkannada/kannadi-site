@@ -17,3 +17,10 @@ export function spellings(kannada: string): { baraha: string; iso: string } {
     iso: transliterate(kannada, "kannada", "iso15919"),
   };
 }
+
+const NASALS: [RegExp, string][] = [[/ṁ(?=[kg])/g, "ṅ"], [/ṁ(?=[cj])/g, "ñ"], [/ṁ(?=[ṭḍ])/g, "ṇ"], [/ṁ(?=[td])/g, "n"], [/ṁ(?=[pb])/g, "m"]];
+
+/** How a word is said: its ISO 15919 spelling with ಂ written as the nasal heard before the next consonant, so ಒಂದು is ondu. */
+export function say(kannada: string): string {
+  return NASALS.reduce((s, [at, nasal]) => s.replace(at, nasal), spellings(kannada).iso);
+}

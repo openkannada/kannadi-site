@@ -68,7 +68,9 @@ export interface PracticePage extends PageBase {
 /** A page to read and look things up in, with no editor. */
 export interface ReferencePage extends PageBase {
   kind: "reference";
-  table: "alphabet" | "kagunita";
+  table: "alphabet" | "kagunita" | "numbers";
+  /** The 4 characters in the illustration, when the page is not about vowel signs. */
+  tiles?: string[];
   chart?: PageChart;
 }
 
@@ -778,6 +780,39 @@ export const ALL_PAGES: Page[] = [
     ],
     og: { from: "ka kā ki kī", to: "ಕ ಕಾ ಕಿ ಕೀ" },
     keywords: "kannada kagunita 27,100; kagunita 8,100",
+  },
+  {
+    slug: "kannada-numbers",
+    kind: "reference",
+    name: "Kannada numbers",
+    title: "Kannada numbers 1 to 100: digits, words and how to say them",
+    description:
+      "Kannada numbers from 1 to 100, each in Kannada digits, in words and in English letters to say it, then how the numbers above 100 are formed, up to 1 crore.",
+    h1: "Kannada numbers 1 to 100",
+    intro:
+      'Here are the Kannada numbers from 1 to 100, each with its digits, its word and how to say it. 1 is <span lang="kn">೧</span>, <span lang="kn">ಒಂದು</span>, said ondu, and 100 is <span lang="kn">೧೦೦</span>, <span lang="kn">ನೂರು</span>, said nūru.',
+    table: "numbers",
+    tiles: ["೧", "೨", "೩", "೪"],
+    faq: [
+      {
+        q: "What is 0 in Kannada?",
+        a: '0 is <span lang="kn">೦</span>, and its word is <span lang="kn">ಸೊನ್ನೆ</span>, said sonne.',
+      },
+      {
+        q: "How do I count people in Kannada?",
+        a: 'People have number words of a different form up to 3: <span lang="kn">ಒಬ್ಬ</span> for 1 person, <span lang="kn">ಇಬ್ಬರು</span> for 2 and <span lang="kn">ಮೂವರು</span> for 3. From 4 on, put <span lang="kn">ಜನ</span>, people, after the number: <span lang="kn">ಹತ್ತು ಜನ</span> is 10 people.',
+      },
+      {
+        q: "How do I say 1st, 2nd and 3rd?",
+        a: 'Replace the final <span lang="kn">ು</span> with <span lang="kn">ನೇ</span>: <span lang="kn">ಎರಡು</span> becomes <span lang="kn">ಎರಡನೇ</span>, 2nd, and <span lang="kn">ಮೂರು</span> becomes <span lang="kn">ಮೂರನೇ</span>, 3rd. 1st is usually <span lang="kn">ಮೊದಲನೇ</span>, and <span lang="kn">ಒಂದನೇ</span> is also used.',
+      },
+      {
+        q: "Where are the Kannada letters?",
+        a: 'The vowels and consonants are on the <a href="/kannada-alphabet/">Kannada alphabet</a> page, and every consonant with every vowel sign is on the <a href="/kagunita/">kagunita</a> page.',
+      },
+    ],
+    og: { from: "1 2 3 100", to: "೧ ೨ ೩ ೧೦೦" },
+    keywords: "kannada numbers 22,200; kannada numbers 1 to 100 5,400",
   },
   {
     slug: "fonts",
@@ -1699,7 +1734,7 @@ export function isEditor(page: Page): boolean {
 export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
-  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita"],
+  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita", "kannada-numbers"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

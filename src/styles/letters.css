@@ -68,3 +68,70 @@
 .kagunita .cell-kn {
   font-size: 1.375rem;
 }
+
+/* Number tables: 2 groups of 10 side by side where there is room. */
+.number-groups {
+  @apply grid gap-x-6;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 56rem) {
+  .number-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.numbers {
+  @apply w-full border-collapse text-left;
+}
+.numbers th,
+.numbers td {
+  @apply border-b border-border px-1.5 py-1.5;
+}
+.numbers thead th {
+  @apply text-[0.8125rem] font-medium text-muted-foreground;
+}
+.numbers tbody th {
+  @apply font-medium tabular-nums;
+}
+.numbers tr:last-child > * {
+  @apply border-b-0;
+}
+.numbers .digits-kn,
+.numbers .word-kn {
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+.numbers .say {
+  @apply text-[0.9375rem];
+}
+.numbers th:first-child {
+  @apply pl-3;
+}
+/* The longest words, such as 99, fit a 360px phone without scrolling. */
+@media (max-width: 26rem) {
+  .number-groups .table-scroll {
+    margin-inline: -0.5rem;
+  }
+  .numbers th,
+  .numbers td {
+    padding-inline: 0.3rem;
+  }
+  .numbers th:first-child {
+    padding-left: 0.5rem;
+  }
+  .numbers .word-kn {
+    font-size: 1.0625rem;
+  }
+  .numbers .say {
+    @apply text-sm;
+  }
+}
+.numbers .where {
+  @apply min-w-32 text-[0.9375rem] text-muted-foreground;
+}
+.number-rules {
+  @apply mt-3 mb-5 grid max-w-[68ch] gap-2 pl-0;
+  list-style: none;
+}
+.number-sources {
+  @apply text-[0.9375rem] text-muted-foreground;
+}

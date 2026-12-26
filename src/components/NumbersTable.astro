@@ -1,0 +1,79 @@
+---
+import "../styles/letters.css";
+
+import { LARGE_NUMBERS, NUMBER_WORDS, OTHER_SPELLINGS, SHORT_WORDS, kannadaDigits } from "../content/numbers.ts";
+import { say } from "../lib/spell.ts";
+
+const groups = Array.from({ length: 10 }, (_, g) => NUMBER_WORDS.slice(g * 10, g * 10 + 10).map((word, i) => ({ n: g * 10 + i + 1, word })));
+const wordFor = new Map([...NUMBER_WORDS.map((word, i) => [i + 1, word] as const), ...LARGE_NUMBERS]);
+---
+<section aria-labelledby="numbers-heading">
+  <h2 id="numbers-heading">Numbers from 1 to 100</h2>
+  <p>A line over a vowel makes it long: ā as in father, ī as in see, ū as in moon, ē as in they. For ṭ, ḍ, ṇ and ḷ, with a dot below, curl the tip of the tongue back. Hold a doubled consonant longer, as in <span lang="kn">ಹತ್ತು</span>, hattu.</p>
+  <div class="number-groups">
+    {groups.map((rows) => (
+      <div>
+        <h3 id={`n${rows[0]!.n}`}>{rows[0]!.n} to {rows.at(-1)!.n}</h3>
+        <div class="table-scroll">
+          <table class="numbers" aria-labelledby={`n${rows[0]!.n}`}>
+            <thead><tr><th scope="col">No.</th><th scope="col">Digits</th><th scope="col">Word</th><th scope="col">Say it</th></tr></thead>
+            <tbody>
+              {rows.map(({ n, word }) => (
+                <tr><th scope="row">{n}</th><td class="digits-kn" lang="kn">{kannadaDigits(n)}</td><td class="word-kn" lang="kn">{word}</td><td class="say">{say(word)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+<section aria-labelledby="built-heading">
+  <h2 id="built-heading">How the words are built</h2>
+  <p>Learn 1 to 20 and the tens, and the rest follow. The tens word comes first, loses its final <span lang="kn">ು</span>, and joins the number after it: <span lang="kn">ಇಪ್ಪತ್ತು</span> and <span lang="kn">ಒಂದು</span> make <span lang="kn">ಇಪ್ಪತ್ತೊಂದು</span>, 21.</p>
+  <p><span lang="kn">ಮೂರು</span>, 3, and <span lang="kn">ನಾಲ್ಕು</span>, 4, begin with a consonant, so the tens word ends in <span lang="kn">ತ್ತ</span> before them: <span lang="kn">ಇಪ್ಪತ್ತಮೂರು</span>, 23. A shorter form drops that vowel. The counting cards of NCERT, India's national school council, print it for these 6:</p>
+  <div class="table-scroll">
+    <table class="numbers" aria-label="Shorter forms of numbers ending in 3 and 4">
+      <thead><tr><th scope="col">No.</th><th scope="col">Shorter form</th><th scope="col">Say it</th></tr></thead>
+      <tbody>
+        {Object.entries(SHORT_WORDS).map(([n, short]) => (
+          <tr><th scope="row">{n}</th><td class="word-kn" lang="kn">{short}</td><td class="say">{say(short)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section aria-labelledby="large-heading">
+  <h2 id="large-heading">Numbers above 100</h2>
+  <ul class="number-rules">
+    <li><b>101 to 199:</b> <span lang="kn">ನೂರು</span> becomes <span lang="kn">ನೂರ</span>, and the rest follows: <span lang="kn">ನೂರ ಇಪ್ಪತ್ತೈದು</span>, 125.</li>
+    <li><b>200 to 900:</b> learn these 8 words. They change in the same way, so 250 is <span lang="kn">ಇನ್ನೂರ ಐವತ್ತು</span>.</li>
+    <li><b>From 1,000:</b> <span lang="kn">ಸಾವಿರ</span> becomes <span lang="kn">ಸಾವಿರದ</span> before a smaller number: <span lang="kn">ಸಾವಿರದ ಒಂದು</span>, 1,001.</li>
+    <li><b>From 1,00,000:</b> 1 lakh is <span lang="kn">ಒಂದು ಲಕ್ಷ</span>, and 100 lakhs make 1 crore, <span lang="kn">ಒಂದು ಕೋಟಿ</span>.</li>
+  </ul>
+  <div class="table-scroll">
+    <table class="numbers" aria-labelledby="large-heading">
+      <thead><tr><th scope="col">No.</th><th scope="col" class="max-sm:hidden">Digits</th><th scope="col">Word</th><th scope="col">Say it</th></tr></thead>
+      <tbody>
+        {LARGE_NUMBERS.map(([n, word]) => (
+          <tr><th scope="row">{n.toLocaleString("en-IN")}</th><td class="digits-kn max-sm:hidden" lang="kn">{kannadaDigits(n)}</td><td class="word-kn" lang="kn">{word}</td><td class="say">{say(word)}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section aria-labelledby="spellings-heading">
+  <h2 id="spellings-heading">Other spellings you will see</h2>
+  <p>The words above follow Unicode's Kannada number rules. Kannada Wikipedia mostly writes 101 as 1 word, <span lang="kn">ನೂರೊಂದು</span>. Other books and lists print these:</p>
+  <div class="table-scroll">
+    <table class="numbers" aria-labelledby="spellings-heading">
+      <thead><tr><th scope="col">No.</th><th scope="col">Here</th><th scope="col">Also written</th><th scope="col">Where</th></tr></thead>
+      <tbody>
+        {OTHER_SPELLINGS.map(({ n, also, where }) => (
+          <tr><th scope="row">{n}</th><td class="word-kn" lang="kn">{wordFor.get(n)}</td><td class="word-kn" lang="kn">{also.join(", ")}</td><td class="where" set:html={where} /></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="number-sources">Sources: <a href="https://github.com/unicode-org/cldr/blob/main/common/rbnf/kn.xml">Unicode CLDR</a>, <a href="https://ncert.nic.in/cncl/resources/ltm/Counting_kannada.pdf">NCERT counting cards</a>, <a href="https://archive.org/details/in.ernet.dli.2015.238546">H. Spencer, A Kanarese Grammar, 1914</a>, <a href="http://www.payer.de/hodson/hodson41.htm">T. Hodson, An Elementary Grammar of the Kannada Language, 1864</a>, <a href="https://github.com/savoirfairelinux/num2words/blob/master/num2words/lang_KN.py">num2words</a> and <a href="https://www.omniglot.com/language/numbers/kannada.htm">Omniglot</a>.</p>
+</section>

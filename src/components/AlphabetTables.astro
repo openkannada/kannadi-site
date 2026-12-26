@@ -2,6 +2,7 @@
 import "../styles/letters.css";
 
 import { CONSONANTS, DIGITS, MANNERS, STRUCTURED, UNSTRUCTURED, VOWELS, YOGAVAHAS } from "../content/letters.ts";
+import { href } from "../lib/paths.ts";
 import { spellings } from "../lib/spell.ts";
 import LetterTile from "./LetterTile.astro";
 ---
@@ -42,6 +43,7 @@ import LetterTile from "./LetterTile.astro";
 </section>
 <section aria-labelledby="digits-heading">
   <h2 id="digits-heading">Kannada digits <span lang="kn">ಅಂಕಿಗಳು</span></h2>
+  <p>The words for them are on the <a href={href("/kannada-numbers/")}>Kannada numbers</a> page, from 1 to 100.</p>
   <ul class="tiles" role="list" data-cards="letters">
     {DIGITS.map((d, i) => <li><span class="tile-kn" lang="kn">{d}</span><span class="sr-only">: </span><span class="tile-iso">{i}</span></li>)}
   </ul>

@@ -61,12 +61,12 @@ The `kspell` command uses the analyzer behind the dictionary. It needs Rust:
 
 ```sh test
 cargo install --locked --path crates/kspell
-kspell analyze ಮರಗಳಲ್ಲಿ ಬಂದಿದ್ದಾರೆ
+kspell analyze ಮರಗಳಲ್ಲಿ ಬರುತ್ತಿದ್ದಾರೆ
 ```
 
 ```text output
 ಮರಗಳಲ್ಲಿ	ಮರ+n+pl+loc
-ಬಂದಿದ್ದಾರೆ	ಬರು+v+cp|ಇರು+v+pres.3p
+ಬರುತ್ತಿದ್ದಾರೆ	ಬರು+v+simul|ಇರು+v+pres.3p
 ```
 
 Each reading gives the lemma and its tags; ಮರಗಳಲ್ಲಿ is "in the trees", the noun ಮರ in the plural locative. [docs/tags.md](https://github.com/openkannada/kannada-spell/blob/main/docs/tags.md) lists every tag.
@@ -98,7 +98,7 @@ As the [kannada-spell README](https://github.com/openkannada/kannada-spell#resul
 | --- | --- | --- | --- |
 | Held-out tokens accepted | 90.0% | 72.3% | 65.7% |
 | Held-out word types seen 5 or more times, accepted | 91.6% | 63.3% | 40.0% |
-| Sound-alike misspellings accepted, of 5,000 | 4.2% | 4.1% | 0.2% |
+| Sound-alike misspellings accepted, of 5,000 | 3.9% | 3.9% | 0.2% |
 | Typing slips accepted, of 5,000 | 3.5% | 3.3% | 0.1% |
 | Sound-alike misspellings: intended word first, in top 5, of 2,000 | 82.3%, 97.3% | 83.9%, 97.5% | |
 | Typing slips: intended word first, in top 5, of 2,000 | 69.7%, 96.2% | 72.0%, 96.8% | |

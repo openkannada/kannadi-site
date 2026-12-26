@@ -10,7 +10,7 @@ The conversion runs on [kannadi](https://github.com/openkannada/kannadi), a Rust
 |---|---|
 | `/` | The Open Kannada home page: the tagline, the story in short, a box that hands pasted Nudi or Baraha text to the editor through `sessionStorage`, every tool, and how to help |
 | `/editor/` | The editor |
-| `/nudi-to-unicode/`, `/unicode-to-nudi/`, `/baraha-to-unicode/`, `/akruti-to-unicode/` | Converter pages, each with the editor |
+| `/nudi-to-unicode/`, `/unicode-to-nudi/`, `/baraha-to-unicode/`, `/akruti-to-unicode/`, `/nudi-4-to-nudi-6/` | Converter pages, each with the editor |
 | `/kannada-typing/`, `/english-to-kannada-typing/` | Typing pages, opening in English letters with word suggestions |
 | `/kannada-alphabet/`, `/kagunita/` | Reference pages: every letter, and every consonant with every vowel sign, spelled by the library at build time |
 | `/fonts/`, `/spell-check/`, `/dictionary/`, `/ocr/`, `/ai-benchmark/` | Project pages: what each tool does, its measured result, downloads and license |

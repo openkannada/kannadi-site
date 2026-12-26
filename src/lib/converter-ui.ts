@@ -4,7 +4,7 @@ import type { ConverterBoxes } from "../content/pages.ts";
 import type { Convert, Joined, Segment } from "../editor/text.ts";
 import { fmt, type Lang, pageLang } from "../i18n/core.ts";
 import type { ConverterStrings } from "../i18n/converter.ts";
-import { type BoxConverter, convertBox, downloadName, markedHtml } from "./convert-box.ts";
+import { type BoxConverter, convertBox, downloadName, markedHtml, turned } from "./convert-box.ts";
 import { handOver, htmlFor, sessionStore } from "./handoff.ts";
 
 interface Loaded {
@@ -32,7 +32,7 @@ function load(): Promise<Loaded> {
 const LONG = 20_000;
 
 function wire(root: HTMLElement): void {
-  const direction = root.dataset.direction as ConverterBoxes["direction"];
+  let direction = root.dataset.direction as ConverterBoxes["direction"];
   const S = JSON.parse(root.dataset.strings ?? "{}") as ConverterStrings;
   const lang: Lang = pageLang();
   const input = root.querySelector<HTMLTextAreaElement>(".conv-in")!;
@@ -50,6 +50,30 @@ function wire(root: HTMLElement): void {
   let opened: { name: string; joined: Joined } | null = null;
   let source: string | null = null;
   let timer = 0;
+
+  const label = (end: "from" | "to") => root.querySelector<HTMLElement>(`[data-end="${end}"]`)!;
+
+  /** Turns the boxes round: the result becomes the text to convert back. */
+  function swap(button: HTMLElement): void {
+    const way = turned({ direction, from: label("from").textContent!, to: label("to").textContent! });
+    direction = way.direction;
+    root.dataset.direction = direction;
+    label("from").textContent = way.from;
+    label("to").textContent = way.to;
+    root.setAttribute("aria-label", fmt(S.reverse, { from: way.from, to: way.to }));
+    const reverse = fmt(S.reverse, { from: way.to, to: way.from });
+    button.title = reverse;
+    button.setAttribute("aria-label", reverse);
+    input.lang = direction === "to-nudi" ? "kn" : "";
+    output.lang = direction === "to-nudi" ? "" : "kn";
+    opened = null;
+    clip = { html: "", plain: "" };
+    const before = input.value;
+    input.value = result;
+    // The sample converts back to itself, so its boxes trade places without loading the converter.
+    if (pristine) output.textContent = result = before;
+    else void run();
+  }
 
   const say = (message: string) => {
     status.textContent = message;
@@ -239,7 +263,8 @@ function wire(root: HTMLElement): void {
       clip = { html: "", plain: "" };
       replace("");
       input.focus();
-    } else if (act === "copy") void copy();
+    } else if (act === "swap") swap(button);
+    else if (act === "copy") void copy();
     else if (act === "download") void download();
   });
   picker.addEventListener("change", () => {

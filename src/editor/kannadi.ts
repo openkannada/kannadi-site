@@ -123,9 +123,12 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfText> {
   }
 }
 
+/** A halant with a ZWJ before a consonant. Fonts draw it as they draw a ZWNJ, but the library writes a subscript; ರ is left to the library. */
+const VISIBLE_HALANT = /(?<=[ಕ-ಯಱ-ಹೞ]಼?್)\u200D(?=[ಕ-ಹೞ])/gu;
+
 /** Unicode Kannada as Nudi and Baraha glyph codes. Report offsets are UTF-16 code units in the input. */
 export function toNudi(text: string): Encoded {
-  const result = wasm.unicodeToNudi(text);
+  const result = wasm.unicodeToNudi(text.replace(VISIBLE_HALANT, "\u200C"));
   const out = { text: result.text, unencodable: Array.from(result.unencodable), malformed: Array.from(result.malformed) };
   result.free();
   return out;

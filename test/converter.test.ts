@@ -10,7 +10,7 @@ import { bestLayout, convertLegacy, toNudi } from "../src/editor/kannadi.ts";
 import { nudiNotes } from "../src/editor/text.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { CONVERTER_EN } from "../src/i18n/converter.ts";
-import { type BoxConverter, convertBox, convertedEnglish, downloadName, markedHtml } from "../src/lib/convert-box.ts";
+import { type BoxConverter, convertBox, convertedEnglish, downloadName, markedHtml, turned } from "../src/lib/convert-box.ts";
 
 globalThis.Node ??= { TEXT_NODE: 3, ELEMENT_NODE: 1 } as typeof Node;
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
@@ -80,6 +80,18 @@ test("downloads are named after the file they came from", () => {
   assert.equal(downloadName("to-unicode", null), "kannada-unicode.docx");
   assert.equal(downloadName("to-nudi", "letter.txt"), "letter-nudi.txt");
   assert.equal(downloadName("to-unicode", 'a:b?"c.pdf'), "a-b-c-unicode.docx");
+});
+
+test("a page that converts both ways turns its boxes round, and its result converts back to the sample", () => {
+  const both = converterPages.filter((p) => p.converter.swap);
+  assert.deepEqual(both.map((p) => p.slug), ["nudi-4-to-nudi-6"]);
+  for (const { converter } of both) {
+    assert.ok(!converter.reverse, "the arrow does 1 thing");
+    const back = turned(converter);
+    assert.deepEqual(back, { direction: "to-nudi", from: converter.to, to: converter.from });
+    assert.equal(box(back.direction, converter.result).text, converter.sample);
+    assert.equal(turned(back).direction, converter.direction);
+  }
 });
 
 test("English shows as a word of 4 or more plain letters that did not come through the conversion", () => {

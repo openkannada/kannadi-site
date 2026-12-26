@@ -49,7 +49,7 @@ function target(href: string, from: string): string | null {
 }
 
 // Each English converter page's direction: a link to it, in menus and footers too, never names another one.
-const DIRECTIONS = new Map(
+const DIRECTIONS = new Map<string, string>(
   PAGES.flatMap((p) => (p.kind === "tool" && p.converter && (p.lang ?? "en") === "en" ? [[`${pagePath(p.slug)}index.html`, `${p.converter.from} to ${p.converter.to}`] as const] : [])),
 );
 

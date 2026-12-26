@@ -585,3 +585,46 @@ test("composing over the sample, with the input event after the composition ends
   await expect(input(page)).toHaveValue("kan");
   await presses(page, "ControlOrMeta+z", [sample]);
 });
+
+/** Clicks the box, or taps it on a phone, as a person does. */
+async function touch(page: Page, isMobile: boolean, position?: { x: number; y: number }): Promise<void> {
+  if (isMobile) await input(page).tap({ position });
+  else await input(page).click({ position });
+}
+const selection = (page: Page) => input(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd, el.value.length]);
+
+test("the first click or tap selects the sample, so typing replaces it, and a second click places the cursor", async ({ page, isMobile }) => {
+  await page.goto("/nudi-to-unicode/");
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await touch(page, isMobile, { x: 30, y: 20 });
+  await expect.poll(async () => { const [a, b] = await selection(page); return a === b; }).toBe(true);
+  await page.reload();
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await page.keyboard.type("ab");
+  await expect(input(page)).toHaveValue("ab");
+});
+
+test("a paste right after the first click or tap replaces the sample", async ({ page, isMobile }) => {
+  await page.goto("/nudi-to-unicode/");
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await input(page).evaluate((el: HTMLTextAreaElement, text) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    if (el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))) {
+      el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
+      el.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true }));
+    }
+  }, NUDI);
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+});
+
+test("a file opened on Unicode to Nudi says what has no Nudi glyph, along with the file's name", async ({ page }) => {
+  await page.goto("/unicode-to-nudi/");
+  await page.locator(".conv-file").setInputFiles({ name: "letter.txt", mimeType: "text/plain", buffer: Buffer.from("ಕನ್ನಡ abc", "utf8") });
+  await expect(status(page)).toContainText("letter.txt");
+  await expect(status(page)).toContainText("3 characters have no Nudi glyph and stayed as typed.");
+});

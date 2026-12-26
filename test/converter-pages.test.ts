@@ -81,6 +81,8 @@ test("the 2 Nudi pages have Kannada twins that convert the same way, with Kannad
     assert.equal(page.converter.direction, english.converter.direction);
     assert.equal(page.converter.reverse, english.converter.reverse && `kn/${english.converter.reverse}`, `${page.slug}: the arrow stays in Kannada`);
     for (const label of [page.converter.from, page.converter.to]) assert.match(label, /^[\u0C80-\u0CFF\u200C\u200D ]+$/, `${page.slug}: ${label}`);
+    // Counted in characters too, since a Kannada grapheme is often 2 or 3 of them.
+    assert.ok([...page.description].length <= 160, `${page.slug}: ${[...page.description].length}`);
   }
 });
 
@@ -144,6 +146,7 @@ test("each measured result matches the library's stored result, and says the wor
   for (const said of everywhere.match(/[^".]*9,047[^".]*/g) ?? []) assert.ok(said.includes(`${words} words typed on ${pages} Karnataka government pages in ${year}`) || said.includes(kannada), said);
   // In Kannada the words are the only object of ಬಳಸಿ, so nothing names another before them.
   for (const said of everywhere.match(/[^".]*9,047 ಪದಗಳನ್ನು[^".]*/g) ?? []) assert.match(said, new RegExp(`(^|: )${kannada}`), said);
+  assert.match(readFileSync(new URL("../PRODUCT.md", import.meta.url), "utf8"), /9,047 words[^\n]*set up the converter/, "PRODUCT.md says the same words set the converter up");
   // The press facts give the Akruti result as the library's page does.
   const malformed = akruti.match(/\| Malformed syllables \| (\d+) \|/)![1];
   const press = readFileSync(new URL("../src/content/press.ts", import.meta.url), "utf8");

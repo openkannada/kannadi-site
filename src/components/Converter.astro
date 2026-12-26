@@ -75,11 +75,18 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     background: var(--card);
     box-shadow: var(--shadow-sheet);
   }
+  /* Side by side, the 2 panes share rows, so the boxes line up however their button rows wrap. */
   @media (min-width: 48rem) {
     .conv-sheet {
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
       gap: 0.5rem;
       padding: 1rem;
+    }
+    .conv-pane {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
     }
   }
   .conv-pane {
@@ -117,7 +124,12 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     width: 1.125rem;
     height: 1.125rem;
   }
-  /* On a phone the rows sit closer, and the wider Kannada button names drop their icons, to keep 1 line and the result box on the first screen. */
+  /* On a phone and a tablet the wider Kannada button names drop their icons, and on a phone the rows sit closer, to keep 1 line and the result box on the first screen. */
+  @media (max-width: 26rem), (min-width: 48rem) and (max-width: 64rem) {
+    .conv-btn:not(.conv-icon):lang(kn) :global(.icon) {
+      display: none;
+    }
+  }
   @media (max-width: 26rem) {
     .conv-head {
       min-height: 2.25rem;
@@ -127,9 +139,6 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     }
     .conv-btn {
       padding-inline: 0.375rem;
-    }
-    .conv-btn:not(.conv-icon):lang(kn) :global(.icon) {
-      display: none;
     }
   }
   .conv-icon {
@@ -206,8 +215,8 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   }
   @media (min-width: 48rem) {
     .conv-swap {
+      grid-row: 2;
       align-self: center;
-      margin-top: 3rem;
       transform: none;
     }
   }

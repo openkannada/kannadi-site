@@ -100,6 +100,12 @@ function wire(root: HTMLElement): void {
   input.addEventListener("focus", () => {
     if (pristine) input.select();
   });
+  // Safari places the caret on the mouseup or tap that focused the box, after the focus selected the sample.
+  let focusedBefore = false;
+  input.addEventListener("pointerdown", () => (focusedBefore = document.activeElement === input));
+  input.addEventListener("click", () => {
+    if (pristine && !focusedBefore) setTimeout(() => input.select());
+  });
 
   // Undo and redo are the page's alone; the browser's history would mix older steps into text it did not put in.
   type State = { clip: typeof clip; opened: Opened | null; source: string | null; pristine: boolean };
@@ -263,7 +269,7 @@ function wire(root: HTMLElement): void {
       });
       clearTimeout(timer);
       await run(unread ? m.S.files.unread : "");
-      if (!opened) say([fmt(S.opened, { name: file.name }), unread ? m.S.files.unread : ""].filter(Boolean).join(" "));
+      if (!opened) say([fmt(S.opened, { name: file.name }), status.textContent].filter(Boolean).join(" "));
     } catch (e) {
       const notText = e instanceof m.files.NotText ? m.S.files.notText[e.kind] : undefined;
       say(notText ? fmt(notText, { name: file.name }) : fmt(m.S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : String(e) }));

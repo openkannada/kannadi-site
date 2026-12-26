@@ -498,10 +498,10 @@ export const ALL_PAGES: Page[] = [
     name: "Baraha to Unicode",
     title: "Baraha to Unicode converter: BRH Kannada to Unicode",
     description:
-      "Convert Kannada typed in Baraha ANSI fonts such as BRH Kannada to Unicode in your browser. Old government pages and Word files convert whole.",
+      "Convert Kannada typed in Baraha ANSI fonts such as BRH Kannada to Unicode in your browser. Baraha shares the Nudi layout, so 1 converter reads both.",
     h1: "Baraha to Unicode converter",
     intro:
-      "Convert Kannada typed in Baraha's ANSI fonts, such as BRH Kannada, to Unicode. Baraha ANSI fonts share the Nudi layout, so old government pages and Word files convert whole.",
+      "Convert Kannada typed in Baraha's ANSI fonts, such as BRH Kannada, to Unicode. Baraha ANSI fonts share the Nudi layout, so the same converter reads both.",
     converter: {
       direction: "to-unicode",
       from: "Baraha",
@@ -1691,7 +1691,7 @@ export const ALL_PAGES: Page[] = [
     name: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್",
     title: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ: ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ",
     description:
-      "ನುಡಿ ಮತ್ತು ಬರಹ ಫಾಂಟ್‌ಗಳ ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ, ಇಲ್ಲವೇ Word ಅಥವಾ PDF ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ.",
+      "ನುಡಿ ಮತ್ತು ಬರಹ ಫಾಂಟ್‌ಗಳ ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ, ಇಲ್ಲವೇ Word ಅಥವಾ PDF ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ.",
     h1: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ",
     intro:
       'ನುಡಿ ಪಠ್ಯವನ್ನು, ಅಂದರೆ <code>PÀ£ÀßqÀ</code> ಎಂದು ಕಾಣುವ ಕನ್ನಡ ಆಸ್ಕಿಯನ್ನು, ಕನ್ನಡ ಎಂಬಂತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ. ಯೂನಿಕೋಡ್ ಪಠ್ಯ ಎಲ್ಲ ಫೋನ್ ಮತ್ತು ವೆಬ್‌ಸೈಟ್‌ಗಳಲ್ಲಿ ಸರಿಯಾಗಿ ಕಾಣುತ್ತದೆ.',

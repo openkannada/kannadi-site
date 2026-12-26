@@ -1,0 +1,212 @@
+// The 2 boxes on a converter page: converts as you type or paste, opens files, copies, downloads, and hands the
+// text to the editor. The converter loads on the first touch of the boxes; the sample is in the page already.
+import type { ConverterBoxes } from "../content/pages.ts";
+import type { Convert, Joined, Segment } from "../editor/text.ts";
+import { fmt, type Lang, pageLang } from "../i18n/core.ts";
+import type { ConverterStrings } from "../i18n/converter.ts";
+import { type BoxConverter, convertBox, downloadName, markedHtml } from "./convert-box.ts";
+import { handOver, htmlFor, sessionStore } from "./handoff.ts";
+
+interface Loaded {
+  k: typeof import("../editor/kannadi.ts");
+  files: typeof import("../editor/files.ts");
+  text: typeof import("../editor/text.ts");
+  S: typeof import("../editor/strings.ts").S;
+}
+
+let loading: Promise<Loaded> | null = null;
+function load(): Promise<Loaded> {
+  loading ??= Promise.all([import("../editor/kannadi.ts"), import("../editor/files.ts"), import("../editor/text.ts"), import("../editor/strings.ts")]).then(
+    async ([k, files, text, strings]) => {
+      await k.init();
+      return { k, files, text, S: strings.S };
+    },
+  );
+  return loading;
+}
+
+/** Text longer than this converts once typing pauses, so each key stays quick. */
+const LONG = 20_000;
+
+function wire(root: HTMLElement): void {
+  const direction = root.dataset.direction as ConverterBoxes["direction"];
+  const S = JSON.parse(root.dataset.strings ?? "{}") as ConverterStrings;
+  const lang: Lang = pageLang();
+  const input = root.querySelector<HTMLTextAreaElement>(".conv-in")!;
+  const output = root.querySelector<HTMLElement>(".conv-out")!;
+  const status = root.querySelector<HTMLElement>(".conv-status")!;
+  const picker = root.querySelector<HTMLInputElement>(".conv-file")!;
+  const editorLink = root.querySelector<HTMLAnchorElement>(".conv-editor")!;
+
+  // The sample is replaced whole by the first thing typed or pasted.
+  let pristine = true;
+  let result = output.textContent ?? "";
+  /** The clipboard as last pasted, so text pasted from Word converts by its fonts. */
+  let clip = { html: "", plain: "" };
+  /** A file's text as opened, until the box is edited. */
+  let opened: { name: string; joined: Joined } | null = null;
+  let source: string | null = null;
+  let timer = 0;
+
+  const say = (message: string) => {
+    status.textContent = message;
+  };
+
+  async function run(): Promise<void> {
+    let m: Loaded;
+    try {
+      m = await load();
+    } catch {
+      say(S.loadFailed);
+      return;
+    }
+    const k: BoxConverter = { ...m.k, pasted: m.files.pasted, nudiNotes: m.text.nudiNotes };
+    const html = htmlFor(input.value, clip);
+    const r = convertBox(direction, input.value, k, S, lang, { html, ...(opened ? { opened: opened.joined } : {}) });
+    result = r.text;
+    output.innerHTML = markedHtml(r.text, r.unknown);
+    say(opened ? [fmt(S.opened, { name: opened.name }), r.status].filter(Boolean).join(" ") : r.status);
+  }
+
+  const soon = () => {
+    clearTimeout(timer);
+    if (input.value.length > LONG) timer = window.setTimeout(() => void run(), 300);
+    else void run();
+  };
+
+  const touch = () => void load().catch(() => say(S.loadFailed));
+  root.addEventListener("pointerdown", touch, { once: true });
+  root.addEventListener("focusin", touch, { once: true });
+
+  input.addEventListener("focus", () => {
+    if (pristine) input.select();
+  });
+  input.addEventListener("paste", (event) => {
+    const data = event.clipboardData;
+    clip = { html: data?.getData("text/html") ?? "", plain: data?.getData("text/plain") ?? "" };
+  });
+  input.addEventListener("input", () => {
+    pristine = false;
+    opened = null;
+    soon();
+  });
+
+  const replace = (text: string) => {
+    pristine = false;
+    input.value = text;
+    soon();
+  };
+
+  async function paste(): Promise<void> {
+    try {
+      if (navigator.clipboard.read) {
+        const items = await navigator.clipboard.read();
+        const read = async (type: string) => {
+          const item = items.find((i) => i.types.includes(type));
+          return item ? (await item.getType(type)).text() : "";
+        };
+        clip = { html: await read("text/html"), plain: await read("text/plain") };
+      } else {
+        clip = { html: "", plain: await navigator.clipboard.readText() };
+      }
+    } catch {
+      input.focus();
+      say(S.pasteHere);
+      return;
+    }
+    opened = null;
+    replace(clip.plain);
+  }
+
+  async function upload(file: File): Promise<void> {
+    let m: Loaded;
+    try {
+      m = await load();
+    } catch {
+      say(S.loadFailed);
+      return;
+    }
+    const io = {
+      bestLayout: m.k.bestLayout,
+      decodeWindows1252: m.k.decodeWindows1252,
+      readWord: m.k.readWord,
+      readPdf: m.k.readPdf,
+    };
+    try {
+      const { segments } = await m.files.fileSegments(file, io);
+      const raw = segments.map((s: Segment) => s.text).join("");
+      const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
+      opened = direction === "to-unicode" ? { name: file.name, joined: m.text.joinSegments(segments, convert) } : null;
+      source = file.name;
+      clip = { html: "", plain: "" };
+      pristine = false;
+      input.value = raw;
+      await run();
+      if (!opened) say(fmt(S.opened, { name: file.name }));
+    } catch (e) {
+      const notText = e instanceof m.files.NotText ? m.S.files.notText[e.kind] : undefined;
+      say(notText ? fmt(notText, { name: file.name }) : fmt(m.S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : String(e) }));
+    }
+  }
+
+  async function copy(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(result);
+      say(S.copied);
+    } catch {
+      say(S.copyFailed);
+    }
+  }
+
+  async function download(): Promise<void> {
+    const name = downloadName(direction, source);
+    let blob: Blob;
+    if (direction === "to-nudi") {
+      const m = await load();
+      blob = new Blob([m.k.encodeWindows1252(result) as Uint8Array<ArrayBuffer>], { type: "text/plain;charset=windows-1252" });
+    } else {
+      const { writeDocx } = await import("../editor/docx.ts");
+      blob = new Blob([(await writeDocx(result)) as Uint8Array<ArrayBuffer>], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+    }
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    say(fmt(S.saved, { name }));
+  }
+
+  root.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>("button[data-act]");
+    if (!button) return;
+    const act = button.dataset.act;
+    if (act === "paste") void paste();
+    else if (act === "upload") picker.click();
+    else if (act === "clear") {
+      opened = null;
+      source = null;
+      clip = { html: "", plain: "" };
+      replace("");
+      input.focus();
+    } else if (act === "copy") void copy();
+    else if (act === "download") void download();
+  });
+  picker.addEventListener("change", () => {
+    const file = picker.files?.[0];
+    picker.value = "";
+    if (file) void upload(file);
+  });
+
+  // A file's converted text goes to the editor as it is; typed or pasted text goes as given, with the clipboard's fonts.
+  editorLink.addEventListener("click", (event) => {
+    const text = opened ? result : input.value;
+    if (!text.trim()) return;
+    if (handOver(sessionStore(), text, opened ? "" : htmlFor(input.value, clip))) return;
+    event.preventDefault();
+    say(S.handoffFailed);
+  });
+}
+
+for (const root of document.querySelectorAll<HTMLElement>(".conv[data-direction]")) wire(root);

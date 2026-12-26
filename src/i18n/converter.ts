@@ -1,0 +1,47 @@
+// The words on a converter page's 2 boxes and the messages under them.
+import type { Plural } from "./core.ts";
+
+export interface ConverterStrings {
+  paste: string;
+  upload: string;
+  clear: string;
+  copy: string;
+  download: string;
+  editor: string;
+  /** The link to the page that converts the other way: "Convert Unicode to Nudi". */
+  reverse: string;
+  copied: string;
+  copyFailed: string;
+  /** Where the browser does not let the page read the clipboard. */
+  pasteHere: string;
+  marked: Plural;
+  unicode: string;
+  opened: string;
+  saved: string;
+  loadFailed: string;
+  handoffFailed: string;
+}
+
+export const CONVERTER_EN: ConverterStrings = {
+  paste: "Paste",
+  upload: "Upload",
+  clear: "Clear",
+  copy: "Copy",
+  download: "Download",
+  editor: "Open in the editor",
+  reverse: "Convert {from} to {to}",
+  copied: "Copied.",
+  copyFailed: "Could not copy. Select the text and copy it by hand.",
+  pasteHere: "Press Ctrl+V, or touch and hold the box and choose Paste.",
+  marked: {
+    one: "{n} glyph has no Kannada letter and is marked. Open the text in the editor to fix it.",
+    other: "{n} glyphs have no Kannada letter and are marked. Open the text in the editor to fix them.",
+  },
+  unicode: "This text is already Unicode, so it stays as it is.",
+  opened: "Opened {name}.",
+  saved: "Saved {name} to your downloads.",
+  loadFailed: "The converter did not load. Reload the page to try again.",
+  handoffFailed: "The text could not be carried to the editor. Copy it, then paste it there.",
+};
+
+export const CONVERTER_STRINGS = { en: CONVERTER_EN };

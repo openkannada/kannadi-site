@@ -219,25 +219,34 @@ async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Pr
  * Opens a TXT, HTML, DOCX, DOC, RTF or PDF file as editor text, converting its legacy font text. Throws NotText for
  * anything else. `unread` is set when a PDF had text the reader could not read.
  */
-export async function openFile(file: File, { convert, bestLayout, decodeWindows1252, readWord, readPdf }: Converter): Promise<Joined & { unread?: boolean }> {
-  const join = (segments: Segment[]) => joinSegments(resolveAuto(fits(segments), bestLayout), convert);
+export async function openFile(file: File, io: Converter): Promise<Joined & { unread?: boolean }> {
+  const { segments, unread } = await fileSegments(file, io);
+  return { ...joinSegments(segments, io.convert), ...(unread ? { unread } : {}) };
+}
+
+/**
+ * A TXT, HTML, DOCX, DOC, RTF or PDF file as segments, each legacy one in the layout it reads best in, before any is
+ * converted. Throws NotText for anything else.
+ */
+export async function fileSegments(file: File, { bestLayout, decodeWindows1252, readWord, readPdf }: Omit<Converter, "convert">): Promise<{ segments: Segment[]; unread?: boolean }> {
+  const ready = (segments: Segment[]) => resolveAuto(fits(segments), bestLayout);
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
-  if (isWord(bytes, name)) return join(await readDocx(bytes));
+  if (isWord(bytes, name)) return { segments: ready(await readDocx(bytes)) };
   const kind = notText(bytes);
-  if (kind === "doc" || kind === "rtf") return join(wordSegments(bytes, readWord));
+  if (kind === "doc" || kind === "rtf") return { segments: ready(wordSegments(bytes, readWord)) };
   if (kind === "pdf") {
     const { segments, unread } = await pdfSegments(bytes, readPdf);
-    return { ...join(segments), ...(unread ? { unread } : {}) };
+    return { segments: ready(segments), ...(unread ? { unread } : {}) };
   }
   if (kind) throw new NotText(kind);
   const text = unixLines(decodeBytes(bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;
-  if (own !== null) return join([{ text: own, legacy: false }]);
+  if (own !== null) return { segments: ready([{ text: own, legacy: false }]) };
   if (name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
-    return join(htmlSegments(parseHtml(text)));
+    return { segments: ready(htmlSegments(parseHtml(text))) };
   }
-  return join(plainSegments(text));
+  return { segments: ready(plainSegments(text)) };
 }
 
 /**

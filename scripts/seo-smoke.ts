@@ -85,6 +85,11 @@ for (const page of PAGES) {
   const subject = page.kind === "project" ? [page.schema] : [];
   const library = page.slug === "editor" ? ["SoftwareSourceCode"] : [];
   for (const t of [...NEEDED, ...faqNeeded, ...BY_KIND[page.kind], ...subject, ...library]) if (!types.includes(t)) fail(where, `JSON-LD lacks ${t}`);
+  if (page.kind === "tool" && page.converter) {
+    const input = document.querySelector("textarea.conv-in")?.textContent;
+    const result = document.querySelector(".conv-out")?.textContent;
+    if (input !== page.converter.sample || result !== page.converter.result) fail(where, "the converter boxes and their sample are not in the page before script runs");
+  }
   const faq = graph.find((n: { "@type": string }) => n["@type"] === "FAQPage")?.mainEntity ?? [];
   const visible = [...document.querySelectorAll(".faq summary")].map((s) => plainText(s.innerHTML));
   const marked = faq.map((q: { name: string }) => q.name);

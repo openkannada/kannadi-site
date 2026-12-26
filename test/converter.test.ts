@@ -1,0 +1,76 @@
+// Tests for the converter pages' 2 boxes with the real converter: the samples, the marks and the downloads: npm test
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+import { PAGES, type ToolPage } from "../src/content/pages.ts";
+import { CONVERTERS } from "../src/content/converters.ts";
+import { pasted } from "../src/editor/files.ts";
+import { bestLayout, convertLegacy, toNudi } from "../src/editor/kannadi.ts";
+import { nudiNotes } from "../src/editor/text.ts";
+import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
+import { CONVERTER_EN } from "../src/i18n/converter.ts";
+import { type BoxConverter, convertBox, downloadName, markedHtml } from "../src/lib/convert-box.ts";
+
+globalThis.Node ??= { TEXT_NODE: 3, ELEMENT_NODE: 1 } as typeof Node;
+initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
+
+const k: BoxConverter = { convertLegacy, bestLayout, toNudi, pasted, nudiNotes };
+const box = (direction: "to-unicode" | "to-nudi", text: string, html = "") => convertBox(direction, text, k, CONVERTER_EN, "en", { html });
+const converterPages = PAGES.filter((p): p is ToolPage & { converter: NonNullable<ToolPage["converter"]> } => p.kind === "tool" && !!p.converter);
+
+test("every converter page opens with its 2 boxes, and its sample converts to the result it shows", () => {
+  assert.deepEqual(converterPages.map((p) => p.slug).sort(), [...CONVERTERS.slugs].sort());
+  for (const { slug, converter } of converterPages) {
+    const r = box(converter.direction, converter.sample);
+    assert.equal(r.text, converter.result, slug);
+    assert.deepEqual(r.unknown, [], `${slug}: the sample has marks`);
+    assert.equal(r.status, "", `${slug}: the sample has a note`);
+    if (converter.reverse) assert.ok(converterPages.some((p) => p.slug === converter.reverse && p.converter.reverse === slug), `${slug} and its reverse name each other`);
+  }
+});
+
+test("a glyph with no Kannada letter is marked and counted, and Unicode text is left as it is", () => {
+  const marked = box("to-unicode", "PÀ£ÀßqÀ ÿ £ÁqÀÄ");
+  assert.equal(marked.text, "ಕನ್ನಡ ÿ ನಾಡು");
+  assert.deepEqual(marked.unknown, [6]);
+  assert.equal(marked.status, "1 glyph has no Kannada letter and is marked. Open the text in the editor to fix it.");
+  assert.equal(markedHtml(marked.text, marked.unknown), 'ಕನ್ನಡ <mark class="conv-unknown">ÿ</mark> ನಾಡು');
+  const unicode = box("to-unicode", "ಕನ್ನಡ ನಾಡು");
+  assert.equal(unicode.text, "ಕನ್ನಡ ನಾಡು");
+  assert.equal(unicode.status, CONVERTER_EN.unicode);
+  assert.equal(box("to-unicode", "Hello").status, "", "English text gets no note");
+});
+
+test("text pasted from Word converts by its fonts, so English in another font stays English", async () => {
+  const { DOMParser } = await import("linkedom");
+  const saved = globalThis.DOMParser;
+  globalThis.DOMParser = DOMParser as unknown as typeof globalThis.DOMParser;
+  try {
+    const html = '<html><body><!--StartFragment--><p><span style="font-family:Nudi 01 e">PÀ£ÀßqÀ</span> <span style="font-family:Arial">Karnataka</span></p><!--EndFragment--></body></html>';
+    assert.equal(box("to-unicode", "PÀ£ÀßqÀ Karnataka", html).text, "ಕನ್ನಡ Karnataka");
+    assert.notEqual(box("to-unicode", "PÀ£ÀßqÀ Karnataka").text, "ಕನ್ನಡ Karnataka", "without the fonts, the English converts too");
+  } finally {
+    globalThis.DOMParser = saved;
+  }
+});
+
+test("Unicode to Nudi says how many characters stayed as typed", () => {
+  const r = box("to-nudi", "ಕನ್ನಡ abc");
+  assert.equal(r.text, "PÀ£ÀßqÀ abc");
+  assert.equal(r.status, "3 characters have no Nudi glyph and stayed as typed.");
+});
+
+test("the result is escaped, and marks fall on whole characters", () => {
+  assert.equal(markedHtml('<b>&"', []), "&lt;b&gt;&amp;&quot;");
+  assert.equal(markedHtml("a😀b", [1]), 'a<mark class="conv-unknown">😀</mark>b');
+  assert.equal(markedHtml("a😀b", [1, 2]), 'a<mark class="conv-unknown">😀</mark>b', "an offset inside a marked character");
+  assert.equal(markedHtml("ab", [1, 1, 5, -1]), 'a<mark class="conv-unknown">b</mark>', "repeated and out-of-range offsets");
+});
+
+test("downloads are named after the file they came from", () => {
+  assert.equal(downloadName("to-unicode", "Order 12.docx"), "Order 12-unicode.docx");
+  assert.equal(downloadName("to-unicode", null), "kannada-unicode.docx");
+  assert.equal(downloadName("to-nudi", "letter.txt"), "letter-nudi.txt");
+  assert.equal(downloadName("to-unicode", 'a:b?"c.pdf'), "a-b-c-unicode.docx");
+});

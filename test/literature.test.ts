@@ -14,6 +14,7 @@ import { markRanges, search } from "../src/literature/search.ts";
 import { CHUNK, buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
 import { type Kannadi, keptRepairs, headingFits, slashes, wordList, assertPublicDomain, assertWellFormed, dedupe, repairTexts, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
 import type { RawPage } from "../scripts/literature/fetch.ts";
+import { proverbLines } from "../scripts/literature/proverb-lines.ts";
 import { moves } from "../scripts/literature/moves.ts";
 import { Attested, type Repair, checked, isClean, knownOnly, marks, pick, plural, sure } from "../scripts/literature/repair.ts";
 import moved from "../data/literature/moved.json" with { type: "json" };
@@ -729,16 +730,21 @@ test("slashes around a refrain cue become bars, a slash ending a half line goes,
 
 test("a text that left its address points to where it went: its new address, a near copy, or the list it was on", () => {
   const t = (id: string, source: string, line: string): Text => ({ id, kind: "vachana", author: "basavanna", title: source, stanzas: [[line]], source: { wiki: "kn.wikisource.org", title: source, revid: 1 } });
+  const p = (id: string, ...lines: string[]): Text => ({ id, kind: "proverb", title: lines[0]!, stanzas: [lines], source: { wiki: "kn.wikiquote.org", title: "ಗಾದೆಗಳು", revid: 1 } });
   const previous = [
     t("vachanagalu/basavanna/matryaloka", "ಮತ್ರ್ಯಲೋಕ", "ಮತ್ರ್ಯಲೋಕವೆಂಬುದು ಕರ್ತಾರನ ಕಮ್ಮಟವಯ್ಯಾ"),
     t("vachanagalu/basavanna/adiyalagali", "ಆದಿಯಲಾಗಲಿ", "ಆರತವಡಗಿತ್ತೆನ್ನ ಬಯಕೆ ಸಮನಿಸಿತ್ತೆನ್ನ ಸಂಕಲ್ಪ"),
     t("vachanagalu/basavanna/held", "ಹಿಡಿದ", "ಓದಬೇಕಾದ ಅಕ್ಷರಗಳು"),
     t("vachanagalu/basavanna/stays", "ಇರುವ", "ಇರುವುದು ಇಲ್ಲೇ"),
     t("vachanagalu/basavanna/refrain-old", "ಎರಡನೆಯ", "ಕೂಡಲಸಂಗಮದೇವಾ ನೀನೇ ಗತಿ ನೀನೇ ಮತಿ"),
+    p("gadegalu/tanage-illadava-pararige-mamdige-enu", "ತನಗೇ ಇಲ್ಲದವ ಪರರಿಗೆ/ಮಂದಿಗೆ ಏನು ಕೊಟ್ಟಾನು"),
   ];
   const next = [
     t("vachanagalu/basavanna/refrain-other", "ಮೊದಲನೆಯ", "ಕೂಡಲಸಂಗಮದೇವಾ ನೀನೇ ಗತಿ ನೀನೇ ಮತಿ"),
     t("vachanagalu/basavanna/refrain-new", "ಎರಡನೆಯ", "ಕೂಡಲಸಂಗಮದೇವಾ ನೀನೇ ಗತಿ ನೀನೇ ಮತಿ"),
+    p("gadegalu/tanage-illadava-pararige-enu", "ತನಗೇ ಇಲ್ಲದವ ಪರರಿಗೆ ಏನು ಕೊಟ್ಟಾನು", "ತನಗೇ ಇಲ್ಲದವ ಮಂದಿಗೆ ಏನು ಕೊಟ್ಟಾನು"),
+    // Its second reading is also a proverb of its own, which opens the same way.
+    p("gadegalu/tanage-illadava-mamdige-enu", "ತನಗೇ ಇಲ್ಲದವ ಮಂದಿಗೆ ಏನು ಕೊಟ್ಟಾನು"),
     t("vachanagalu/basavanna/martyaloka", "ಮತ್ರ್ಯಲೋಕ", "ಮರ್ತ್ಯಲೋಕವೆಂಬುದು ಕರ್ತಾರನ ಕಮ್ಮಟವಯ್ಯಾ"),
     t("vachanagalu/basavanna/aratavadagittenna", "ಆರತವಡಗಿತ್ತೆನ್ನ", "ಅರತವಡಗಿತ್ತೆನ್ನ ಬಯಕೆ ಸಮನಿಸಿತ್ತೆನ್ನ ಸಂಕಲ್ಪ"),
     t("vachanagalu/basavanna/stays", "ಇರುವ", "ಇರುವುದು ಇಲ್ಲೇ"),
@@ -748,6 +754,7 @@ test("a text that left its address points to where it went: its new address, a n
     "/vachanagalu/basavanna/held/": "/vachanagalu/basavanna/",
     "/vachanagalu/basavanna/matryaloka/": "/vachanagalu/basavanna/martyaloka/",
     "/vachanagalu/basavanna/older/": "/vachanagalu/basavanna/martyaloka/",
+    "/gadegalu/tanage-illadava-pararige-mamdige-enu/": "/gadegalu/tanage-illadava-pararige-enu/",
     "/vachanagalu/basavanna/refrain-old/": "/vachanagalu/basavanna/refrain-new/",
   });
 });
@@ -763,8 +770,7 @@ test("every text in the library is whole and clean: no repeated copy, lost-lette
     const half = body.slice(Math.floor(body.length / 2));
     if (t.kind === "vachana" && half.length >= 20 && body.slice(0, body.length - half.length).endsWith(half)) problems.push(`${t.id} repeats itself`);
     if (!questions.has(t.id) && [t.title, ...lines].some((l) => /[\u0C80-\u0CFF]\?[\u0C80-\u0CFF]/u.test(l))) problems.push(`${t.id} has a ? between letters`);
-    // A proverb's slash offers a second word, as "ಪರರಿಗೆ/ಮಂದಿಗೆ".
-    if (t.kind !== "proverb" && [t.title, ...lines].some((l) => l.includes("/"))) problems.push(`${t.id} has a slash`);
+    if ([t.title, ...lines].some((l) => l.includes("/"))) problems.push(`${t.id} has a slash`);
     if (t.kind === "vachana" && !headingFits(t.title, lines.join(" "))) problems.push(`${t.id} has a heading from another text`);
   }
   assert.deepEqual(problems, []);
@@ -789,4 +795,11 @@ test("each shelf's search description ends where a sentence ends, not cut off", 
 
 test("a text page's links to its neighbors stay out of its mirror, so removing 1 text does not re-date the 2 beside it", () => {
   assert.match(readFileSync(new URL("../src/layouts/LibraryRoute.astro", import.meta.url), "utf8"), /<nav class="neighbors" aria-label="More texts" data-md-skip>/);
+});
+
+test("a proverb's slash gives each reading a full line of its own, and a slash at the end goes", () => {
+  assert.deepEqual(proverbLines("ತನಗೇ ಇಲ್ಲದವ ಪರರಿಗೆ/ಮಂದಿಗೆ ಏನು ಕೊಟ್ಟಾನು"), ["ತನಗೇ ಇಲ್ಲದವ ಪರರಿಗೆ ಏನು ಕೊಟ್ಟಾನು", "ತನಗೇ ಇಲ್ಲದವ ಮಂದಿಗೆ ಏನು ಕೊಟ್ಟಾನು"]);
+  assert.deepEqual(proverbLines("ಕೋಲು ಕೊಟ್ಟು ಹೊಡೆಸಿಕೊಂಡಂತೆ/ಹಗ್ಗ ಕೊಟ್ಟು ಕೈ ಕಾಲು ಕಟ್ಟಿಹಾಕಿಸಿಕೊಂಡಂತೆ."), ["ಕೋಲು ಕೊಟ್ಟು ಹೊಡೆಸಿಕೊಂಡಂತೆ", "ಹಗ್ಗ ಕೊಟ್ಟು ಕೈ ಕಾಲು ಕಟ್ಟಿಹಾಕಿಸಿಕೊಂಡಂತೆ."], "2 whole sayings");
+  assert.deepEqual(proverbLines("ಕುನ್ನಿಗೆ ಕೆಲಸವಿಲ್ಲ ಕುಳಿತುಕೊಳ್ಳಲು ಪುರಸೊತ್ತಿಲ್ಲ/"), ["ಕುನ್ನಿಗೆ ಕೆಲಸವಿಲ್ಲ ಕುಳಿತುಕೊಳ್ಳಲು ಪುರಸೊತ್ತಿಲ್ಲ"]);
+  assert.deepEqual(proverbLines("ಹಾಸಿಗೆ ಇದ್ದಷ್ಟು ಕಾಲು ಚಾಚು"), ["ಹಾಸಿಗೆ ಇದ್ದಷ್ಟು ಕಾಲು ಚಾಚು"]);
 });

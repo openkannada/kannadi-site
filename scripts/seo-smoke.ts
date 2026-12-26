@@ -6,6 +6,7 @@ import { join, relative, sep } from "node:path";
 import { parseHTML } from "linkedom";
 
 import { HUB, INDEXED, SHELVES, isLibraryPath, isUnlisted, shelfRoutes } from "../src/content/literature/library.ts";
+import { chartPath } from "../src/content/charts.ts";
 import { PAGES, isDraft, isHome, type Page } from "../src/content/pages.ts";
 import { PRIVATE_PAGES } from "../src/content/review.ts";
 import { AUTHOR, LIVE, pagePath } from "../src/content/site.ts";
@@ -85,11 +86,18 @@ for (const page of PAGES) {
   const subject = page.kind === "project" ? [page.schema] : [];
   const library = page.slug === "editor" ? ["SoftwareSourceCode"] : [];
   for (const t of [...NEEDED, ...faqNeeded, ...BY_KIND[page.kind], ...subject, ...library]) if (!types.includes(t)) fail(where, `JSON-LD lacks ${t}`);
+  if (page.kind === "tool" && page.converter) {
+    const input = document.querySelector("textarea.conv-in")?.textContent;
+    const result = document.querySelector(".conv-out")?.textContent;
+    if (input !== page.converter.sample || result !== page.converter.result) fail(where, "the converter boxes and their sample are not in the page before script runs");
+  }
   const faq = graph.find((n: { "@type": string }) => n["@type"] === "FAQPage")?.mainEntity ?? [];
-  const visible = [...document.querySelectorAll(".faq summary")].map((s) => plainText(s.innerHTML));
+  // A lesson's self-test looks the same, and is not marked up as an FAQ.
+  const faqOnPage = "[aria-labelledby=faq-heading] .faq details";
+  const visible = [...document.querySelectorAll(`${faqOnPage} > summary`)].map((s) => plainText(s.innerHTML));
   const marked = faq.map((q: { name: string }) => q.name);
   if (JSON.stringify(visible) !== JSON.stringify(marked)) fail(where, "FAQ questions on the page and in JSON-LD differ");
-  const answers = [...document.querySelectorAll(".faq details > p")].map((p) => plainText(p.innerHTML));
+  const answers = [...document.querySelectorAll(`${faqOnPage} > p`)].map((p) => plainText(p.innerHTML));
   const markedAnswers = faq.map((q: { acceptedAnswer: { text: string } }) => q.acceptedAnswer.text);
   if (JSON.stringify(answers) !== JSON.stringify(markedAnswers)) fail(where, "FAQ answers on the page and in JSON-LD differ");
 
@@ -174,6 +182,10 @@ if (site !== null) {
   }
   const locs = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1] ?? "");
   const docsCount = readdirSync(dist, { recursive: true }).filter((n) => /^docs[/\\](.+[/\\])?index\.html$/.test(String(n))).length;
+  for (const page of PAGES) {
+    const chart = page.kind === "reference" && page.chart ? new URL(chartPath(page.chart, "png").slice(1), site).href : null;
+    if (chart && !map.includes(`<image:loc>${chart}</image:loc>`)) fail("/sitemap.xml", `lacks the chart ${chart}`);
+  }
   const expected = PAGES.length + docsCount + libraryPaths.filter((p) => !isUnlisted(p)).length;
   if (locs.length !== expected) fail("/sitemap.xml", `${locs.length} URLs for ${expected} pages`);
   for (const loc of locs) if (/\.md$|\/404/.test(loc)) fail("/sitemap.xml", `lists ${loc}, which is not an indexable page`);

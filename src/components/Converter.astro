@@ -1,0 +1,215 @@
+---
+// A converter page's 2 boxes: the input with a sample already in it, and its result, rendered here so both show
+// before any script runs. converter-ui.ts makes them convert as you type.
+import type { ConverterBoxes } from "../content/pages.ts";
+import { pagePath } from "../content/site.ts";
+import { CONVERTER_STRINGS } from "../i18n/converter.ts";
+import { fmt } from "../i18n/core.ts";
+import { href } from "../lib/paths.ts";
+import Icon from "./Icon.astro";
+
+interface Props {
+  boxes: ConverterBoxes;
+  lang?: "en";
+}
+const { boxes, lang = "en" } = Astro.props;
+const S = CONVERTER_STRINGS[lang];
+const toUnicode = boxes.direction === "to-unicode";
+const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
+---
+<section class="conv wrap-column" data-direction={boxes.direction} data-strings={JSON.stringify(S)} aria-label={`${boxes.from} to ${boxes.to}`} data-md-skip>
+  <div class="conv-sheet">
+    <div class="conv-pane">
+      <div class="conv-head">
+        <label for="conv-in" class="conv-label">{boxes.from}</label>
+        <div class="conv-actions">
+          <button type="button" class="btn conv-btn" data-act="paste"><Icon name="paste" />{S.paste}</button>
+          <button type="button" class="btn conv-btn" data-act="upload"><Icon name="upload" />{S.upload}</button>
+          <button type="button" class="btn conv-btn conv-icon" data-act="clear" aria-label={S.clear} title={S.clear}><Icon name="close" /></button>
+        </div>
+      </div>
+      <textarea id="conv-in" class="conv-box conv-in" data-voice-skip lang={kn(!toUnicode)} spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="conv-locked">{boxes.sample}</textarea>
+      <div role="status"><p id="conv-locked" class="conv-locked" hidden><Icon name="info" /><span>{S.locked}</span></p></div>
+      <input type="file" class="conv-file" hidden accept=".txt,.htm,.html,.docx,.doc,.rtf,.pdf" />
+    </div>
+    {boxes.reverse ? (
+      <a class="conv-swap" href={href(pagePath(boxes.reverse))} title={fmt(S.reverse, { from: boxes.to, to: boxes.from })}>
+        <Icon name="convert" />
+        <span class="sr-only">{fmt(S.reverse, { from: boxes.to, to: boxes.from })}</span>
+      </a>
+    ) : (
+      <span class="conv-swap" aria-hidden="true"><Icon name="convert" /></span>
+    )}
+    <div class="conv-pane">
+      <div class="conv-head">
+        <span id="conv-out-label" class="conv-label">{boxes.to}</span>
+        <div class="conv-actions">
+          <button type="button" class="btn conv-btn" data-act="copy"><Icon name="copy" />{S.copy}</button>
+          <button type="button" class="btn conv-btn" data-act="download"><Icon name="save" />{S.download}</button>
+        </div>
+      </div>
+      <div class="conv-box conv-out" data-voice-skip lang={kn(toUnicode)} role="textbox" aria-readonly="true" aria-multiline="true" aria-labelledby="conv-out-label" tabindex="0">{boxes.result}</div>
+    </div>
+  </div>
+  <div class="conv-foot">
+    <p class="conv-status" aria-live="polite"></p>
+    <a class="btn btn-quiet conv-editor" href={href(pagePath("editor"))}><Icon name="edit" />{S.editor}</a>
+  </div>
+</section>
+
+<script>
+  import "../lib/converter-ui.ts";
+</script>
+
+<style>
+  .conv-sheet {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem;
+    border-radius: 1.75rem;
+    background: var(--card);
+    box-shadow: var(--shadow-sheet);
+  }
+  @media (min-width: 48rem) {
+    .conv-sheet {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 0.5rem;
+      padding: 1rem;
+    }
+  }
+  .conv-pane {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .conv-head {
+    display: flex;
+    min-height: 2.5rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .conv-label {
+    padding-inline: 0.5rem;
+    font-size: var(--type-ui);
+    font-weight: 600;
+  }
+  .conv-actions {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .conv-btn {
+    height: 2.25rem;
+    padding-inline: 0.625rem;
+    gap: 0.375rem;
+  }
+  .conv-btn :global(.icon) {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  .conv-icon {
+    width: 2.25rem;
+    padding: 0;
+  }
+  .conv-box {
+    display: block;
+    width: 100%;
+    height: 8.5rem;
+    overflow: auto;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 2px);
+    background: var(--background);
+    color: var(--foreground);
+    font: inherit;
+    font-size: 1.125rem;
+    line-height: var(--type-kn-leading);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    resize: none;
+  }
+  @media (min-width: 48rem) {
+    .conv-box {
+      height: 14rem;
+    }
+  }
+  .conv-in[readonly] {
+    border-style: dashed;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    cursor: default;
+  }
+  .conv-locked {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--foreground);
+    font-size: var(--type-ui);
+  }
+  .conv-locked[hidden] {
+    display: none;
+  }
+  .conv-locked :global(.icon) {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.2em;
+  }
+  .conv-box:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  .conv-swap {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    color: var(--primary);
+    transform: rotate(90deg);
+  }
+  @media (min-width: 48rem) {
+    .conv-swap {
+      align-self: center;
+      margin-top: 3rem;
+      transform: none;
+    }
+  }
+  a.conv-swap:hover {
+    background: var(--accent);
+  }
+  .conv-swap :global(.icon) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .conv-out :global(.conv-unknown) {
+    background: var(--mark-unknown);
+    color: inherit;
+    text-decoration: underline wavy var(--mark-unknown-line) 1.5px;
+    text-underline-offset: 0.35em;
+  }
+  .conv-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 0.75rem;
+    padding-inline: 0.5rem;
+  }
+  .conv-status {
+    flex: 1 1 18rem;
+    min-height: 1.5rem;
+    color: var(--muted-foreground);
+    font-size: var(--type-ui);
+  }
+  .conv-editor {
+    text-decoration: none;
+  }
+</style>

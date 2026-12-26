@@ -1,0 +1,34 @@
+---
+import "../styles/letters.css";
+
+import { ALAR_CREDIT } from "../content/pages.ts";
+import { WORD_LISTS, WORD_SOURCES, type Topic } from "../content/words.ts";
+import { SAY_KEY, sayPlain } from "../lib/spell.ts";
+
+interface Props {
+  topic: Topic;
+}
+const { topic } = Astro.props;
+const lists = WORD_LISTS[topic];
+---
+{lists.map((list, i) => (
+  <section aria-labelledby={`list-${i + 1}`}>
+    <h2 id={`list-${i + 1}`}>{list.title}</h2>
+    {list.lead && <p set:html={list.lead} />}
+    <div class="table-scroll">
+      <table class="numbers words" aria-labelledby={`list-${i + 1}`}>
+        <thead><tr><th scope="col">English</th><th scope="col">Kannada</th><th scope="col">Say it</th></tr></thead>
+        <tbody>
+          {list.words.map((w) => (
+            <tr>
+              <th scope="row">{w.en}{w.note && <span class="note" set:html={w.note} />}</th>
+              <td class="word-kn" lang="kn">{[w.kn, ...(w.also ?? [])].map((x) => <span class="word">{x}</span>)}</td>
+              <td class="say">{[w.kn, ...(w.also ?? [])].map((x) => <span class="word">{sayPlain(x)}</span>)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+))}
+<p class="number-sources">{SAY_KEY} <Fragment set:html={`${WORD_SOURCES[topic]} ${ALAR_CREDIT}`} /></p>

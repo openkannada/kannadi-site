@@ -1,0 +1,58 @@
+// The words on a converter page's 2 boxes and the messages under them.
+import type { Plural } from "./core.ts";
+
+export interface ConverterStrings {
+  paste: string;
+  upload: string;
+  clear: string;
+  copy: string;
+  download: string;
+  editor: string;
+  /** The link to the page that converts the other way: "Convert Unicode to Nudi". */
+  reverse: string;
+  copied: string;
+  copyFailed: string;
+  /** Where the browser does not let the page read the clipboard. */
+  pasteHere: string;
+  marked: Plural;
+  unicode: string;
+  /** When plain text looks like it has English in it, which converts as Nudi along with the rest. */
+  english: string;
+  /** When Nudi glyph codes are among so much English that the text is left as it is. */
+  mixed: string;
+  /** After a file or text pasted from Word converts by its fonts, which an edit in the box would lose. */
+  locked: string;
+  opened: string;
+  saved: string;
+  loadFailed: string;
+  handoffFailed: string;
+}
+
+export const CONVERTER_EN: ConverterStrings = {
+  paste: "Paste",
+  upload: "Upload",
+  clear: "Clear",
+  copy: "Copy",
+  download: "Download",
+  editor: "Open in the editor",
+  reverse: "Convert {from} to {to}",
+  copied: "Copied.",
+  copyFailed: "Could not copy. Select the text and copy it by hand.",
+  pasteHere: "Press Ctrl+V, or touch and hold the box and choose Paste.",
+  marked: {
+    one: "{n} glyph has no Kannada letter and is marked. Open the text in the editor to fix it.",
+    other: "{n} glyphs have no Kannada letter and are marked. Open the text in the editor to fix them.",
+  },
+  unicode: "This text is already Unicode, so it stays as it is.",
+  english:
+    "Words such as {word} look like English. Plain text converts as Nudi throughout, English too, so paste from Word or upload the Word file to keep English as it is.",
+  mixed:
+    "This text is mostly English, so it was left as it is. To convert the Nudi in it, paste from Word or upload the Word file, or open it in the editor and convert only the Nudi part.",
+  locked: "You can't edit this text here, because the fonts show which parts are Kannada. To change it, choose Open in the editor. To start again, choose ✕ (Clear).",
+  opened: "Opened {name}.",
+  saved: "Saved {name} to your downloads.",
+  loadFailed: "The converter did not load. Reload the page to try again.",
+  handoffFailed: "The text could not be carried to the editor. Copy it, then paste it there.",
+};
+
+export const CONVERTER_STRINGS = { en: CONVERTER_EN };

@@ -19,23 +19,35 @@ const founders = ORG.founders.map((f) => link(f.url, named(f))).join(T.and);
 const pages = (slugs: readonly string[]) => slugs.map((s) => inLanguage(s, lang)).filter((p): p is Page => !!p);
 const otherLang = (p: Page) => ((p.lang ?? "en") === lang ? undefined : (p.lang ?? "en"));
 const links = (slugs: readonly string[]) => pages(slugs).map((p) => ({ href: href(pagePath(p.slug)), name: p.name, lang: otherLang(p) }));
-const groups: { label: string; links: { href: string; name: string; lang?: string | undefined }[] }[] = [
-  { label: nav.tools, links: links(NAV.tools) },
-  { label: nav.converters, links: links(NAV.converters) },
-  { label: nav.typing, links: links(NAV.typing) },
-  { label: nav.literature, links: [{ href: href(HUB), name: nav.library }] },
-  { label: nav.org, links: links(NAV.org) },
+interface Group {
+  label: string;
+  links: { href: string; name: string; lang?: string | undefined }[];
+}
+// 1 column each, but the library's one link sits above Open Kannada's pages.
+const columns: Group[][] = [
+  [{ label: nav.tools, links: links(NAV.tools) }],
+  [{ label: nav.converters, links: links(NAV.converters) }],
+  [{ label: nav.typing, links: links(NAV.typing) }],
+  [{ label: nav.learn, links: links(NAV.learn) }],
+  [
+    { label: nav.literature, links: [{ href: href(HUB), name: nav.library }] },
+    { label: nav.org, links: links(NAV.org) },
+  ],
 ];
 const brand = inLanguage("brand", lang);
 ---
 <footer class="site-footer wrap-page">
   <nav aria-label={nav.allPages} class="footer-nav">
-    {groups.map((g) => (
+    {columns.map((groups) => (
       <div>
-        <p class="footer-label">{g.label}</p>
-        <ul class="footer-links" role="list">
-          {g.links.map((l) => <li><a href={l.href} lang={l.lang}>{l.name}</a></li>)}
-        </ul>
+        {groups.map((g) => (
+          <>
+            <p class="footer-label">{g.label}</p>
+            <ul class="footer-links" role="list">
+              {g.links.map((l) => <li><a href={l.href} lang={l.lang}>{l.name}</a></li>)}
+            </ul>
+          </>
+        ))}
       </div>
     ))}
   </nav>
@@ -89,6 +101,9 @@ const brand = inLanguage("brand", lang);
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .footer-links + .footer-label {
+    margin-top: 2rem;
   }
   .footer-links a {
     color: var(--muted-foreground);

@@ -24,3 +24,14 @@ const NASALS: [RegExp, string][] = [[/ṁ(?=[kg])/g, "ṅ"], [/ṁ(?=[cj])/g, "�
 export function say(kannada: string): string {
   return NASALS.reduce((s, [at, nasal]) => s.replace(at, nasal), spellings(kannada).iso);
 }
+
+const ENGLISH: [RegExp, string][] = [[/c/g, "ch"], [/[śṣ]/g, "sh"], [/r̥/g, "ru"], [/ṁ/g, "m"], [/ḥk/g, "kk"]];
+
+/** What the marks on a word's sounds mean, for the pages that show them. */
+export const SAY_KEY =
+  "A line over a vowel makes it long: ā as in father, ī as in see, ū as in moon, ē as in they, ō as in go. For ṭ, ḍ, ṇ and ḷ, with a dot below, curl the tip of the tongue back.";
+
+/** How a word is said, with the consonants an English reader would misread written the English way: ಮಾರ್ಚ್ is mārch, not mārc. */
+export function sayPlain(kannada: string): string {
+  return ENGLISH.reduce((s, [at, plain]) => s.replace(at, plain), say(kannada));
+}

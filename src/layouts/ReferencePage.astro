@@ -9,6 +9,8 @@ import { illustrationFor } from "../lib/illustrations.ts";
 import Base from "./Base.astro";
 import PageHero from "../components/PageHero.astro";
 import WordLists from "../components/WordLists.astro";
+import Lesson from "../components/Lesson.astro";
+import { LESSONS, type LessonTopic } from "../content/grammar.ts";
 import { WORD_LISTS, type Topic } from "../content/words.ts";
 import Faq from "../components/Faq.astro";
 
@@ -27,6 +29,7 @@ const illo = illustrationFor(page);
     {page.table === "ottakshara" && <OttaksharaTable />}
     {page.table === "numbers" && <NumbersTable />}
     {page.table in WORD_LISTS && <WordLists topic={page.table as Topic} />}
+    {page.table in LESSONS && <Lesson topic={page.table as LessonTopic} />}
     <Faq faq={page.faq} lang={page.lang ?? "en"} />
   </div>
 </Base>

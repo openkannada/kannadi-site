@@ -1,0 +1,297 @@
+# Where each word on the school grammar pages is printed, compared in test/grammar.test.ts.
+# book: the Karnataka Textbook Society's first language Kannada textbook of 2017 for that class, and the printed page.
+# alar: the start of the meaning that matches in Alar by V. Krishna, alar.ink. Contains information from Alar, made available
+# under the Open Database License 1.0.
+topic	word	book	alar
+sandhi	ಬೇರೊಂದು	class 8, page 30	
+sandhi	ಮಾತಿಲ್ಲ	class 9, page 122	
+sandhi	ಅಲ್ಲಿಂದ	class 8, page 14	
+sandhi	ಶಾಲೆಯಿಂದ	class 8, page 3	
+sandhi	ಹಣವಿಲ್ಲ	class 8, page 2	
+sandhi	ಮಗುವಿಗೆ	class 10, page 24	
+sandhi	ಚಳಿಗಾಲ	class 8, page 86	the coldest season of the year (approx. from November to January or mid-February) winter season.
+sandhi	ಹೂದೋಟ	class 10, page 76	a garden exclusively having flowering plants.
+sandhi	ಕಂಬನಿ	class 9, page 7	a drop of clear salty liquid secreted by glands, that serves to moisten and wash the eye and is shed from it i
+sandhi	ನೀರ್ವನಿ	class 9, page 7	a drop or droplet of water.
+sandhi	ವಿದ್ಯಾರ್ಥಿ	class 8, page 3	a boy or man who is studying or learning; a student.
+sandhi	ಗಿರೀಶ	class 10, page 24	the tallest or an excellent mountain.
+sandhi	ಗುರೂಪದೇಶ	class 9, page 16	
+sandhi	ಪರಮೇಶ್ವರ	class 8, page 67	the Supreme - as Śiva, Viṣṇu, Indra, Jina.
+sandhi	ಮಹೋತ್ಸವ	class 10, page 39	a great festival.
+sandhi	ಮಹರ್ಷಿ	class 9, page 17	a superior, respectable sage (often used to denote a sage of higher class).
+sandhi	ಏಕೈಕ	class 9, page 26	one and only; single; sole; having no like or equal.
+sandhi	ಅಷ್ಟೈಶ್ವರ್ಯ	class 10, page 26	(pl.) eight mystic, superhuman powers that can be accomplished by yogic practice.
+sandhi	ವನೌಷಧ	class 9, page 26	
+sandhi	ಪ್ರತ್ಯೇಕ	class 8, page 11	not associated or connected with others; having existence as an entity; distinct; separate.
+sandhi	ಮನ್ವಂತರ	class 9, page 27	(myth.) the period or era of the reign of any of the fourteen Manus, the forefathers of mankind.
+sandhi	ಪಿತ್ರಾರ್ಜಿತ	class 9, page 26	of or inherited from one's father, ancestor or ancestors.
+sandhi	ದಿಗಂತ	class 10, page 25	the line at which the earth and the sky appear to meet; horizon.
+sandhi	ಷಡಾನನ	class 9, page 36	= ಷಣ್ಮುಖ.
+sandhi	ಸದಾಚಾರ	class 8, page 1	good behaviour; virtuous conduct.
+sandhi	ಸಜ್ಜನ	class 8, page 70	born to a high, dignified family; of noble birth.
+sandhi	ಶರಚ್ಚಂದ್ರ	class 9, page 37	
+sandhi	ಮನಶ್ಶುದ್ಧಿ	class 9, page 37	
+sandhi	ಜಗನ್ನಾಥ		the Lord of the Universe; the Supreme.
+sandhi	ಷಣ್ಮುಖ	class 9, page 36	Ṣaṇmukha, who has six faces.
+sandhi	ವಾಙ್ಮಯ	class 9, page 46	consisting of or relating to speech.
+sandhi	ಮತ್ತೊಂದು	class 8, page 30	one more; additional.
+sandhi	ಮಳೆಗಾಲ	class 8, page 30	the season of the year during which it rains almost continuously; the rainy season.
+sandhi	ಮರವನ್ನು	class 10, page 24	
+sandhi	ಸೂರ್ಯೋದಯ	class 9, page 17	the daily appearance of the sun above the horizon in the morning; the sunrise.
+sandhi	ದೇವಾಲಯ	class 9, page 16	= ದೇವಸ್ಥಾನ.
+sandhi	ಅತ್ಯಂತ	class 9, page 26	(the superlative form of the adj. ಅತಿ meaning 'of very high degree' or 'beyond the proper end or limit, as in)
+sandhi	ವಾಗ್ದೇವಿ	class 9, page 36	Sarasvati, the Goddess of Speech.
+sandhi	ಸನ್ಮಾನ	class 9, page 47	respect; high regard; esteem; admiration.
+samasa	ತಲೆನೋವು	class 9, page 7	a pain, esp. continuous pain, in the head, over the eyes or at the temples; headache.
+samasa	ಅರಮನೆ	class 8, page 73	the official residence of a king; a palace.
+samasa	ಹಗಲುಗನಸು	class 8, page 85	a reverie indulged in while awake; a dreamlike, pleasant thinking or wishing; a daydream.
+samasa	ಹೆದ್ದಾರಿ	class 8, page 73	a main road between towns or cities: a highway.
+samasa	ಹೆಮ್ಮರ	class 8, page 85	a enormously huge tree.
+samasa	ಹೊಸಗನ್ನಡ	class 9, page 8	the Kannaḍa language, the latest of the three stages (other two being Paḷakaṇṇaḍa, naḍuKannaḍa).
+samasa	ಇಮ್ಮಡಿ	class 9, page 8	amounting to two times in capacity, quantity, size, extent or number.
+samasa	ಮುಮ್ಮಡಿ	class 8, page 86	being three times of.
+samasa	ಪಂಚೇಂದ್ರಿಯ	class 8, page 86	(pl.) the five sense organs of the body - the eyes, ears, nose, tongue and skin.
+samasa	ಅಂಗೈ	class 9, page 18	the inner surface of the hand between fingers and wrist; the palm;
+samasa	ಅಂಗಾಲು	class 9, page 18	the bottom of the foot; the sole;
+samasa	ಹಿಂದಲೆ	class 9, page 18	the hinder portion of the head.
+samasa	ಗಿಡಮರಬಳ್ಳಿಗಳು	class 9, page 18	
+samasa	ಕೆರೆಕಟ್ಟೆಬಾವಿಗಳು	class 9, page 18	
+samasa	ಸೂರ್ಯಚಂದ್ರರು	class 9, page 22	
+samasa	ಮುಕ್ಕಣ್ಣ	class 9, page 37	Śiva, who has a third eye on his forehead, which he uses to destroy the universe.
+samasa	ಚಕ್ರಪಾಣಿ	class 9, page 37	= ಚಕ್ರಧರ - 1.
+samasa	ನಾಲ್ಮೊಗ	class 9, page 37	the four faces or surfaces of a thing.
+samasa	ಕೈಮುಗಿ	class 9, page 68	to join both the palms, raising them to chest level, forehead or above, as in greeting, salutation or supplica
+samasa	ಮೈಮರೆ	class 9, page 47	to lose control over one's body or act without judgement (from wrath, joy, sorrow, fear, etc.).
+samasa	ಕೈಹಿಡಿ	class 9, page 21	to hold or seize with the hand.
+samasa	ಆ ಮನೆ	class 9, page 47	
+samasa	ಈ ಬೆಕ್ಕು	class 9, page 48	
+samasa	ನೆಯ್ದವಸ್ತ್ರ	class 10, page 56	
+samasa	ಬೆಟ್ಟದಾವರೆ	class 8, page 85	= ಬೆಟ್ಟತಾವರೆ.
+samasa	ಹೆಜ್ಜೇನು	class 9, page 8	a variety of large honey-bee.
+samasa	ಮುಂಗಾಲು	class 9, page 18	the front portion of the human foot.
+samasa	ಹಣೆಗಣ್ಣ	class 9, page 37	Śiva, who has an all-destroying fiery eye on his forehead.
+samasa	ಆ ಹುಡುಗ	class 9, page 48	
+samasa	ಸಪ್ತಸ್ವರಗಳು	class 9, page 8	
+opposites	ದೊಡ್ಡ		big or bigger - a) taking up much space; bulky; b) enclosing much space; spacious; c) of great extent or amoun
+opposites	ಚಿಕ್ಕ		small - a) little in size, esp. when compared with others of the same kind; not large or big; limited in size;
+opposites	ಹೊಸ		never existing before; appearing, thought of, developed, made, produced, etc. for the first time; new.
+opposites	ಹಳೆಯ		originated, made or produced long back.
+opposites	ಬಿಸಿ		hot - a) having a high temperature or characterised by a relatively or abnormally high temperature; b) feeling
+opposites	ತಂಪು		to become cold or colder.
+opposites	ಉದ್ದ		length - a) the linear extent of any thing as measured from end to end; b) the greater of two or greatest of t
+opposites	ಗಿಡ್ಡ		low or relatively low in height; not tall; short.
+opposites	ದಪ್ಪ		measuring relatively more from one side to another (as opp. to thin); thick.
+opposites	ತೆಳು		having relatively little extent from one surface or side to the opposite; not thick; thin.
+opposites	ಗಟ್ಟಿ		not easily dented, pierced, cut or crushed; resistant to pressure; firm and unyielding to the touch; rigid; so
+opposites	ಮೃದು		having in solution few or none of the mineral salts that interfere with the lathering and cleansing properties
+opposites	ಒಣ		having no moisture; not wet or damp.
+opposites	ಒದ್ದೆ		wetness; dampness; moisture.
+opposites	ಸಿಹಿ		having a taste of or like that of, sugar; sweet.
+opposites	ಕಹಿ		designating or having a sharp, often unpleasant taste; acrid, as bitter gourd, neem leaves,etc. bitter.
+opposites	ಸುಲಭ		not difficult; easy; facile.
+opposites	ಕಷ್ಟ		needing much effort or skill; difficult; strenuous.
+opposites	ಹೆಚ್ಚು		to become greater in size, amount, degree etc.; to grow; to increase.
+opposites	ಕಡಿಮೆ		the shortage in required or normal quantity or number.
+opposites	ಸರಿ		the fact of being not wrong; correctness.
+opposites	ತಪ್ಪು		a fault in understanding, perception, interpretation, etc.; a mistake; a blunder.
+opposites	ಹಿರಿಯ		born or brought forth earlier than another or others; exceeding another in age; senior; older; elder.
+opposites	ಕಿರಿಯ		young; not old.
+opposites	ಮೇಲೆ		on; above; upon; over.
+opposites	ಕೆಳಗೆ		being, lying in or toward a place or on a level below another.
+opposites	ಒಳಗೆ		on, to or towards the inside.
+opposites	ಹೊರಗೆ		toward outside.
+opposites	ಮುಂದೆ		the front portion of anything.
+opposites	ಹಿಂದೆ		at the back; coming or going behind (another).
+opposites	ದೂರ		not near; distant (in space or time); far off; remote.
+opposites	ಹತ್ತಿರ		at or to a relatively short distance in space or time; near.
+opposites	ಎಡ		left - a) designating or of that side of one's body which is toward the west when one faces north, the side of
+opposites	ಬಲ		of, pertaining to or located toward south of a person who is turned toward the rising sun; right.
+opposites	ಹಗಲು		the period of natural light between sunrise and sunset; a day.
+opposites	ರಾತ್ರಿ		the period from sunset to sunrise; night.
+opposites	ಬೆಳಕು		ಬೆಳಕಿಗೆ ಬರು beḷakige baru to come to be known; to come to light; ಬೆಳಕು ಚಲ್ಲು beḷaku callu to give forth light;
+opposites	ಕತ್ತಲೆ		= ಕತ್ತಲು.
+opposites	ಆದಿ		a starting or commencing; a beginning; commencement.
+opposites	ಅಂತ್ಯ		being at the end; final; last.
+opposites	ಹೋಗು		to move from one place to another voluntarily; to go.
+opposites	ಬಾ		to be or become filled (with pride, indignation, self-importance, etc.); to swell; to elate.
+opposites	ತೆರೆ		to open (the covering, curtain, door, etc.); to unclose.
+opposites	ಮುಚ್ಚು		to be or serve as a covering for; to extend or spread over; to cover.
+opposites	ನಗು		to express mirth, pleasure, derision or nervousness with an audible, vocal expulsion of air from the lungs tha
+opposites	ಅಳು		to shed tears; to weep with or without vocal sound or utterance.
+opposites	ಮಲಗು		to lean on (either while sitting or standing): 2) to lie oneself down (as on a bed, mat, sofa, etc.).
+opposites	ಏಳು		to get up; to stand up (from the sitting position).
+opposites	ಏರು		to go to a higher level, position or place; to rise; to ascend; to mount; to climb up.
+opposites	ಇಳಿ		to move from a higher to a lower place; to come or go down; to land.
+opposites	ಕೊಳ್ಳು		to get by paying or agreeing to pay money or some equivalent; to purchase; to buy.
+opposites	ಮಾರು		to give up, deliver or exchange (property, goods, services, etc.) for money or its equivalent; to sell.
+opposites	ಪ್ರಶ್ನೆ		something that is asked to knowing the truth, getting knowledge, testing another's knowledge etc.; a question;
+opposites	ಉತ್ತರ		something said or written in return to a question, argument, letter, etc.; an answer; a reply.
+opposites	ಸತ್ಯ		true; real; actual; genuine.
+opposites	ಸುಳ್ಳು		a false statement made with deliberate intent to deceive; a lie.
+opposites	ಹುಟ್ಟು		the act or fact of coming into life or of being born; birth.
+opposites	ಸಾವು		the act of dying; the end of life; the total and permanent cessation of all the vital functions of an organism
+opposites	ಗೆಲುವು		an act or an instance of winning; success in any contest or struggle involving the defeat of an opponent or th
+opposites	ಸೋಲು		to be defeated; to fail to win.
+opposites	ಲಾಭ		gain; profit or advantage.
+opposites	ನಷ್ಟ		a losing or being lost; a loss.
+opposites	ಸುಖ		giving delight; very pleasing; delightful.
+opposites	ದುಃಖ		mental suffering; sadness; grief; sorrow.
+opposites	ನೋವು		a distressing sensation in a particular part of the body; pain; 2 ) mental or emotional suffering or torment.
+opposites	ನಲಿವು		joy; pleasure; gladness.
+opposites	ಪ್ರೀತಿ		a deep and tender feeling of affection for or attachment or devotion to a person or persons; love.
+opposites	ದ್ವೇಷ		a strong dislike or ill will; hatred.
+opposites	ಮಿತ್ರ		a man whom one knows well and is fond of; an intimate associate; a friend.
+opposites	ಶತ್ರು		a man who feels hatred for, fosters harmful designs against or engages in antagonistic activities against anot
+opposites	ಪುಣ್ಯ		having or characterised by, moral virtue; righteous; virtuous.
+opposites	ಪಾಪ		any act regarded as such a transgression, esp. a willful or deliberate violation of some religious or moral pr
+opposites	ಸ್ವರ್ಗ		the abode of gods, attained by virtuous people after their death; heaven; paradise.
+opposites	ನರಕ		(myth.) the place or state of punishment of the wicked after death; the abode of evil and condemned spirits; h
+opposites	ಶಾಂತಿ		tranquility; peace; calmness of mind.
+opposites	ಯುದ್ಧ		open armed conflict between two military forces; a war.
+opposites	ನ್ಯಾಯ		conformity with what is proper or fitting; the quality of being righteous; rectitude; justice.
+opposites	ಅನ್ಯಾಯ		injustice - a) the quality of being unjust or unfair; lack of justice; wrong; b) an unjust act; injury; wrong.
+opposites	ಸಾಧ್ಯ		that is to be done, achieved, cured, healed, won, surpassed, subdued, managed, etc.; possible.
+opposites	ಅಸಾಧ್ಯ		impossible - a) that cannot be done, achieved or accomplished; not capable of being done; b) not capable of ha
+opposites	ಜ್ಞಾನ		the spiritual or philosophical knowledge.
+opposites	ಅಜ್ಞಾನ		want of knowledge; ignorance.
+opposites	ಶುದ್ಧ		cleaned; cleansed; washed; clean; pure; clear.
+opposites	ಅಶುದ್ಧ		not clean; dirty; unclean; filthy; foul.
+opposites	ಧರ್ಮ		virtue; morality; religious merit.
+opposites	ಅಧರ್ಮ		unrighteousness; that which is against the a) original nature, b) established religious or moral rules.
+opposites	ಅನುಭವ		experience - a) the effect on a person of anything or everything that has happened to that person; individual
+opposites	ಅನನುಭವ		lack of experience or of the knowledge resulting from experience; inexperience.
+opposites	ಆರೋಗ್ಯ		absence of sickness or disease; sound bodily or mental condition; the condition of wholesomeness; health.
+opposites	ಅನಾರೋಗ್ಯ		the condition of being ill or in poor health; illness; sickness; disease.
+opposites	ಆಶ್ರಯ		that on which another relies; a support; a prop.
+opposites	ನಿರಾಶ್ರಯ		not supported; supportless.
+opposites	ಉಪಯೋಗ		the act of using or the state of being used; use; utilisation.
+opposites	ನಿರುಪಯೋಗ		the quality of being useless; uselessness.
+opposites	ಮಾನ		respectful honour; favourable regard.
+opposites	ಅವಮಾನ		lack of due regard or respect; disrespect; disregard; slight; dishonour.
+opposites	ಕೀರ್ತಿ		public estimation; fame; glory; renown.
+opposites	ಅಪಕೀರ್ತಿ		loss of one's reputation; shame and dishonour; disgrace; bad reputation; infamy; ignominy.
+opposites	ಉನ್ನತಿ		the position or fact of being situated at a (relatively) higher place; elevation.
+opposites	ಅವನತಿ		the act of bowing down or prostrating.
+opposites	ಸಜ್ಜನ		good, noble conduct, deportment.
+opposites	ದುರ್ಜನ		wishing evil or harm to others; having ill-will, jealousy, etc; malevolent; wicked.
+synonyms	ಸೂರ್ಯ		the sun.
+synonyms	ರವಿ		the sun.
+synonyms	ನೇಸರು		the sun.
+synonyms	ಭಾನು		the sun.
+synonyms	ಚಂದ್ರ		the moon.
+synonyms	ಶಶಿ		the moon (whose black spots are presumed to resemble a hare).
+synonyms	ತಿಂಗಳು		the moon.
+synonyms	ಇಂದು		the moon.
+synonyms	ಆಕಾಶ		the apparent blue canopy over our heads; the sky.
+synonyms	ಬಾನು		the sky.
+synonyms	ಗಗನ		the expanse of the heavens that forms an apparent blue arch over the earth; firmament; the sky; the upper atmo
+synonyms	ಮುಗಿಲು		the upper atmosphere of the earth or the apparent blue canopy over our heads; the sky.
+synonyms	ಭೂಮಿ		the planet that we live on; the earth.
+synonyms	ಧರೆ		the planet we are living in; the earth.
+synonyms	ಪೃಥ್ವಿ		the planet which we are living on; the earth.
+synonyms	ಇಳೆ		the earth.
+synonyms	ನೀರು		the liquid that descends from the clouds as rain, forms streams, lakes, and seas, and is a major constituent o
+synonyms	ಜಲ		the liquid, a compound of hydrogen and oxygen, that descends from the clouds as rain, forms streams, lakes, an
+synonyms	ಉದಕ		water.
+synonyms	ಗಾಳಿ		the elastic, invisible mixture of gases (chiefly nitrogen and oxygen, as well as hydrogen, carbon dioxide, arg
+synonyms	ವಾಯು		air or wind.
+synonyms	ಪವನ		the act of winnowing, fanning grain to separate chaffs, using the gentle wind.
+synonyms	ಬೆಂಕಿ		a burning mass of material; fire.
+synonyms	ಅಗ್ನಿ		the heat and light of burning including the gaseous matter undergoing combustion or its gleam or blaze; fire.
+synonyms	ಕಿಚ್ಚು		the active principle that burns giving out heat and light; fire.
+synonyms	ಸಮುದ್ರ		having a stamp or seal; stamped; sealed.
+synonyms	ಕಡಲು		= ಕಡಲ್2.
+synonyms	ಸಾಗರ		the ocean.
+synonyms	ನದಿ		a natural stream of water of fairly large size flowing in a definite course and emptying into an ocean, a lake
+synonyms	ಹೊಳೆ		a natural stream of water of fairly large size, flowing in a definite course, emptying into an ocean, lake or
+synonyms	ತೊರೆ		to flow (as a river).
+synonyms	ಕಾಡು		an expanse of land uncultivated, covered with thick trees, shrubs etc.; a forest.
+synonyms	ಅರಣ್ಯ		a large tract of uncultivated land covered by thick growth of trees and underbrush; a forest.
+synonyms	ಅಡವಿ		a wide expanse of land covered by wild growth of trees, bushes; a forest;
+synonyms	ವನ		a large tract of land covered with trees and underbrush; a woodland; a forest.
+synonyms	ಬೆಟ್ಟ		a natural raised part of the earth's surface, usu. rising more or less abruptly; a hill.
+synonyms	ಪರ್ವತ		a naturally raised part of the earth's surface, usu. rising more or less abruptly, and larger than a hill; a m
+synonyms	ಗಿರಿ		a hill; a mountain.
+synonyms	ಮರ		a plant having a strong, thick, woody main stem or trunk ordinarily growing to a considerable height, and usu.
+synonyms	ವೃಕ್ಷ		a tree (in gen.).
+synonyms	ತರು		a plant, that lives for several years, having a strong woody main stem or trunk ordinarily growing to a consid
+synonyms	ಹೂವು		(gen.) a blossom of a plant; a flower.
+synonyms	ಪುಷ್ಪ		the blossom of a plant, containing colourful petals, pollen-bearing stamens, etc.; a flower.
+synonyms	ಕುಸುಮ		a flower - a) the reproductive organ in a plant containing one or more pistils or stamens or both, and usu. a
+synonyms	ತಾವರೆ		any of various water lilies, esp. a) Nymphaea lotus of Nymphaeaceae family; the white lotus; b) its white flow
+synonyms	ಕಮಲ		any of various waterlilies of Nymphaeaceae family, a) the white lotus (Nymphaea lotus), b) the pink or white A
+synonyms	ಪದ್ಮ		any of various waterlilies, esp. the white lotus (Nelumbo nucifera) or the pink (Nymphaea alba) of Nymphaeacea
+synonyms	ಸರೋಜ		any waterlily plant, esp. lotus plant.
+synonyms	ಹಕ್ಕಿ		any warm-blooded vertebrate of the class Aves, having a body covered with feathers, forelimbs modified into wi
+synonyms	ಪಕ್ಷಿ		any of a class (Aves) of warm-blooded, two-legged, egg-laying vertebrates, having the body more or less comple
+synonyms	ಖಗ		that which moves, seem to move or believed to move in the sky - as a bird, an arrow, a deity, the sun; etc. 2)
+synonyms	ಆನೆ		any of the huge, thick-skinned, almost hairless mammals of Proboscidea order, being the largest of extant four
+synonyms	ಗಜ		either of Elephas maximus or Loxodonta africana of the Proboscidea order, huge, thick-skinned, largest of exta
+synonyms	ಕರಿ		the animal that has a trunk; an elephant.
+synonyms	ಕುದುರೆ		any of several large, strong mammal, of Equus caballus species, having a long, flowing tail, the domesticated
+synonyms	ಅಶ್ವ		any of several domesticated or wild varieties of a large, strong species (Equus caballus) of perissodactylous
+synonyms	ತುರಗ		a large, solid-hoofed, herbivorous quadruped, Equus caballus, domesticated since prehistoric times, bred in a
+synonyms	ಹಾವು		any of a limbless suborder (Serpentes order Squamata) of reptiles with an elongated, scaly body, lidless eyes,
+synonyms	ಸರ್ಪ		a moving in a zig-zag manner by crawling on the ground (as a snake does).
+synonyms	ಉರಗ		that which moves on the chest; a snake; a serpent.
+synonyms	ತಾಯಿ		one's female parent; mother.
+synonyms	ಅಮ್ಮ		a woman who has borne a child; a woman as she is related to her child or children; a mother.
+synonyms	ಮಾತೆ		a woman as related to her child or children; a mother.
+synonyms	ಜನನಿ		a woman as she is related to her child or children; the female parent; a mother.
+synonyms	ತಂದೆ		one's male parent; a man in relation to his child or children.
+synonyms	ಅಪ್ಪ		a man who has begotten a child; the male parent; father.
+synonyms	ಪಿತ		one's male parent; a father.
+synonyms	ಜನಕ		a man as he is related to his child or children; the male parent; father.
+synonyms	ಮಗ		a boy or man as he is related to either or both of his parents; a son.
+synonyms	ಪುತ್ರ		a boy or man as related to his parents; a son.
+synonyms	ಸುತ		a male offspring; a boy or man as he is related to his father or mother; a son.
+synonyms	ಮಗಳು		a girl or woman as she is related to either or both of her parents; a daughter.
+synonyms	ಪುತ್ರಿ		a girl or woman as related to her parents; a daughter.
+synonyms	ಸುತೆ		a girl or woman as she is related to her father or mother; a daughter.
+synonyms	ಮಗು		an infant; a baby; a child.
+synonyms	ಕೂಸು		a very young child or infant, esp. one not yet able to walk; a baby.
+synonyms	ಶಿಶು		a very young child; a baby; an infant.
+synonyms	ಸ್ನೇಹಿತ		friendly in feeling; showing goodwill; amicable.
+synonyms	ಗೆಳೆಯ		a man with whom one enjoys mutual affection and regard; a man whom one knows well and is fond of; an intimate
+synonyms	ಮಿತ್ರ		a man whom one knows well and is fond of; an intimate associate; a friend.
+synonyms	ಶಿಕ್ಷಕ		a man who teaches students; a teacher.
+synonyms	ಗುರು		a person who teaches whether or not as a profession; a teacher.
+synonyms	ಉಪಾಧ್ಯಾಯ		a man who teaches, esp. as a profession; an instructor; a teacher.
+synonyms	ರಾಜ		a male ruler of a nation or state, who got the power by heredity ; a king.
+synonyms	ಅರಸ		a male ruler of a nation or state usually called a kingdom; male sovereign, limited or absolute; a monarch; a
+synonyms	ದೊರೆ		a male ruler of a nation or state usu. called a kingdom; a king; a ruler; a monarch.
+synonyms	ಕಣ್ಣು		the organ of vision; the eye.
+synonyms	ನಯನ		the organ of sight; the eye.
+synonyms	ನೇತ್ರ		the organ of sight; the eye.
+synonyms	ಮುಖ		the front of the humanfrom the forehead to the chin and ear to ear; the face.
+synonyms	ಮೊಗ		the front part of the head, from the forehead to the chin; the face.
+synonyms	ವದನ		the front part of the head, from the forehead to the chin; the face.
+synonyms	ರಕ್ತ		the colour of blood; red colour.
+synonyms	ನೆತ್ತರು		the fluid that circulates in the principal vascular system of human beings and other vertebrates, which in hum
+synonyms	ಮನೆ		a building where a person or family normally lives; a house.
+synonyms	ಗೃಹ		a building where a person or family normally lives in; a dwelling place; a house.
+synonyms	ನಿವಾಸ		a building in which people live; residence for human beings; a house.
+synonyms	ದಾರಿ		a path, way or course.
+synonyms	ಹಾದಿ		a path, way, road, etc.
+synonyms	ಮಾರ್ಗ		a way beaten, formed or trodden by the feet of persons or animals or a long, narrow stretch with a smoothed or
+synonyms	ಹಳ್ಳಿ		a group of houses in a rural area, larger than a hamlet and usu. smaller than a town; a village.
+synonyms	ಗ್ರಾಮ		a more or less concentrated group of houses and private and public buildings, larger than a village but smalle
+synonyms	ಬಟ್ಟೆ		a woven fabric; a piece of cloth.
+synonyms	ಅರಿವೆ		a woven or knitted fabric of fibrous material, as cotton, wool, silk, hair, synthetic fibres, etc.; a cloth.
+synonyms	ವಸ್ತ್ರ		a woven fabric; cloth.
+synonyms	ಬಾವುಟ		a piece of cloth, varying in size, shape, colour, and design, usu. attached at one edge to a staff or cord, an
+synonyms	ಧ್ವಜ		a piece of cloth or bunting, often attached to a staff, with distinctive colours, patterns or symbolic devices
+synonyms	ಪತಾಕೆ		the flag of a country, army, troop, etc; a banner; a standard; an ensign.
+synonyms	ಚಿನ್ನ		a precious yellow metallic element, highly malleable and ductile, and not subject to oxidation or corrosion (S
+synonyms	ಬಂಗಾರ		the precious yellow metallic element, highly malleable and ductile, and not subject to oxidation or corrosion
+synonyms	ಹೊನ್ನು		any of a class of chemical elements, as iron, gold or aluminum, generally characterised by ductility, malleabi
+synonyms	ಕೆಲಸ		a work of art.
+synonyms	ಕಾಯಕ		physical exertion; a work; something on which exertion or labour is expended.
+synonyms	ಉದ್ಯೋಗ		ಉದ್ಯೋಗಮಾಡು udyōgamāḍu to make an effort to do, get, have, etc.; to try; to endeavour; to attempt; 2. to carry
+synonyms	ದುಡಿಮೆ		the act, process or an instance of performing usu. a strenuous, laborious work; toil.
+synonyms	ಮಾತು		expression or communication of thoughts and feelings by spoken words; speech.
+synonyms	ನುಡಿ		to express audible sounds, syllables, words, thoughts, etc.; to utter.
+synonyms	ವಚನ		that which is said; speech; a saying; utterance.
+synonyms	ಸಂತೋಷ		happiness; joy.
+synonyms	ಆನಂದ		great joy or pleasure; delight; happiness.
+synonyms	ಹರ್ಷ		a joyous, pleased feeling; joy; pleasure.

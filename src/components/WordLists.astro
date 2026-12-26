@@ -3,7 +3,7 @@ import "../styles/letters.css";
 
 import { ALAR_CREDIT } from "../content/pages.ts";
 import { WORD_LISTS, WORD_SOURCES, type Topic } from "../content/words.ts";
-import { sayPlain } from "../lib/spell.ts";
+import { SAY_KEY, sayPlain } from "../lib/spell.ts";
 
 interface Props {
   topic: Topic;
@@ -32,4 +32,4 @@ const lists = WORD_LISTS[topic];
     </div>
   </section>
 ))}
-<p class="number-sources">A line over a vowel makes it long: ā as in father, ī as in see, ū as in moon, ē as in they, ō as in go. For ṭ, ḍ, ṇ and ḷ, with a dot below, curl the tip of the tongue back. <Fragment set:html={`${WORD_SOURCES[topic]} ${ALAR_CREDIT}`} /></p>
+<p class="number-sources">{SAY_KEY} <Fragment set:html={`${WORD_SOURCES[topic]} ${ALAR_CREDIT}`} /></p>

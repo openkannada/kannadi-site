@@ -1,0 +1,69 @@
+---
+import "../styles/letters.css";
+
+import { ALAR_CREDIT } from "../content/pages.ts";
+import { LESSONS, type LessonTopic, type Term } from "../content/grammar.ts";
+import { SAY_KEY, sayPlain } from "../lib/spell.ts";
+import Faq from "./Faq.astro";
+
+interface Props {
+  topic: LessonTopic;
+}
+const { topic } = Astro.props;
+const lesson = LESSONS[topic];
+const cell = ({ kn, en }: Term) => ({ kn, say: sayPlain(kn), en });
+---
+{lesson.sections.map((s, i) => (
+  <section aria-labelledby={`part-${i + 1}`}>
+    <h2 id={`part-${i + 1}`}>{s.title}</h2>
+    {s.text?.map((t) => <p set:html={t} />)}
+    {s.kinds?.map((k) => (
+      <div class="lesson-kind">
+        <h3 id={k.id} set:html={k.title} />
+        <p set:html={k.text} />
+        <div class="table-scroll">
+          <table class="numbers lesson" aria-labelledby={k.id}>
+            <thead><tr><th scope="col">Apart</th><th scope="col">Joined</th></tr></thead>
+            <tbody>
+              {k.joins.map((j) => (
+                <tr>
+                  <td><span class="word-kn" lang="kn">{j.parts.join(" + ")}</span>{j.change && <span class="gloss" set:html={j.change} />}</td>
+                  <th scope="row"><span class="word-kn" lang="kn">{j.whole}</span><span class="gloss">{j.en}</span></th>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ))}
+    {s.pairs && (
+      <div class="table-scroll">
+        <table class="numbers lesson" aria-labelledby={`part-${i + 1}`}>
+          <thead><tr><th scope="col">Word</th><th scope="col">Opposite</th></tr></thead>
+          <tbody>
+            {s.pairs.map((p) => (
+              <tr>{p.map(cell).map((t) => <td><span class="word-kn" lang="kn">{t.kn}</span><span class="gloss"><i>{t.say}</i>, {t.en}</span></td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+    {s.sets && (
+      <div class="table-scroll">
+        <table class="numbers lesson" aria-labelledby={`part-${i + 1}`}>
+          <thead><tr><th scope="col">English</th><th scope="col">Kannada words for it</th></tr></thead>
+          <tbody>
+            {s.sets.map((set) => (
+              <tr>
+                <th scope="row">{set.en}</th>
+                <td><span class="synonyms">{set.words.map((w) => <span><span class="word-kn" lang="kn">{w}</span><i class="gloss">{sayPlain(w)}</i></span>)}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
+))}
+<Faq faq={lesson.test} id="test" heading="Test yourself" lead="Answer first, then open the question to check." />
+<p class="number-sources">{(topic === "opposites" || topic === "synonyms") && `${SAY_KEY} `}<Fragment set:html={`${lesson.sources}${lesson.sources.includes("Alar") ? ` ${ALAR_CREDIT}` : ""}`} /></p>

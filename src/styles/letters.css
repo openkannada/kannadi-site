@@ -180,3 +180,21 @@
 .words .where {
   @apply align-top;
 }
+
+/* School grammar: each word with its meaning under it, so 2 columns fit a phone. */
+.lesson td,
+.lesson th {
+  @apply text-left align-top;
+}
+.lesson .word-kn {
+  @apply block font-medium;
+}
+.lesson .gloss {
+  @apply block text-[0.9375rem] font-normal text-muted-foreground;
+}
+.lesson .synonyms {
+  @apply flex flex-wrap gap-x-5 gap-y-2;
+}
+.lesson-kind {
+  @apply mt-8;
+}

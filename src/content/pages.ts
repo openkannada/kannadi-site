@@ -7,6 +7,7 @@ import type { IllustrationName } from "../lib/illustrations.ts";
 import type { PageChart } from "./charts.ts";
 import { TAGLINE } from "./story.ts";
 import { SPELLER_CREDITS } from "./credits.ts";
+import type { LessonTopic } from "./grammar.ts";
 import type { Topic } from "./words.ts";
 import { CONSONANTS, SIGNS, VOWELS, YOGAVAHAS } from "./letters.ts";
 import { FONTQA, FONTQA_DATA, FONTS, LETTER_NAMES, NUDI_ZIP, SHAPING_CASES, STYLE_NAMES, weightText, type Font } from "./fonts.ts";
@@ -69,7 +70,7 @@ export interface PracticePage extends PageBase {
 /** A page to read and look things up in, with no editor. */
 export interface ReferencePage extends PageBase {
   kind: "reference";
-  table: "alphabet" | "kagunita" | "ottakshara" | "numbers" | Topic;
+  table: "alphabet" | "kagunita" | "ottakshara" | "numbers" | Topic | LessonTopic;
   /** The 4 characters in the illustration, when the page is not about vowel signs. */
   tiles?: string[];
   chart?: PageChart;
@@ -810,6 +811,10 @@ export const ALL_PAGES: Page[] = [
         a: 'Those of <span lang="kn">ಝ</span>, <span lang="kn">ಢ</span> and <span lang="kn">ಹ</span> are in only a few words, and we found no word with that of <span lang="kn">ಙ</span>. The others are in everyday words.',
       },
       {
+        q: "Why do 2 consonants meet when words join?",
+        a: 'Often a letter changes to match the next one: <span lang="kn">ಸತ್ + ಜನ</span> gives <span lang="kn">ಸಜ್ಜನ</span>, a good person. This is called sandhi, and the <a href="/kannada-sandhi/">Kannada sandhi</a> page has the rules.',
+      },
+      {
         q: "How do I type an ottakshara?",
         a: 'Type the consonants with no vowel between them. In the editor, choose <b>Baraha</b>: <kbd>akki</kbd> gives <span lang="kn">ಅಕ್ಕಿ</span>, <kbd>pustaka</kbd> gives <span lang="kn">ಪುಸ್ತಕ</span> and <kbd>sUrya</kbd> gives <span lang="kn">ಸೂರ್ಯ</span>. To type whole words the way they sound, see '+TYPING_LINK+'.',
       },
@@ -1027,6 +1032,122 @@ export const ALL_PAGES: Page[] = [
     ],
     og: { from: "Elephant", to: "ಆನೆ" },
     keywords: "animals name in kannada 1,000",
+  },
+  {
+    slug: "opposite-words-in-kannada",
+    kind: "reference",
+    name: "Opposite words",
+    title: "Opposite words in Kannada, with English meanings",
+    description:
+      "Opposite words in Kannada with English meanings: ದೊಡ್ಡ and ಚಿಕ್ಕ, ಹಗಲು and ರಾತ್ರಿ, ನ್ಯಾಯ and ಅನ್ಯಾಯ. 51 pairs, the prefixes that make opposites, and a short test.",
+    h1: "Opposite words in Kannada",
+    intro:
+      'These are 51 pairs of opposite words in Kannada, each with its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>.',
+    table: "opposites",
+    tiles: ["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"],
+    faq: [
+      {
+        q: "Can a word have more than 1 opposite?",
+        a: 'Yes. <span lang="kn">ಆದಿ</span>, beginning, has <span lang="kn">ಅಂತ್ಯ</span>, end, and also <span lang="kn">ಅನಾದಿ</span>, without a beginning. The class 5 textbook gives <span lang="kn">ಅನಾದಿ</span>.',
+      },
+      {
+        q: "Does every word starting with ಅ mean the opposite of something?",
+        a: 'No. In <span lang="kn">ಅರಮನೆ</span>, palace, and <span lang="kn">ಅಡವಿ</span>, forest, the <span lang="kn">ಅ</span> is part of the word.',
+      },
+      {
+        q: "Where are words with the same meaning?",
+        a: 'On the <a href="/synonyms-in-kannada/">synonyms in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Big, small", to: "ದೊಡ್ಡ, ಚಿಕ್ಕ" },
+    keywords: "opposite words in kannada 5,400",
+  },
+  {
+    slug: "synonyms-in-kannada",
+    kind: "reference",
+    name: "Synonyms",
+    title: "Synonyms in Kannada: words with the same meaning",
+    description:
+      "Synonyms in Kannada for 38 everyday words: the sun is ಸೂರ್ಯ, ರವಿ and ನೇಸರು, and a flower is ಹೂವು, ಪುಷ್ಪ and ಕುಸುಮ. With how to say each word and a short test.",
+    h1: "Synonyms in Kannada",
+    intro:
+      'These are the synonyms in Kannada for 38 everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The first word in each group is the everyday one.',
+    table: "synonyms",
+    tiles: ["ರವಿ", "ಶಶಿ", "ಜಲ", "ವನ"],
+    faq: [
+      {
+        q: "Why does Kannada have so many words for 1 thing?",
+        a: 'Many came from Sanskrit and are used next to the Kannada word: <span lang="kn">ಮರ</span> is Kannada and <span lang="kn">ವೃಕ್ಷ</span> is Sanskrit, and both are a tree.',
+      },
+      {
+        q: "Can I swap one for another in a sentence?",
+        a: 'Often, but the tone changes. <span lang="kn">ನೀರು</span> is the water you drink. <span lang="kn">ಜಲ</span> and <span lang="kn">ಉದಕ</span> are for poems, prayers and formal writing.',
+      },
+      {
+        q: "Where are words with the opposite meaning?",
+        a: 'On the <a href="/opposite-words-in-kannada/">opposite words in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Flower", to: "ಹೂವು, ಪುಷ್ಪ" },
+    keywords: "synonyms in kannada 1,000",
+  },
+  {
+    slug: "kannada-sandhi",
+    kind: "reference",
+    name: "Sandhi",
+    title: "Kannada sandhi: the 10 kinds, with rules and examples",
+    description:
+      "Kannada sandhi explained in plain English: ಲೋಪ, ಆಗಮ and ಆದೇಶ, and the 7 Sanskrit sandhis, each with its rule, 3 or 4 worked examples and a short test.",
+    h1: "Kannada sandhi",
+    intro:
+      'Kannada sandhi is the change in sound when 2 words or parts of words join: <span lang="kn">ಮಳೆ</span>, rain, and <span lang="kn">ಕಾಲ</span>, season, make <span lang="kn">ಮಳೆಗಾಲ</span>. School grammar has 10 kinds, 3 Kannada and 7 Sanskrit.',
+    table: "sandhi",
+    tiles: ["ಲೋಪ", "ಗುಣ", "ಯಣ್", "+"],
+    faq: [
+      {
+        q: "Which sandhis are vowel sandhis?",
+        a: '6 of them: <span lang="kn">ಲೋಪ, ಆಗಮ, ಸವರ್ಣದೀರ್ಘ, ಗುಣ, ವೃದ್ಧಿ</span> and <span lang="kn">ಯಣ್</span>. They are called <span lang="kn">ಸ್ವರಸಂಧಿ</span>. The other 4, <span lang="kn">ಆದೇಶ, ಜಶ್ತ್ವ, ಶ್ಚುತ್ವ</span> and <span lang="kn">ಅನುನಾಸಿಕ</span>, are consonant sandhis, <span lang="kn">ವ್ಯಂಜನಸಂಧಿ</span>.',
+      },
+      {
+        q: "What is the difference between ಆದೇಶ and ಜಶ್ತ್ವ?",
+        a: 'Look at which word changes. In <span lang="kn">ಆದೇಶ</span> it is the start of the second word: <span lang="kn">ಮಳೆ + ಕಾಲ = ಮಳೆಗಾಲ</span>. In <span lang="kn">ಜಶ್ತ್ವ</span> it is the end of the first: <span lang="kn">ವಾಕ್ + ದೇವಿ = ವಾಗ್ದೇವಿ</span>.',
+      },
+      {
+        q: "What is the difference between sandhi and samasa?",
+        a: 'Sandhi is about the sounds where 2 words meet. <a href="/kannada-samasa/">Samasa</a> is about the meaning of the new word. 1 word can show both: <span lang="kn">ಮಳೆಗಾಲ</span> is an <span lang="kn">ಆದೇಶಸಂಧಿ</span> and a <span lang="kn">ತತ್ಪುರುಷ ಸಮಾಸ</span>.',
+      },
+    ],
+    og: { from: "ಮಳೆ + ಕಾಲ", to: "ಮಳೆಗಾಲ" },
+    keywords: "kannada sandhi 1,900",
+  },
+  {
+    slug: "kannada-samasa",
+    kind: "reference",
+    name: "Samasa",
+    title: "Kannada samasa: the 8 kinds, with rules and examples",
+    description:
+      "Kannada samasa explained in plain English: the 8 kinds from ತತ್ಪುರುಷ to ಗಮಕ, how to split a compound word, 3 worked examples of each and a short test.",
+    h1: "Kannada samasa",
+    intro:
+      'A Kannada samasa is 2 or more words joined into 1 by their meaning: <span lang="kn">ಅರಸನ ಮನೆ</span>, the king\'s house, becomes <span lang="kn">ಅರಮನೆ</span>, a palace. School grammar has 8 kinds.',
+    table: "samasa",
+    tiles: ["ಅರ", "ಮನೆ", "ಅಂ", "ಗೈ"],
+    faq: [
+      {
+        q: "How do I tell ದ್ವಿಗು from ಬಹುವ್ರೀಹಿ when both start with a number?",
+        a: 'Ask what the word names. <span lang="kn">ಮುಕ್ಕಣ್ಣು</span>, 3 eyes, names the eyes, so it is <span lang="kn">ದ್ವಿಗು</span>. <span lang="kn">ಮುಕ್ಕಣ್ಣ</span>, the one with 3 eyes, names Shiva, so it is <span lang="kn">ಬಹುವ್ರೀಹಿ</span>.',
+      },
+      {
+        q: "How do I tell ತತ್ಪುರುಷ from ಕರ್ಮಧಾರಯ?",
+        a: 'Split the word. If the first part is a noun with a case ending, such as <span lang="kn">ಅರಸನ</span>, it is <span lang="kn">ತತ್ಪುರುಷ</span>. If it describes the second part, such as <span lang="kn">ಹಿರಿದು</span>, big, it is <span lang="kn">ಕರ್ಮಧಾರಯ</span>.',
+      },
+      {
+        q: "Why do the letters change when the words join?",
+        a: 'That is <a href="/kannada-sandhi/">sandhi</a>. In <span lang="kn">ಹೊಸಗನ್ನಡ</span> the <span lang="kn">ಕ</span> of <span lang="kn">ಕನ್ನಡ</span> becomes <span lang="kn">ಗ</span>.',
+      },
+    ],
+    og: { from: "ಅರಸನ + ಮನೆ", to: "ಅರಮನೆ" },
+    keywords: "samasa in kannada 1,000",
   },
   {
     slug: "fonts",
@@ -1949,7 +2070,7 @@ export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
   typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test"],
-  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada"],
+  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "opposite-words-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

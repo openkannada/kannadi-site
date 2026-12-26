@@ -72,5 +72,6 @@ test("a word is said with ch, sh and ru an English reader can read", () => {
   assert.equal(sayPlain("ಶನಿವಾರ"), "shanivāra");
   assert.equal(sayPlain("ಖಡ್ಗಮೃಗ"), "khaḍgamruga");
   assert.equal(sayPlain("ಸಿಂಹ"), "simha");
+  assert.equal(sayPlain("ದುಃಖ"), "dukkha");
   for (const topic of TOPICS) for (const { kn } of forms(topic)) assert.match(sayPlain(kn), /^[a-zāīūēōṅñṇṭḍḷ ]+$/, kn);
 });

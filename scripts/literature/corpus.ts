@@ -10,6 +10,7 @@ import type { Kind, Text, Verse } from "../../src/content/literature/types.ts";
 import type { RawPage } from "./fetch.ts";
 import { Attested, type Letters, type Repair, brokenAt, checked, isClean, knownOnly, marks, plural, replaceLogged, sure } from "./repair.ts";
 import { moves } from "./moves.ts";
+import { proverbLines } from "./proverb-lines.ts";
 import { links, param, plain, poemBlocks, stanzas } from "./wikitext.ts";
 
 export const DATA = "data/literature";
@@ -595,8 +596,9 @@ export function proverbs(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draf
         dropped.push({ title: `${page.title}: ${line.slice(0, 40)}`, why: "a new saying, not a traditional proverb" });
         continue;
       }
-      const title = line.replace(/[.!]+$/, "");
-      out.push({ base: "gadegalu", slug: slugify(title, k), kind: "proverb", title, stanzas: [[line]], ...(group ? { group } : {}), source: src(source, page) });
+      const lines = proverbLines(line);
+      const title = lines[0]!.replace(/[.!]+$/, "");
+      out.push({ base: "gadegalu", slug: slugify(title, k), kind: "proverb", title, stanzas: [lines], ...(group ? { group } : {}), source: src(source, page) });
     }
   }
   return dedupe(out, dropped);

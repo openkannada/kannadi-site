@@ -5,6 +5,7 @@ import type { Convert, Joined, Segment } from "../editor/text.ts";
 import { fmt, type Lang, pageLang } from "../i18n/core.ts";
 import type { ConverterStrings } from "../i18n/converter.ts";
 import { type BoxConverter, convertBox, downloadName, markedHtml } from "./convert-box.ts";
+import { BoxHistory, type Edit, type Snapshot } from "./box-history.ts";
 import { handOver, htmlFor, sessionStore } from "./handoff.ts";
 
 interface Loaded {
@@ -99,104 +100,93 @@ function wire(root: HTMLElement): void {
   input.addEventListener("focus", () => {
     if (pristine) input.select();
   });
-  /** What the box held before the last Paste or Clear, with the clipboard and file it converted by, while the box still holds `after`. */
-  type Step = { before: string; clip: typeof clip; opened: Opened | null };
-  let replaced: (Step & { after: string }) | null = null;
-  /** What undo took away, while the box still holds what undo put back. */
-  let undone: (Step & { after: string }) | null = null;
-  let replacing = false;
-  /** The text as the page last put it in, which the browser's history does not know. */
-  let direct: string | null = null;
-  const earlier = (): Step => ({ before: input.value, clip, opened });
 
-  /**
-   * Puts text in place of the whole box, or of the selection, and fires the input event that converts it. It goes in
-   * directly, since the browser's own editing command takes seconds on a few thousand lines, so undo is the page's.
-   */
-  const put = (text: string, whole: boolean) => {
+  // Undo and redo are the page's alone; the browser's history would mix older steps into text it did not put in.
+  type State = { clip: typeof clip; opened: Opened | null; source: string | null; pristine: boolean };
+  const snapshot = (): Snapshot<State> => ({ value: input.value, selection: [input.selectionStart, input.selectionEnd], state: { clip, opened, source, pristine } });
+  const history = new BoxHistory<State>({ ...snapshot(), selection: [0, input.value.length] });
+  /** Takes the box as it is now, unless nothing in it changed. */
+  const keep = (edit?: Edit) => {
+    const was = history.current;
+    const now = snapshot();
+    const same = now.value === was.value && (Object.keys(now.state) as (keyof State)[]).every((k) => now.state[k] === was.state[k]);
+    if (!same) history.record(now, edit);
+  };
+
+  /** Puts text in place of the whole box as 1 step in the history, with what it converts by; the caller converts it. */
+  const take = (text: string, next: Partial<Pick<State, "clip" | "opened" | "source">>) => {
+    if (next.clip) clip = next.clip;
+    if ("opened" in next) opened = next.opened ?? null;
+    if ("source" in next) source = next.source ?? null;
+    pristine = false;
     input.readOnly = false;
     input.focus();
-    if (whole) input.select();
-    input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
-    direct = input.value;
-    replacing = true;
-    input.dispatchEvent(new Event("input"));
-    replacing = false;
-  };
-  const replace = (text: string, step: Step, whole = true) => {
-    put(text, whole);
-    replaced = { ...step, after: input.value };
-  };
-  /** Puts back what a step took away, and returns the step that takes it away again. */
-  const restore = (step: Step): Step => {
-    const now = earlier();
-    clip = step.clip;
-    put(step.before, true);
-    opened = step.opened;
-    if (opened) soon();
-    return now;
-  };
-  const undo = (): boolean => {
-    if (!replaced || input.value !== replaced.after) return false;
-    const step = replaced;
-    replaced = null;
-    undone = { ...restore(step), after: input.value };
-    return true;
-  };
-  const redo = (): boolean => {
-    if (!undone || input.value !== undone.after) return false;
-    const step = undone;
-    undone = null;
-    replaced = { ...restore(step), after: input.value };
-    return true;
+    input.value = text;
+    input.setSelectionRange(text.length, text.length);
+    keep();
   };
 
-  // Older steps in the browser's history would land in the wrong place in text the page put in.
-  const stale = () => input.value === direct;
-  input.addEventListener("beforeinput", (event) => {
-    if (event.inputType === "historyUndo" && (undo() || stale())) event.preventDefault();
-    if (event.inputType === "historyRedo" && (redo() || stale())) event.preventDefault();
-  });
-  // The keys too, for a browser that sends no history event, and since Safari can merge a Paste into the typing before it.
+  const show = (s: Snapshot<State> | null) => {
+    if (!s) return;
+    ({ clip, opened, source, pristine } = s.state);
+    input.readOnly = false;
+    input.value = s.value;
+    input.setSelectionRange(...s.selection);
+    soon();
+  };
+
+  /** Set for the rest of a key press that moved the history, so a history event from the same press does not move it again. */
+  let keyed = false;
   input.addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
     const mod = (event.ctrlKey || event.metaKey) && !event.altKey;
-    if (mod && !event.shiftKey && key === "z") {
-      if (undo() || stale()) event.preventDefault();
-    } else if ((mod && event.shiftKey && key === "z") || (event.ctrlKey && !event.altKey && key === "y")) {
-      if (redo() || stale()) event.preventDefault();
-    }
+    const undo = mod && !event.shiftKey && key === "z";
+    const redo = (mod && event.shiftKey && key === "z") || (event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && key === "y");
+    if ((!undo && !redo) || event.isComposing) return;
+    event.preventDefault();
+    keyed = true;
+    setTimeout(() => (keyed = false));
+    show(undo ? history.undo() : history.redo());
+  });
+  input.addEventListener("beforeinput", (event) => {
+    if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
+      event.preventDefault();
+      if (!keyed) show(event.inputType === "historyUndo" ? history.undo() : history.redo());
+    } else if (input.selectionStart !== input.selectionEnd) history.pause();
   });
 
-  /** What the box held before a paste the browser makes itself, so undo still works once the paste locks the box. */
-  let pasting: Step | null = null;
+  /** How the browser changed the box, so typing groups into words and deleting into runs. */
+  const editOf = (event: InputEvent): Edit => {
+    const type = event.inputType;
+    if (type === "insertText") return { kind: "insert", text: event.data ?? "", time: event.timeStamp };
+    if (type === "insertLineBreak" || type === "insertParagraph") return { kind: "insert", text: "\n", time: event.timeStamp };
+    if (/^delete(Content|Word|SoftLine|HardLine)/.test(type)) return { kind: "delete", time: event.timeStamp };
+    return { kind: "other" };
+  };
 
   input.addEventListener("paste", (event) => {
     const data = event.clipboardData;
     const plain = data?.getData("text/plain") ?? "";
     // A picture or a file has no text to convert, and the box keeps what it has.
     if (!plain) return;
-    const step = earlier();
-    clip = { html: data?.getData("text/html") ?? "", plain };
+    const pasted = { html: data?.getData("text/html") ?? "", plain };
     // A box that converted by its fonts takes a paste as new text in place of the old.
     if (input.readOnly) {
       event.preventDefault();
-      opened = null;
-      replace(plain, step);
-    } else {
-      pasting = step;
-      setTimeout(() => (pasting = null));
-    }
+      take(plain, { clip: pasted, opened: null });
+      soon();
+    } else clip = pasted;
   });
-  input.addEventListener("input", () => {
-    if (!replacing) replaced = undone = null;
-    if (pasting !== null) {
-      replaced = { ...pasting, after: input.value };
-      pasting = null;
-    }
+  input.addEventListener("input", (event) => {
     pristine = false;
     opened = null;
+    // The text being composed goes in as 1 step when it is done.
+    if (!(event as InputEvent).isComposing) keep(event instanceof InputEvent ? editOf(event) : undefined);
     soon();
+  });
+  input.addEventListener("compositionend", () => {
+    history.pause();
+    keep();
   });
 
   async function paste(): Promise<void> {
@@ -222,10 +212,8 @@ function wire(root: HTMLElement): void {
       input.focus();
       return;
     }
-    const step = earlier();
-    clip = read;
-    opened = null;
-    replace(read.plain, step);
+    take(read.plain, { clip: read, opened: null });
+    soon();
   }
 
   async function upload(file: File): Promise<void> {
@@ -246,11 +234,12 @@ function wire(root: HTMLElement): void {
       const { segments, unread } = await m.files.fileSegments(file, io);
       const raw = segments.map((s: Segment) => s.text).join("");
       const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
-      opened = direction === "to-unicode" ? { name: file.name, joined: m.text.joinSegments(segments, convert) } : null;
-      source = file.name;
-      clip = { html: "", plain: "" };
-      pristine = false;
-      input.value = raw;
+      take(raw, {
+        clip: { html: "", plain: "" },
+        opened: direction === "to-unicode" ? { name: file.name, joined: m.text.joinSegments(segments, convert) } : null,
+        source: file.name,
+      });
+      clearTimeout(timer);
       await run(unread ? m.S.files.unread : "");
       if (!opened) say([fmt(S.opened, { name: file.name }), unread ? m.S.files.unread : ""].filter(Boolean).join(" "));
     } catch (e) {
@@ -297,12 +286,8 @@ function wire(root: HTMLElement): void {
     if (act === "paste") void paste();
     else if (act === "upload") picker.click();
     else if (act === "clear") {
-      const step = earlier();
-      opened = null;
-      source = null;
-      clip = { html: "", plain: "" };
-      replace("", step);
-      input.focus();
+      take("", { clip: { html: "", plain: "" }, opened: null, source: null });
+      soon();
     } else if (act === "copy") void copy();
     else if (act === "download") void download();
   });

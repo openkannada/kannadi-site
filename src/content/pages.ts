@@ -194,7 +194,7 @@ const PRIVATE: Faq = {
 };
 const CHECKED: Faq = {
   q: "How do I know the conversion is right?",
-  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix. Text with no marks converted cleanly.",
+  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix.",
 };
 /** PRIVATE for a converter page, which keeps nothing in the browser. */
 const PRIVATE_BOXES: Faq = {
@@ -203,7 +203,7 @@ const PRIVATE_BOXES: Faq = {
 };
 const CHECKED_BOXES: Faq = {
   q: CHECKED.q,
-  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Text with no marks converted cleanly.",
+  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees English words; paste from Word or upload the file to keep English as it is.",
 };
 const BACK_TO_NUDI_BOXES: Faq = {
   q: "Can it convert Unicode back to Nudi?",

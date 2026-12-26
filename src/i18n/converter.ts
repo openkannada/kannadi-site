@@ -16,6 +16,12 @@ export interface ConverterStrings {
   pasteHere: string;
   marked: Plural;
   unicode: string;
+  /** When plain text looks like it has English in it, which converts as Nudi along with the rest. */
+  english: string;
+  /** When Nudi glyph codes are among so much English that the text is left as it is. */
+  mixed: string;
+  /** After a file or text pasted from Word converts by its fonts, which an edit in the box would lose. */
+  locked: string;
   opened: string;
   saved: string;
   loadFailed: string;
@@ -40,6 +46,11 @@ export const CONVERTER_EN: ConverterStrings = {
     other: "{n} glyphs have no Kannada letter and are marked. Open the text in the editor to fix them.",
   },
   unicode: "This text is already Unicode, so it stays as it is.",
+  english:
+    "Words such as {word} look like English. Plain text converts as Nudi throughout, English too, so paste from Word or upload the file to keep English as it is.",
+  mixed:
+    "This text is mostly English, so it was left as it is. To convert the Nudi in it, paste from Word or upload the file, or open it in the editor and convert only the Nudi part.",
+  locked: "Converted by its fonts. To change the text, open it in the editor, which keeps them.",
   opened: "Opened {name}.",
   saved: "Saved {name} to your downloads.",
   loadFailed: "The converter did not load. Reload the page to try again.",

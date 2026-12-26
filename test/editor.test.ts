@@ -293,6 +293,13 @@ test("html text takes the font of the last class rule, and a page-wide plain fon
   assert.equal(fontOf("p{font-family:'Nudi 01 e'} .x{font-family:Arial}", el("p", { class: "x" }, text)), false);
   assert.equal(fontOf("body{font-family:Arial} #kan{font-family:'BRH Kannada'}", el("div", { id: "kan" }, text)), "auto");
   assert.equal(fontOf("body{font-family:Arial}", el("p", {}, text)), "auto");
+  for (const size of ["12.0px", "bold 12px/1.5", "italic 700 12pt / 14pt", "small-caps x-large", "medium"]) {
+    assert.equal(fontOf(`.a{font: ${size} 'Nudi 01 e'}`, el("p", { class: "a" }, text)), "nudi", size);
+    assert.equal(fontOf(`.a{margin: 0px; font: ${size} Arial, serif}`, el("p", { class: "a" }, text)), false, size);
+  }
+  assert.equal(fontOf(".a{font: 12px Arial; font-family: 'Nudi 01 e'}", el("p", { class: "a" }, text)), "nudi", "the last wins");
+  assert.equal(fontOf(".a{font-family: 'Nudi 01 e'; font: 12px Arial}", el("p", { class: "a" }, text)), false);
+  assert.equal(fontOf(".a{font: menu; -x-font: 12px Arial}", el("p", { class: "a" }, text)), "auto", "no font named");
 });
 
 test("html text knows whether its font draws Kannada digits", () => {
@@ -406,6 +413,9 @@ test("docx tracked format changes and bad character references", async () => {
 test("zip reads only the parts asked for", async () => {
   const zip = await writeZip([["a", "1"], ["b", "2"]]);
   assert.deepEqual([...(await readZip(zip, ["b"])).keys()], ["b"]);
+  const three = await writeZip([["a", "x".repeat(400)], ["b", "y".repeat(400)], ["c", "z".repeat(400)]]);
+  assert.equal((await readZip(three, ["a", "b"], 800)).size, 2);
+  await assert.rejects(readZip(three, ["a", "b"], 799), /b is too large to read/);
 });
 
 test("a docx with no document part is refused", async () => {

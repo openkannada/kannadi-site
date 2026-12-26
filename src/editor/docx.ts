@@ -1,7 +1,7 @@
 // DOCX to text segments, and text to DOCX. The document text is read with its headings, lists, quotes, bold,
 // italic, underline and links, and its footnotes, endnotes, headers and footers after it. Images and other formatting are
 // left out.
-import { headerText, type HeaderPart, type PartText } from "./headers.ts";
+import { headerText, type HeaderPart, type HeaderReader, type PartText } from "./headers.ts";
 import { S } from "./strings.ts";
 import { type DocFont, docFont, escapeMarkup, type FontNames, fontSegment, type LineBlock, type RunFormat, type Segment, SYMBOL_CODES } from "./text.ts";
 import { tokens } from "./xml.ts";
@@ -105,17 +105,30 @@ function readRels(xml: string): Map<string, string> {
 const on = (attrs: Record<string, string>) => !/^(0|false|off|none)$/i.test(attrs["w:val"] ?? "");
 
 /** Reads the paragraphs of a DOCX file as segments, each with the layout or the name of its run's font. */
-export async function readDocx(bytes: Uint8Array, names: FontNames): Promise<Segment[]> {
+export async function readDocx(bytes: Uint8Array, names: HeaderReader): Promise<Segment[]> {
   return (await readDocxRich(bytes, names)).segments;
 }
 
 const NOTES = ["word/footnotes.xml", "word/endnotes.xml"];
 
+/** The most bytes the headers and footers may unpack to, together; a file can name any number of them. */
+const MAX_HEADERS = 16 * 1024 * 1024;
+
+/** A relationship's target as a path from the top of the file; one with no leading slash starts from the document's folder. */
+function partPath(target: string): string {
+  const path = target.startsWith("/") ? [] : ["word"];
+  for (const step of target.split("/")) {
+    if (step === "..") path.pop();
+    else if (step && step !== ".") path.push(step);
+  }
+  return path.join("/");
+}
+
 /**
  * Reads a DOCX file as segments with their runs' formats, and the block of each line of the text they make: a line
  * starts with each paragraph and each line break.
  */
-export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise<PartText> {
+export async function readDocxRich(bytes: Uint8Array, names: HeaderReader): Promise<PartText> {
   const entries = await readZip(bytes, ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels", ...NOTES]);
   const documentXml = entries.get("word/document.xml");
   if (!documentXml) throw new Error(S.files.errors.noDocument);
@@ -128,11 +141,13 @@ export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise
   const rels = readRels(relsXml ? decoder.decode(relsXml) : "");
   const text = [documentXml, ...NOTES.map((part) => entries.get(part))].map((part) => decoder.decode(part)).join("");
   const { segments, lines, headers } = readText(text, { styles, numbering, rels }, names);
-  const pathOf = (id: string) => (rels.get(id) ?? "").replace(/^(?!\/)/, "word/").replace(/^\//, "");
-  const paths = new Map(headers.map(({ kind, id }) => [pathOf(id), kind]));
-  const files = await readZip(bytes, paths.keys());
+  // Every section of a file may name the same parts.
+  const paths = [...new Map(headers.map(({ kind, id }) => [`${kind} ${id}`, { kind, path: partPath(rels.get(id) ?? "") }])).values()];
+  const files = await readZip(bytes, paths.map(({ path }) => path), MAX_HEADERS);
   // A header numbers its links in a part of its own.
-  const after = headerText([...paths].map(([path, kind]) => ({ kind, ...readText(decoder.decode(files.get(path)), { styles, numbering, rels: new Map() }, names) })));
+  const read = new Map([...files].map(([path, xml]) => [path, readText(decoder.decode(xml), { styles, numbering, rels: new Map() }, names)]));
+  const parts = paths.flatMap(({ kind, path }): HeaderPart[] => (read.has(path) ? [{ kind, ...read.get(path)! }] : []));
+  const after = headerText(parts, names.convert);
   return { segments: [...segments, ...after.segments], lines: [...lines, ...after.lines] };
 }
 
@@ -272,7 +287,7 @@ function readText(xml: string, { styles, numbering, rels }: Parts, names: FontNa
         if (run) run.style = t.attrs["w:val"] ?? null;
         break;
       case "w:rFonts":
-        if (run && !inParagraphProps) run.font = latinFont(t.attrs, names) ?? run.font;
+        if (run && !t.close && !inParagraphProps) run.font = latinFont(t.attrs, names);
         break;
       case "w:sym": {
         // Insert Symbol keeps 1 character out of the text, as its code in a font of its own.

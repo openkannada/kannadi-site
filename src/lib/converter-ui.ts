@@ -59,7 +59,7 @@ function wire(root: HTMLElement): void {
 
   const label = (end: "from" | "to") => root.querySelector<HTMLElement>(`[data-end="${end}"]`)!;
 
-  /** Turns the boxes round: which way they convert, and what they are called. */
+  /** Switches the boxes' direction: which way they convert, and what they are called. */
   function turn(): void {
     const way = turned({ direction, from: label("from").textContent!, to: label("to").textContent! });
     direction = way.direction;
@@ -159,7 +159,7 @@ function wire(root: HTMLElement): void {
   };
 
   let swapping = false;
-  /** Turns the boxes round and converts the result back, as 1 step in the history. */
+  /** Switches direction and converts the result back, as 1 step in the history. */
   async function swap(): Promise<void> {
     if (swapping) return;
     swapping = true;
@@ -296,10 +296,10 @@ function wire(root: HTMLElement): void {
       return;
     }
     try {
-      const { segments, ...unread } = await m.files.fileSegments(file, m.k);
+      const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
+      const { segments, ...unread } = await m.files.fileSegments(file, { ...m.k, convert });
       const line = fmt(S.opened, { name: file.name });
       const raw = segments.map((s: Segment) => s.text).join("");
-      const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
       take(raw, {
         clip: { html: "", plain: "" },
         opened: direction === "to-unicode" ? { line, joined: { ...m.text.joinSegments(segments, convert), ...unread } } : null,

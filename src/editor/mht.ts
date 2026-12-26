@@ -7,6 +7,8 @@ function binary(bytes: Uint8Array): string {
   return text;
 }
 
+/** The most bytes a web archive's own headers take, so a long text file is not read as 1. */
+const MAX_HEADERS = 0x10000;
 const FRAMES = /<frameset\b/i;
 const NOT_SHOWN = /<!--[\s\S]*?(?:-->|$)|<script\b[\s\S]*?(?:<\/script|$)/gi;
 
@@ -45,11 +47,9 @@ const bytesOf = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
 function decodeBody({ headers, body }: Part): Uint8Array {
   const encoding = headers.get("content-transfer-encoding")?.toLowerCase();
   if (encoding === "base64") {
-    try {
-      return bytesOf(atob(body.replace(/[^A-Za-z0-9+/]/g, "")));
-    } catch {
-      return new Uint8Array();
-    }
+    // 4 letters hold 3 bytes, and a group cut to 1 letter holds none, which atob refuses.
+    const letters = body.replace(/[^A-Za-z0-9+/]/g, "");
+    return bytesOf(atob(letters.length % 4 === 1 ? letters.slice(0, -1) : letters));
   }
   if (encoding !== "quoted-printable") return bytesOf(body);
   return bytesOf(body.replace(/=[ \t]*\r?\n|=([0-9A-F]{2})/gi, (_, hex: string | undefined) => (hex ? String.fromCharCode(parseInt(hex, 16)) : "")));
@@ -60,9 +60,9 @@ function decodeBody({ headers, body }: Part): Uint8Array {
  * with no page, and null for any other file.
  */
 export function mhtPages(bytes: Uint8Array): Uint8Array[] | null {
-  if (!/^mime-version:/im.test(binary(bytes.subarray(0, 2048)))) return null;
-  const message = readPart(binary(bytes).trimStart());
-  if (!message || !/^(multipart\/(related|alternative)|text\/html)/i.test(typeOf(message))) return null;
+  const start = readPart(binary(bytes.subarray(0, MAX_HEADERS)).trimStart());
+  if (!start?.headers.has("mime-version") || !/^(multipart\/|text\/html)/i.test(typeOf(start))) return null;
+  const message = readPart(binary(bytes).trimStart())!;
   const pages = htmlParts(message).map(decodeBody);
   const framed = pages.map((page) => FRAMES.test(binary(page).replace(NOT_SHOWN, "")));
   return framed[0] ? pages.filter((_, i) => !framed[i]) : pages.slice(0, 1);

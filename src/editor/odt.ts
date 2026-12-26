@@ -1,7 +1,7 @@
 // OpenDocument text (.odt), which LibreOffice saves, to text segments: 1 line per paragraph, with the notes after the
 // text and a blank line. Its headers and footers come last. Comments, tracked deletions
 // and formats are left out.
-import { headerText, type HeaderPart } from "./headers.ts";
+import { headerText, type HeaderPart, type HeaderReader } from "./headers.ts";
 import { S } from "./strings.ts";
 import { type DocFont, docFont, type FontNames, fontSegment, type Segment } from "./text.ts";
 import { type Token, tokens } from "./xml.ts";
@@ -53,7 +53,7 @@ function styleFont(styles: Map<string, Style>, id: string | null): DocFont | nul
 }
 
 /** Reads the paragraphs of an .odt file as segments, each marked with its font; null when the file has a password. */
-export async function readOdt(bytes: Uint8Array, names: FontNames): Promise<Segment[] | null> {
+export async function readOdt(bytes: Uint8Array, names: HeaderReader): Promise<Segment[] | null> {
   const entries = await readZip(bytes, ["content.xml", "styles.xml", MANIFEST]);
   const part = (name: string) => new TextDecoder().decode(entries.get(name) ?? new Uint8Array());
   if (part(MANIFEST).includes("encryption-data")) return null;
@@ -62,8 +62,8 @@ export async function readOdt(bytes: Uint8Array, names: FontNames): Promise<Segm
   const styles = new Map<string, Style>();
   const stylesXml = part("styles.xml");
   readStyles(stylesXml, names, styles);
-  // The text's own styles can reuse the names of those the headers have.
-  const headers = headerText(readHeaders(stylesXml, new Map(styles)));
+  // Before the text's own styles, which can reuse the names of those the headers have.
+  const headers = headerText(readHeaders(stylesXml, styles), names.convert);
   readStyles(content, names, styles);
   return [...readText(tokens(content), styles), ...headers.segments];
 }

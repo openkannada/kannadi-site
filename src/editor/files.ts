@@ -94,7 +94,12 @@ const BLOCK = new Set([
   "TABLE", "TR", "UL",
 ]);
 const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "TITLE", "TEXTAREA"]);
-const FONT_FAMILY = /(?:^|[^\w-])font-family\s*:\s*([^;}]+)/i;
+// The fonts in the font shorthand come after its size, the only number with a unit.
+const FONT_SIZE = String.raw`(?:[\d.]{1,9}(?:[a-z]+|%)|(?:x{1,3}-)?(?:small|large)|medium|smaller|larger)(?:\s*/\s*[\w.%]+)?`;
+const FONT_FAMILY = new RegExp(String.raw`(?:^|[^\w-])font(?:-family\s*:|\s*:[^;}]{0,99}?${FONT_SIZE}\s)\s*([^;}]+)`, "gi");
+
+/** The fonts a style's declarations set, by the last that sets any, as in CSS. */
+const familyOf = (css: string): string | undefined => [...css.matchAll(FONT_FAMILY)].at(-1)?.[1];
 
 /**
  * The font that style rules in the page give class names and tag names. Tag rules count only for legacy fonts, so a page-wide rule
@@ -108,7 +113,7 @@ function legacySelectors(doc: Document, names: FontNames): { classes: Map<string
   for (const style of doc.querySelectorAll(`textarea[${STYLE}]`)) {
     const css = (style.textContent ?? "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--|-->/g, "");
     for (const [, selectors = "", body = ""] of css.matchAll(/([^{}@]+)\{([^}]*)\}/g)) {
-      const family = body.match(FONT_FAMILY)?.[1];
+      const family = familyOf(body);
       if (!family) continue;
       const rule: Rule = { font: docFont(family, names), order: order++ };
       for (const selector of selectors.split(",")) {
@@ -124,7 +129,7 @@ function legacySelectors(doc: Document, names: FontNames): { classes: Map<string
 /** The font an element sets, or null for none. */
 function elementFont(el: Element, selectors: ReturnType<typeof legacySelectors>, names: FontNames): DocFont | null {
   if (el.tagName === "FONT" && el.hasAttribute("face")) return docFont(el.getAttribute("face"), names);
-  const family = el.getAttribute(STYLE)?.match(FONT_FAMILY)?.[1];
+  const family = familyOf(el.getAttribute(STYLE) ?? "");
   if (family) return docFont(family, names);
   const byClass = [...el.classList]
     .map((c) => selectors.classes.get(c))
@@ -276,7 +281,7 @@ export async function openFile(file: File, io: Converter): Promise<Joined & Unre
  * A TXT, HTML, MHT, DOCX, ODT, DOC, RTF or PDF file as segments, each legacy one in the layout it reads best in,
  * before any is converted. Throws NotText for anything else.
  */
-export async function fileSegments(file: File, io: Omit<Converter, "convert">): Promise<{ segments: Segment[] } & Unread> {
+export async function fileSegments(file: File, io: Converter): Promise<{ segments: Segment[] } & Unread> {
   const { decodeWindows1252, readWord, readPdf } = io;
   const read = (segments: Segment[]) => ({ segments: ready(fits(segments), io), ...kept(segments, io) });
   const bytes = await contents(file);
@@ -342,8 +347,8 @@ export function pasted(html: string, rawPlain: string, io: TextConverter): Joine
       for (const s of segments) {
         const before = texts.at(-1);
         if (old(s.font)) texts.push(s);
-        else if (before && !old(before.font) && !/\s$/.test(before.text) && !/^\s/.test(s.text)) before.text += s.text;
-        else texts.push({ text: s.text, legacy: false });
+        else if (before && before.font === s.font && !/\s$/.test(before.text) && !/^\s/.test(s.text)) before.text += s.text;
+        else texts.push({ ...s });
       }
       return join(texts.flatMap((s) => (old(s.font) ? [s] : lineSegments(s.text))));
     }

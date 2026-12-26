@@ -82,6 +82,15 @@ test("text pasted from Word converts by its fonts, so English in another font st
       const three = box("to-unicode", `${nudi} ${words} ${codes}`, `<html><body><p><font face="Times">${nudi}${gap}${words} <font face="AkrutiOfficeKannada">${codes}</font></p></body></html>`);
       assert.equal(three.text, `ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ${words} ${codes}`, "English on the same line");
     }
+    const [first, ...rest] = nudi.split(" ");
+    for (const words of [`${first} <b>Karnataka</b>`, `${first}<b> Karnataka</b>`]) {
+      const spaced = box("to-unicode", `${first} Karnataka ${codes}`, `<html><body><p><font face="Times">${words}</font> <font face="AkrutiOfficeKannada">${codes}</font></p></body></html>`);
+      assert.equal(spaced.text, `ಸರ್ಕಾರಿ Karnataka ${codes}`, "words of 1 font are judged apart");
+    }
+    const fonts = box("to-unicode", `${codes} Karnataka (${rest[0]})`, `<html><body><p><font face="Baraha Kan New">${codes}</font> <font face="Arial">Karnataka (</font><font face="Times">${rest[0]}</font><font face="Arial">)</font></p></body></html>`);
+    assert.deepEqual([fonts.text, fonts.status], [`${codes} Karnataka (ಪ್ರಾಥಮಿಕ)`, said("Baraha Kan New")], "a run in another font is judged apart");
+    const against = box("to-unicode", `${codes}${first}`, `<html><body><p><font face="Baraha Kan New">${codes}</font><font face="Times">${first}</font></p></body></html>`);
+    assert.deepEqual([against.text, against.status], [`${codes}ಸರ್ಕಾರಿ`, said("Baraha Kan New")], "text right after an unread font");
     const digits = box("to-unicode", "PÀ£ÁðlPÀ 2026", '<html><body><p><font face="Nudi 01 e">PÀ£Á</font><font face="Nudi 01 k">ðlPÀ 2026</font></p></body></html>');
     assert.equal(digits.text, "ಕರ್ನಾಟಕ ೨೦೨೬", "a word in 2 fonts converts whole, and the k font's digits are Kannada");
     const plain = box("to-unicode", "PÀ£ÀßqÀ £ÁqÀÄ £ÀÄr PÀ£ÀßqÀ Karnataka");

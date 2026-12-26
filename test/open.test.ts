@@ -276,6 +276,10 @@ test("a PDF with text in a font that cannot be read opens the rest and says some
   const other = pdfFile(pageObjects(`BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (${codes}) Tj ET`).map((o) => o.replace("Shree-Kan-0851", "OldKannada")));
   const kept = await openFile(file(other, "other.pdf"), io);
   assert.deepEqual([kept.text, kept.unread], [`ಕನ್ನಡ\n${codes}`, true], "codes that fit no layout, in a font the converter does not know");
+  const renumbered = pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (#$%&#$%&abcdefghijkl) Tj ET");
+  renumbered[5] = "<< /Type /Font /Subtype /TrueType /BaseFont /ABCDEF+Garamond /Encoding << /Differences [35 /g1 /g2 /g3 /g4] >> >>";
+  const skipped = await openFile(file(pdfFile(renumbered), "subset.pdf"), io);
+  assert.deepEqual([skipped.text, skipped.skippedFonts, skipped.unread], ["ಕನ್ನಡ", undefined, true], "a font of any script is not named as an old one");
   const lost = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F3 12 Tf 0 -14 Td (abc) Tj ET"));
   assert.equal((await openFile(file(lost, "lost.pdf"), io)).unread, true, "strings in a font the page does not define");
 });
@@ -404,6 +408,8 @@ test("a Word file's hyphens that keep a line together stay, and its notes come a
   const noted = file(await writeZip(parts(note("footnote", 'w:id="1"', typed("Nudi 01 e", "£ÁqÀÄ")))), "noted.docx");
   assert.equal((await openFile(noted, io)).text, `${text}\n\nನಾಡು`);
   assert.equal((await openRich(noted, io))?.lines.length, 3, "a block for each line");
+  const ended = parts(note("footnote", 'w:id="1"', typed("Arial", "Foot"))).map(([name, xml]): [string, string] => [name, name.includes("endnotes") ? notes("endnote", note("endnote", 'w:id="1"', typed("Nudi 01 e", "£ÁqÀÄ"))) : xml]);
+  assert.equal((await openFile(file(await writeZip(ended), "ended.docx"), io)).text, `${text}\n\nFoot\nನಾಡು`, "endnotes come after footnotes");
   const link = `<w:hyperlink r:id="rId1">${typed("Arial", "Link")}</w:hyperlink>`;
   const rels = '<Relationships><Relationship Id="rId1" Target="https://example.org/"/></Relationships>';
   const linked = await writeZip([...parts(note("footnote", 'w:id="1"', typed("Arial", "One")) + note("footnote", 'w:id="2"', link)), ["word/_rels/document.xml.rels", rels]]);
@@ -437,6 +443,60 @@ test("a Word file's headers and footers come after its text, marked, and once ea
   const rich = (await openRich(letter, io))!;
   assert.deepEqual([rich.text, rich.lines.length, rich.spans], [text, 6, []]);
   assert.equal((await openFile(file(await writeZip(parts(p(typed("Arial", "One")) + refs("h3", "f2"))), "plain.docx"), io)).text, "One");
+});
+
+/** A Word file with a line of text and these parts, each [its kind and target, its paragraphs]. */
+const withHeaders = async (parts: ["header" | "footer", string, string][], styles = "") => {
+  const idOf = (target: string) => `r${parts.findIndex(([, t]) => t === target)}`;
+  const refs = parts.map(([kind, target]) => `<w:${kind}Reference w:type="default" r:id="${idOf(target)}"/>`).join("");
+  const rels = [...new Set(parts.map(([, target]) => target))].map((target) => `<Relationship Id="${idOf(target)}" Target="${target}"/>`).join("");
+  const files = new Map(parts.map(([kind, target, own]) => [target.replace(/^(\.\.\/|\.?\/)?(word\/)?/, "word/"), `<w:${kind} ${W}>${own}</w:${kind}>`]));
+  return file(await writeZip([
+    ["word/document.xml", `<w:document ${W}><w:body><w:p>${typed("Arial", "One")}<w:sectPr>${refs}</w:sectPr></w:p></w:body></w:document>`],
+    ["word/_rels/document.xml.rels", `<Relationships>${rels}</Relationships>`],
+    ["word/styles.xml", `<w:styles ${W}>${styles}</w:styles>`],
+    ...files,
+  ]), "letter.docx");
+};
+const footer = async (own: string) => (await openFile(await withHeaders([["footer", "footer1.xml", `<w:p>${own}</w:p>`]]), io)).text;
+
+test("a footer with only a page number is left out, whatever font or words label it", async () => {
+  for (const label of ["3", "Page 1 of 3", "P a g e | 1", "Pg. 3", "Page No. 3", "3 of 10", "iv", "Page XII", "xlix", "- ix -", "ಪುಟ 1", "ಪುಟ ಸಂಖ್ಯೆ 3", "ಪುಟ ೧"]) {
+    assert.equal(await footer(typed("Arial", label)), "One", label);
+  }
+  assert.equal(await footer(typed("Nudi 01 e", "¥ÀÄl 1")), "One", "typed in Nudi");
+  assert.equal(await footer(typed("Nudi 01 e", "¥ÀÄ") + typed("Nudi 01 e", "l") + typed("Arial", " 1")), "One", "split into runs");
+  for (const kept of ["No. 12/2002", "Homepage", "Lili", "civil", "Office of the DC", "ಸಂಪುಟ 3", "ಪುಟಿ", "ಸಂಖ್ಯೆ 12"]) {
+    assert.equal(await footer(typed("Arial", kept)), `One\n\nFooter: ${kept}`, kept);
+  }
+});
+
+test("a header takes the font of its style, and shows again as a footer with the same text", async () => {
+  const styles = `<w:style w:type="paragraph" w:styleId="Header"><w:name w:val="header"/><w:rPr><w:rFonts w:ascii="Nudi 01 e" w:hAnsi="Nudi 01 e"/></w:rPr></w:style>`;
+  const styled = '<w:p><w:pPr><w:pStyle w:val="Header"/></w:pPr><w:r><w:t>PÀ£ÀßqÀ</w:t></w:r></w:p>';
+  const both = "One\n\nHeader: ಕನ್ನಡ\nFooter: ಕನ್ನಡ";
+  assert.equal((await openFile(await withHeaders([["header", "header1.xml", styled], ["footer", "footer1.xml", styled]], styles), io)).text, both);
+  assert.equal((await openFile(await withHeaders([["header", "part.xml", styled], ["footer", "part.xml", styled]], styles), io)).text, both, "1 part named as both");
+  for (const target of ["../word/header1.xml", "./header1.xml", "/word/header1.xml"]) {
+    assert.equal((await openFile(await withHeaders([["header", target, styled]], styles), io)).text, "One\n\nHeader: ಕನ್ನಡ", target);
+  }
+});
+
+test("headers and footers that unpack to too much together are refused", async () => {
+  const own = `<w:p>${typed("Arial", "Office")}</w:p>${" ".repeat(6 * 1024 * 1024)}`;
+  const heads = (n: number) => withHeaders(Array.from({ length: n }, (_, i) => ["header", `header${i}.xml`, own]));
+  assert.equal((await openFile(await heads(2), io)).text, "One\n\nHeader: Office");
+  await assert.rejects(openFile(await heads(3), io), /word\/header2\.xml is too large to read/);
+});
+
+test("a run whose fonts have no name takes its style's font, and a symbol with none takes its run's", async () => {
+  const bare = (own: string) => `<w:r><w:rPr><w:rFonts ${own}</w:rPr><w:t>PÀ</w:t></w:r>`;
+  const styles = `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Nudi 01 e" w:hAnsi="Nudi 01 e"/></w:rPr></w:style>`;
+  const open = async (body: string) =>
+    (await openFile(file(await writeZip([["word/document.xml", `<w:document ${W}><w:body><w:p>${body}</w:p></w:body></w:document>`], ["word/styles.xml", `<w:styles ${W}>${styles}</w:styles>`]]), "a.docx"), io)).text;
+  assert.equal(await open(bare('w:hint="cs"/>')), "ಕ");
+  assert.equal(await open(bare('w:ascii="Arial" w:hAnsi="Arial"></w:rFonts>')), "PÀ", "fonts closed by a tag of their own");
+  assert.equal(await open(run("Nudi 01 e", '<w:t>P</w:t><w:sym w:char="F0C0"/>')), "ಕ");
 });
 
 test("a paragraph that names no style has the font of the Normal style", async () => {
@@ -514,6 +574,16 @@ test("a web archive opens as its page, however the page is encoded, and is refus
     assert.equal((await openFile(file(latin1(mht(nested)), "page.mht"), io)).text, "ಕನ್ನಡ on 12 March");
     await assert.rejects(openFile(file(mht("Content-Type: text/css\r\n\r\np{}"), "page.mht"), io), refused("webArchive"));
     await assert.rejects(openFile(file("not an archive", "page.mhtml"), io), refused("webArchive"));
+    const mixed = mht(parts.quoted, 'multipart/mixed; boundary="----=_Next.01"');
+    assert.equal((await openFile(file(latin1(mixed), "page.mht"), io)).text, "ಕನ್ನಡ on 12 March", "a mixed archive");
+    assert.equal((await openFile(file(latin1(`X-Note: ${"a".repeat(5000)}\r\n${mht(parts.quoted)}`), "page.mht"), io)).text, "ಕನ್ನಡ on 12 March", "long headers");
+    let deep = page("Deep");
+    for (let i = 0; i < 50; i++) deep = `Content-Type: multipart/related; boundary=b${i}.\r\n\r\n--b${i}.\r\n${deep}\r\n--b${i}.--`;
+    await assert.rejects(openFile(file(mht(deep), "deep.mht"), io), refused("webArchive"), "parts nested past any real archive");
+    const cut = `Content-Type: text/html\r\nContent-Transfer-Encoding: base64\r\n\r\n${btoa("<html><body><p>Page</p></body></html>").replace(/=+$/, "")}`;
+    for (const stray of ["A", "AA", "AAA", "AAAA"]) assert.match((await openFile(file(mht(cut + stray), "cut.mht"), io)).text, /^Page/, `base64 cut short, ${stray}`);
+    const mail = "MIME-Version: 1.0\nContent-Type: text/plain\n\nA plain message.";
+    assert.equal((await openFile(file(mail, "mail.txt"), io)).text, mail, "no page in it");
     const letter = "MIME-Version: 1.0 is a line of this letter.\nSecond line.";
     assert.equal((await openFile(file(letter, "letter.txt"), io)).text, letter);
     const about = "Content-Type: text/html\n\n<p>is how a page starts</p>";
@@ -546,6 +616,14 @@ test("an .odt opens converted by its fonts, which styles take from the styles th
     assert.deepEqual(opened.keptFonts, ["Shree-Kan-0851"]);
     assert.equal(await openRich(file(bytes, name), io), null, "openFile reads it");
   }
+  const named = '<style:style style:name="T4" style:family="text"><style:text-properties fo:font-family="Nudi 01 e"/></style:style>';
+  const bold = '<style:style style:name="T5" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>';
+  const read = async (own: string) => (await openFile(file(await odt(odtStyle("P1", "paragraph", "F1") + odtStyle("P1", "text", "Arial") + named + bold, own), "a.odt"), io)).text;
+  assert.equal(await read('<text:p><text:span text:style-name="T4">PÀ</text:span></text:p>'), "ಕ", "a font named in the style itself");
+  assert.equal(await read('<text:p text:style-name="P1">PÀ<text:span text:style-name="T5">£À</text:span></text:p>'), "ಕನ", "a span that sets no font keeps the paragraph's");
+  assert.equal(await read('<text:p text:style-name="P1">PÀ</text:p>'), "ಕ", "a text style of the same name is another style");
+  assert.equal(await read("<text:p>One<draw:frame><draw:text-box><text:p>Box</text:p></draw:text-box></draw:frame>Two</text:p>"), "One\nBox\nTwo", "text goes on below a frame");
+  assert.equal(await read('<text:p>a<text:s text:c="99999999"/>b</text:p>'), `a${" ".repeat(1000)}b`, "spaces that would fill the memory");
   const plain = await odt('<style:default-style style:family="paragraph"><style:text-properties style:font-name="F1"/></style:default-style>', '<text:p text:style-name="Standard">PÀ</text:p>');
   assert.equal((await openFile(file(plain, "plain.odt"), io)).text, "ಕ", "a style that sets no font takes the document's default");
 });

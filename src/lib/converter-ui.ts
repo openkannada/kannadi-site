@@ -31,6 +31,8 @@ function load(): Promise<Loaded> {
 /** Text longer than this converts once typing pauses, so each key stays quick. */
 const LONG = 20_000;
 
+type Opened = { name: string; joined: Joined };
+
 function wire(root: HTMLElement): void {
   const direction = root.dataset.direction as ConverterBoxes["direction"];
   const S = JSON.parse(root.dataset.strings ?? "{}") as ConverterStrings;
@@ -48,7 +50,7 @@ function wire(root: HTMLElement): void {
   /** The clipboard as last pasted, so text pasted from Word converts by its fonts. */
   let clip = { html: "", plain: "" };
   /** A file's text as opened, until the box is edited. */
-  let opened: { name: string; joined: Joined } | null = null;
+  let opened: Opened | null = null;
   let source: string | null = null;
   let timer = 0;
 
@@ -97,62 +99,99 @@ function wire(root: HTMLElement): void {
   input.addEventListener("focus", () => {
     if (pristine) input.select();
   });
-  /** The text before the last Paste or Clear, while the box still holds what that put in. */
-  let replaced: { before: string; after: string } | null = null;
+  /** What the box held before the last Paste or Clear, with the clipboard and file it converted by, while the box still holds `after`. */
+  type Step = { before: string; clip: typeof clip; opened: Opened | null };
+  let replaced: (Step & { after: string }) | null = null;
+  /** What undo took away, while the box still holds what undo put back. */
+  let undone: (Step & { after: string }) | null = null;
   let replacing = false;
+  /** The text as the page last put it in, which the browser's history does not know. */
+  let direct: string | null = null;
+  const earlier = (): Step => ({ before: input.value, clip, opened });
 
-  /** Puts text in place of the whole box, or of the selection, as an edit the browser can undo, which fires the input event that converts it. */
+  /**
+   * Puts text in place of the whole box, or of the selection, and fires the input event that converts it. It goes in
+   * directly, since the browser's own editing command takes seconds on a few thousand lines, so undo is the page's.
+   */
   const put = (text: string, whole: boolean) => {
     input.readOnly = false;
     input.focus();
     if (whole) input.select();
-    // The browser's own editing command is undoable but slow on long text, so long text goes in directly; undo is ours.
-    if (text.length > LONG || input.value.length > LONG || !document.execCommand(text ? "insertText" : "delete", false, text)) {
-      input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
-      input.dispatchEvent(new Event("input"));
-    }
-  };
-  const replace = (text: string, whole = true) => {
-    const before = input.value;
+    input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
+    direct = input.value;
     replacing = true;
-    put(text, whole);
+    input.dispatchEvent(new Event("input"));
     replacing = false;
-    replaced = { before, after: input.value };
+  };
+  const replace = (text: string, step: Step, whole = true) => {
+    put(text, whole);
+    replaced = { ...step, after: input.value };
+  };
+  /** Puts back what a step took away, and returns the step that takes it away again. */
+  const restore = (step: Step): Step => {
+    const now = earlier();
+    clip = step.clip;
+    put(step.before, true);
+    opened = step.opened;
+    if (opened) soon();
+    return now;
+  };
+  const undo = (): boolean => {
+    if (!replaced || input.value !== replaced.after) return false;
+    const step = replaced;
+    replaced = null;
+    undone = { ...restore(step), after: input.value };
+    return true;
+  };
+  const redo = (): boolean => {
+    if (!undone || input.value !== undone.after) return false;
+    const step = undone;
+    undone = null;
+    replaced = { ...restore(step), after: input.value };
+    return true;
   };
 
-  // Safari can merge a Paste or Clear into the typing before it, so its own undo would take both away.
+  // Older steps in the browser's history would land in the wrong place in text the page put in.
+  const stale = () => input.value === direct;
+  input.addEventListener("beforeinput", (event) => {
+    if (event.inputType === "historyUndo" && (undo() || stale())) event.preventDefault();
+    if (event.inputType === "historyRedo" && (redo() || stale())) event.preventDefault();
+  });
+  // The keys too, for a browser that sends no history event, and since Safari can merge a Paste into the typing before it.
   input.addEventListener("keydown", (event) => {
-    const undo = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z";
-    if (!undo || !replaced || input.value !== replaced.after) return;
-    event.preventDefault();
-    const { before } = replaced;
-    replaced = null;
-    put(before, true);
+    const key = event.key.toLowerCase();
+    const mod = (event.ctrlKey || event.metaKey) && !event.altKey;
+    if (mod && !event.shiftKey && key === "z") {
+      if (undo() || stale()) event.preventDefault();
+    } else if ((mod && event.shiftKey && key === "z") || (event.ctrlKey && !event.altKey && key === "y")) {
+      if (redo() || stale()) event.preventDefault();
+    }
   });
 
-  /** The text before a paste the browser makes itself, so undo still works once the paste locks the box. */
-  let pasting: string | null = null;
+  /** What the box held before a paste the browser makes itself, so undo still works once the paste locks the box. */
+  let pasting: Step | null = null;
 
   input.addEventListener("paste", (event) => {
     const data = event.clipboardData;
     const plain = data?.getData("text/plain") ?? "";
     // A picture or a file has no text to convert, and the box keeps what it has.
     if (!plain) return;
+    const step = earlier();
     clip = { html: data?.getData("text/html") ?? "", plain };
     // A box that converted by its fonts takes a paste as new text in place of the old.
     if (input.readOnly) {
       event.preventDefault();
       opened = null;
-      replace(plain);
+      replace(plain, step);
     } else {
-      pasting = input.value;
+      pasting = step;
       setTimeout(() => (pasting = null));
     }
   });
   input.addEventListener("input", () => {
-    if (!replacing) replaced = null;
+    if (!replacing) replaced = undone = null;
     if (pasting !== null) {
-      replaced = { before: pasting, after: input.value };
+      replaced = { ...pasting, after: input.value };
       pasting = null;
     }
     pristine = false;
@@ -161,24 +200,32 @@ function wire(root: HTMLElement): void {
   });
 
   async function paste(): Promise<void> {
+    let read: typeof clip;
     try {
       if (navigator.clipboard.read) {
         const items = await navigator.clipboard.read();
-        const read = async (type: string) => {
+        const text = async (type: string) => {
           const item = items.find((i) => i.types.includes(type));
           return item ? (await item.getType(type)).text() : "";
         };
-        clip = { html: await read("text/html"), plain: await read("text/plain") };
+        read = { html: await text("text/html"), plain: await text("text/plain") };
       } else {
-        clip = { html: "", plain: await navigator.clipboard.readText() };
+        read = { html: "", plain: await navigator.clipboard.readText() };
       }
     } catch {
       input.focus();
       say(S.pasteHere);
       return;
     }
+    // A picture or a file has no text to convert, and the box keeps what it has.
+    if (!read.plain) {
+      input.focus();
+      return;
+    }
+    const step = earlier();
+    clip = read;
     opened = null;
-    replace(clip.plain);
+    replace(read.plain, step);
   }
 
   async function upload(file: File): Promise<void> {
@@ -250,10 +297,11 @@ function wire(root: HTMLElement): void {
     if (act === "paste") void paste();
     else if (act === "upload") picker.click();
     else if (act === "clear") {
+      const step = earlier();
       opened = null;
       source = null;
       clip = { html: "", plain: "" };
-      replace("");
+      replace("", step);
       input.focus();
     } else if (act === "copy") void copy();
     else if (act === "download") void download();

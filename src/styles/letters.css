@@ -103,7 +103,7 @@
 .numbers .say {
   @apply text-[0.9375rem];
 }
-.numbers th:first-child {
+.numbers :is(th, td):first-child {
   @apply pl-3;
 }
 /* The longest words, such as 99, fit a 360px phone without scrolling. */
@@ -115,7 +115,7 @@
   .numbers td {
     padding-inline: 0.3rem;
   }
-  .numbers th:first-child {
+  .numbers :is(th, td):first-child {
     padding-left: 0.5rem;
   }
   .numbers .word-kn {
@@ -134,4 +134,72 @@
 }
 .number-sources {
   @apply text-[0.9375rem] text-muted-foreground;
+}
+
+/* The ottakshara table: the form large, and each word on a line with how it is said and what it means. */
+.ottakshara .form {
+  font-size: 1.875rem;
+  color: var(--primary);
+}
+.ottakshara th:last-child,
+.ottakshara .words {
+  @apply text-left;
+}
+.ottakshara .words {
+  @apply align-middle;
+}
+.ottakshara .words b {
+  @apply font-medium;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+.ottakshara .rare {
+  @apply text-sm text-muted-foreground;
+}
+.arkavattu {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+
+/* Word lists: a second word for the same thing goes on its own line, level with how it is said. */
+.words .word {
+  @apply block;
+}
+.words .word-kn,
+.words .say {
+  @apply align-top;
+}
+.words .word-kn {
+  font-size: 1.375rem;
+}
+.words .word,
+.words tbody th {
+  line-height: 2.25rem;
+}
+.words tbody th {
+  @apply align-top;
+}
+.words .note {
+  @apply block pb-1 text-[0.9375rem] font-normal text-muted-foreground;
+  line-height: 1.5rem;
+}
+
+/* School grammar: each word with its meaning under it, so 2 columns fit a phone. */
+.lesson td,
+.lesson th {
+  @apply text-left align-top;
+}
+.lesson .word-kn {
+  @apply block font-medium;
+}
+.lesson .gloss {
+  @apply block text-[0.9375rem] font-normal text-muted-foreground;
+}
+.lesson .change {
+  @apply whitespace-nowrap;
+}
+.lesson .synonyms {
+  @apply flex flex-wrap gap-x-5 gap-y-2;
+}
+.lesson-kind {
+  @apply mt-8;
 }

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import type { AstroIntegration } from "astro";
 
+import { chartPath } from "../content/charts.ts";
 import { FONTS } from "../content/fonts.ts";
 import { isLibraryPath, isUnlisted } from "../content/literature/shelves.ts";
 import { PAGES } from "../content/pages.ts";
@@ -110,7 +111,11 @@ export function agentFiles(): AstroIntegration {
             const page = PAGES.find((q) => pagePath(q.slug) === p.path);
             return page ? alternates(page, PAGES, base) : [];
           };
-          await writeFile(join(dist, "sitemap.xml"), sitemap(all.map((p) => ({ loc: url(p.path), lastmod: lastmod(p), alternates: languages(p) }))));
+          const image = (p: BuiltPage) => {
+            const page = PAGES.find((q) => pagePath(q.slug) === p.path);
+            return page?.kind === "reference" && page.chart ? url(chartPath(page.chart, "png")) : undefined;
+          };
+          await writeFile(join(dist, "sitemap.xml"), sitemap(all.map((p) => ({ loc: url(p.path), lastmod: lastmod(p), alternates: languages(p), image: image(p) }))));
         }
         logger.info(`${pages.length} markdown mirrors, llms.txt and llms-full.txt${site ? `, sitemap.xml with ${pages.length + texts.length} pages` : ""}`);
       },

@@ -44,12 +44,13 @@ const links = (slugs: readonly string[]): MenuLink[] =>
   pages(slugs).map((p) => ({ href: href(pagePath(p.slug)), name: p.name, current: p.slug === current ? "page" : undefined, lang: otherLang(p) }));
 const more: { label: string; links: MenuLink[] }[] = [
   { label: T.nav.typing, links: links(NAV.typing) },
+  { label: T.nav.learn, links: links(NAV.learn) },
   { label: T.nav.converters, links: links(NAV.converters) },
   { label: T.nav.literature, links: [{ href: href(HUB), name: T.nav.library, current: `/${current}/` === HUB ? "page" : isLibraryPath(`/${current}/`) ? "true" : undefined }] },
   { label: T.nav.org, links: links(["ai-benchmark", ...NAV.org]) },
 ];
-// The menu has 3 columns; the library's one link sits above Open Kannada's pages.
-const columns = [[more[0]!], [more[1]!], [more[2]!, more[3]!]];
+// The menu has 4 columns; the library's one link sits above Open Kannada's pages.
+const columns = [[more[0]!], [more[1]!], [more[2]!], [more[3]!, more[4]!]];
 const themeLabels = JSON.stringify({ ...T.theme });
 ---
 <header class="site-header wrap-page">
@@ -291,7 +292,7 @@ const themeLabels = JSON.stringify({ ...T.theme });
     margin-top: 0.5rem;
   }
   .nav-more {
-    grid-template-columns: repeat(3, minmax(0, 12rem));
+    grid-template-columns: repeat(4, minmax(0, 12rem));
     gap: 0.25rem;
   }
   .nav-group .menu-item + .menu-label {

@@ -2,10 +2,16 @@
 import AlphabetTables from "../components/AlphabetTables.astro";
 import KagunitaTable from "../components/KagunitaTable.astro";
 import NumbersTable from "../components/NumbersTable.astro";
+import OttaksharaTable from "../components/OttaksharaTable.astro";
+import PrintableChart from "../components/PrintableChart.astro";
 import type { ReferencePage } from "../content/pages.ts";
 import { illustrationFor } from "../lib/illustrations.ts";
 import Base from "./Base.astro";
 import PageHero from "../components/PageHero.astro";
+import WordLists from "../components/WordLists.astro";
+import Lesson from "../components/Lesson.astro";
+import { LESSONS, type LessonTopic } from "../content/grammar.ts";
+import { WORD_LISTS, type Topic } from "../content/words.ts";
 import Faq from "../components/Faq.astro";
 
 interface Props {
@@ -17,9 +23,15 @@ const illo = illustrationFor(page);
 <Base page={page}>
   <PageHero page={page} illo={illo} />
   <div class="prose-kn wrap-column">
+    {page.chart && <p class="chart-link"><a href="#chart-heading">{page.chart.heading}</a></p>}
     {page.table === "alphabet" && <AlphabetTables />}
     {page.table === "kagunita" && <KagunitaTable />}
+    {page.table === "ottakshara" && <OttaksharaTable />}
     {page.table === "numbers" && <NumbersTable />}
+    {page.table in WORD_LISTS && <WordLists topic={page.table as Topic} />}
+    {page.table in LESSONS && <Lesson topic={page.table as LessonTopic} />}
+    {/* On a phone's first screen the picture would hold up the largest paint. */}
+    {page.chart && <PrintableChart chart={page.chart} />}
     <Faq faq={page.faq} lang={page.lang ?? "en"} />
   </div>
 </Base>

@@ -1,21 +1,24 @@
 ---
 import "../styles/letters.css";
 
-import { DIGITS, MANNERS, STRUCTURED, UNSTRUCTURED, VOWELS, YOGAVAHAS } from "../content/letters.ts";
+import { CONSONANTS, DIGITS, MANNERS, STRUCTURED, UNSTRUCTURED, VOWELS, YOGAVAHAS } from "../content/letters.ts";
 import { href } from "../lib/paths.ts";
 import { spellings } from "../lib/spell.ts";
 import LetterTile from "./LetterTile.astro";
 ---
 <section aria-labelledby="vowels-heading">
-  <h2 id="vowels-heading">Vowels <span lang="kn">ಸ್ವರಗಳು</span></h2>
+  <h2 id="vowels-heading">Vowels (swaragalu) <span lang="kn">ಸ್ವರಗಳು</span></h2>
+  <p>Kannada has {VOWELS.length} vowels, the swaragalu. 5 of them come in a short and a long form: <span lang="kn">ಅ ಆ</span>, <span lang="kn">ಇ ಈ</span>, <span lang="kn">ಉ ಊ</span>, <span lang="kn">ಎ ಏ</span> and <span lang="kn">ಒ ಓ</span>.</p>
   <ul class="tiles" role="list" data-cards="letters">{VOWELS.map((k) => <LetterTile letter={k} />)}</ul>
 </section>
 <section aria-labelledby="yogavaha-heading">
   <h2 id="yogavaha-heading">Yogavahas <span lang="kn">ಯೋಗವಾಹಗಳು</span></h2>
   <ul class="tiles" role="list" data-cards="letters">{YOGAVAHAS.map((k) => <LetterTile letter={k} />)}</ul>
 </section>
-<section aria-labelledby="structured-heading">
-  <h2 id="structured-heading">Structured consonants <span lang="kn">ವರ್ಗೀಯ ವ್ಯಂಜನಗಳು</span></h2>
+<section aria-labelledby="consonants-heading">
+  <h2 id="consonants-heading">Consonants (vyanjanagalu) <span lang="kn">ವ್ಯಂಜನಗಳು</span></h2>
+  <p>Kannada has {CONSONANTS.length} consonants, the vyanjanagalu: {STRUCTURED.length * MANNERS.length} structured ones in groups of 5, and {UNSTRUCTURED.length} others. When 2 of them join, the second is written as an <a href={href("/ottakshara/")}>ottakshara</a>.</p>
+  <h3 id="structured-heading">Structured consonants <span lang="kn">ವರ್ಗೀಯ ವ್ಯಂಜನಗಳು</span></h3>
   <p>5 groups by where in the mouth the sound is made, each in 5 columns by how it is said.</p>
   <div class="table-scroll">
     <table class="letters">
@@ -35,9 +38,7 @@ import LetterTile from "./LetterTile.astro";
       </tbody>
     </table>
   </div>
-</section>
-<section aria-labelledby="unstructured-heading">
-  <h2 id="unstructured-heading">Unstructured consonants <span lang="kn">ಅವರ್ಗೀಯ ವ್ಯಂಜನಗಳು</span></h2>
+  <h3 id="unstructured-heading">Unstructured consonants <span lang="kn">ಅವರ್ಗೀಯ ವ್ಯಂಜನಗಳು</span></h3>
   <ul class="tiles" role="list" data-cards="letters">{UNSTRUCTURED.map((k) => <LetterTile letter={k} />)}</ul>
 </section>
 <section aria-labelledby="digits-heading">

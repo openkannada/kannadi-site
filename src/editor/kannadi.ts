@@ -47,7 +47,7 @@ export function bestLayout(text: string): Layout {
 // Pages also ask for the fonts by the name of their program, which the converter's list of fonts leaves out.
 const PROGRAM_NAME = /^nudi$/i;
 // Baraha's fonts from before BRH Kannada, whose codes are not Nudi's.
-const OLD_BARAHA = /^(baraha[\s_-]*kan|kai[\s_-]*baraha)(?!.*uni)/i;
+const OLD_BARAHA = /^(baraha[\s_-]*(kan|vijay)|kai[\s_-]*baraha)(?!.*uni)/i;
 // Baraha's fonts for other scripts, some of which the converter's list takes for Kannada.
 const OTHER_SCRIPT = /^(brh|baraha)[\s_-]*(latin|kalidasa|braille|devanagari|sanskrit|hindi|marathi|tamil|telugu|malayalam|bengali|assamese|gujarati|gur[mu]+khi|punjabi|oriya|odia)/i;
 

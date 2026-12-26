@@ -366,7 +366,7 @@ test("a .docx and a web page read the fonts a .doc does, and leave other scripts
       assert.deepEqual([word?.text, page.text], [expected, expected], font);
     }
     for (const font of ["BRHVijay", "K-vanjre-10", "Nudi"]) assert.ok(fontLayout(font), font);
-    for (const font of ["Baraha Kan", "Baraha Kan New", "BarahaKanVedic", "Kai Baraha"]) {
+    for (const font of ["Baraha Kan", "Baraha Kan New", "BarahaKanVedic", "Baraha Vijay", "Kai Baraha"]) {
       const word = await openFile(await docx(typed(font, "PÜ")), io);
       const page = await openFile(file(`<html><body><p><font face="${font}">PÜ</font></p></body></html>`, "page.html"), io);
       for (const opened of [word, page]) assert.deepEqual([opened.text, opened.keptFonts], ["PÜ", [font]], font);

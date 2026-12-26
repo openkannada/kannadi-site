@@ -1,4 +1,4 @@
-// Draws the printable charts into public/charts, each as a PNG and an A4 PDF, and records their hashes in
+// Draws the printable charts into public/charts, each as a PNG, a small WebP for the page and an A4 PDF, and records their hashes in
 // data/charts.json: node scripts/charts.ts. Charts that have not changed are left alone. Run it after changing the letters, the chart layout or Neha Sans.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import puppeteer from "puppeteer-core";
 import sharp from "sharp";
 
-import { CHART_SIZE } from "../src/content/charts.ts";
+import { CHART_SIZE, PREVIEW_WIDTH } from "../src/content/charts.ts";
 import { CHART_FONTS, chartHash, chartHtml, CHARTS, fontFile } from "../src/lib/charts.ts";
 import { chrome } from "./browser.ts";
 
@@ -25,7 +25,7 @@ try {
   await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
   for (const file of Object.keys(CHARTS)) {
     hashes[file] = chartHash(file);
-    if (drawn[file] === hashes[file] && existsSync(join(out, `${file}.png`)) && existsSync(join(out, `${file}.pdf`))) continue;
+    if (drawn[file] === hashes[file] && [".png", ".pdf", "-preview.webp"].every((end) => existsSync(join(out, file + end)))) continue;
     await page.setContent(chartHtml(file).replace("<style>", `<style>${faces}`));
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const over = await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth]);
@@ -33,6 +33,7 @@ try {
     const shot = await page.screenshot({ type: "png" });
     const png = await sharp(shot).png({ palette: true, colours: 32, effort: 10 }).toFile(join(out, `${file}.png`));
     if (png.width !== CHART_SIZE.width || png.height !== CHART_SIZE.height) throw new Error(`${file}.png is ${png.width}x${png.height}.`);
+    await sharp(shot).resize({ width: PREVIEW_WIDTH }).webp({ quality: 45, effort: 6, smartSubsample: true }).toFile(join(out, `${file}-preview.webp`));
     await page.pdf({ path: join(out, `${file}.pdf`), format: "A4", printBackground: true, preferCSSPageSize: true });
     console.log(`public/charts/${file}.png, .pdf`);
   }

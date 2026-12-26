@@ -8,6 +8,7 @@ The texts are transcriptions by the contributors of Kannada Wikisource and Kanna
 
 - Wiki markup, editors' notes, references, footnotes, navigation lines and ornaments removed; dashes set as hyphens.
 - Text normalized to Unicode with the legacy form of kannadi's normalization profile, which also corrects the digit ೦ typed for the anusvara ಂ.
+- Letters broken by an old Nudi font conversion repaired, and layout marks removed, by the rules in `REPAIRS.md`. A text those rules cannot settle is left out until a person has read it.
 - Exact duplicates removed, keeping the first.
 - Explanations, meanings and transliterations next to proverbs and songs removed.
 

@@ -601,7 +601,7 @@ async function touch(page: Page, isMobile: boolean, position?: { x: number; y: n
   if (isMobile) await input(page).tap(at);
   else await input(page).click(at);
 }
-const selection = (page: Page) => input(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd, el.value.length]);
+const selection = (page: Page): Promise<[number, number, number]> => input(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd, el.value.length]);
 
 test("the first click or tap selects the sample, so typing replaces it, and a second click places the cursor", async ({ page, isMobile }) => {
   await page.goto("/nudi-to-unicode/");

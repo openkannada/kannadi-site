@@ -13,6 +13,7 @@ This site is part of Open Kannada. Copyright 2026 The Open Kannada Authors: ever
 | `data/words.tsv` | CC BY-SA 4.0 | See below. |
 | `data/literature/*.json` | CC BY-SA 4.0 | See below and `data/literature/RIGHTS.md`. |
 | `data/review/converter-pictures.tsv` | Excerpts | `LICENSES/LicenseRef-Excerpts.txt`. See below. |
+| `test/fixtures/word-sources.tsv`, `test/fixtures/grammar-sources.tsv` | ODbL 1.0 | Short meanings from Alar by V. Krishna, https://alar.ink, to check the vocabulary and grammar pages against. |
 | Fonts in `src/fonts/` | SIL Open Font License 1.1 | See below. |
 
 `REUSE.toml` records the same thing per path, and `reuse lint` checks that every file is covered.

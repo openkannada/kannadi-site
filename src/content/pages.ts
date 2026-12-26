@@ -4,8 +4,11 @@
 import type { TypingMode } from "../editor/text.ts";
 import type { Lang } from "../i18n/core.ts";
 import type { IllustrationName } from "../lib/illustrations.ts";
+import type { PageChart } from "./charts.ts";
 import { TAGLINE } from "./story.ts";
 import { SPELLER_CREDITS } from "./credits.ts";
+import type { LessonTopic } from "./grammar.ts";
+import type { Topic } from "./words.ts";
 import { CONSONANTS, SIGNS, VOWELS, YOGAVAHAS } from "./letters.ts";
 import { FONTQA, FONTQA_DATA, FONTS, LETTER_NAMES, NUDI_ZIP, SHAPING_CASES, STYLE_NAMES, weightText, type Font } from "./fonts.ts";
 
@@ -92,7 +95,15 @@ export interface PracticePage extends PageBase {
 /** A page to read and look things up in, with no editor. */
 export interface ReferencePage extends PageBase {
   kind: "reference";
-  table: "alphabet" | "kagunita";
+  table: "alphabet" | "kagunita" | "ottakshara" | "numbers" | Topic | LessonTopic;
+  /** The 4 characters in the illustration, when the page is not about vowel signs. */
+  tiles?: string[];
+  chart?: PageChart;
+}
+
+/** A guide in pictures, whose words are in whatsapp.ts. */
+export interface GuidePage extends PageBase {
+  kind: "guide";
 }
 
 /** A page about Open Kannada itself, with no editor or chart. */
@@ -188,7 +199,7 @@ export interface ScorecardPage extends PageBase {
   quarter: string;
 }
 
-export type Page = ToolPage | PracticePage | ReferencePage | InfoPage | HomePage | ProjectPage | ScorecardPage | FontsPage | FontPage;
+export type Page = ToolPage | PracticePage | ReferencePage | GuidePage | InfoPage | HomePage | ProjectPage | ScorecardPage | FontsPage | FontPage;
 
 const PRIVATE: Faq = {
   q: "Is my text uploaded anywhere?",
@@ -205,7 +216,7 @@ const PRIVATE_BOXES: Faq = {
 };
 const CHECKED_BOXES: Faq = {
   q: CHECKED.q,
-  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees English words; paste from Word or upload the file to keep English as it is.",
+  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees an English word longer than 3 letters or written in capitals; paste from Word or upload the Word file to keep English as it is.",
 };
 const BACK_TO_NUDI_BOXES: Faq = {
   q: "Can it convert Unicode back to Nudi?",
@@ -227,7 +238,7 @@ const OPEN_SOURCE: Faq = {
 const TYPING_LINK = '<a href="/english-to-kannada-typing/">English to Kannada typing</a>';
 
 /** The credit Alar's ODbL asks for, word for word, on every page and download that uses it. */
-const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
+export const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
 const SPELL_REPO = "https://github.com/openkannada/kannada-spell-rs";
 const SPELLING: Faq = {
   q: "How does spell check work?",
@@ -238,7 +249,7 @@ const SOON_KN = "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ.";
 const MIT = "https://opensource.org/license/mit";
 const APACHE = "https://www.apache.org/licenses/LICENSE-2.0";
 const ODBL = "https://opendatacommons.org/licenses/odbl/1-0/";
-const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
+export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 const OFL = "https://openfontlicense.org/open-font-license-official-text/";
 
 const NEHA_RELEASE = "https://github.com/openkannada/neha-fonts/releases";
@@ -612,6 +623,10 @@ export const ALL_PAGES: Page[] = [
         a: "Type here, then choose <b>Save</b> and <b>Word document</b>, or <b>Copy all</b> and paste into Word. To type straight into Word, add a Kannada keyboard to the computer: on Windows, Settings, Time and language, Language and region, Add a language, Kannada, which includes a phonetic keyboard; on a Mac, System Settings, Keyboard, Input Sources, Kannada. Set the text in a Unicode Kannada font such as <a href=\"/fonts/\">Neha Sans</a>, Nirmala UI or Tunga.",
       },
       {
+        q: "How do I type Kannada in WhatsApp?",
+        a: 'Add a Kannada keyboard to your phone, once, and type right in the chat. <a href="/type-kannada-in-whatsapp/">Type Kannada in WhatsApp</a> shows it in pictures for Android and iPhone.',
+      },
+      {
         q: "Can I type Kannada on my phone here?",
         a: "Yes. Phone keyboards that suggest words commit each word with its space, and the word turns into Kannada at that moment.",
       },
@@ -671,6 +686,33 @@ export const ALL_PAGES: Page[] = [
     keywords: "english to kannada typing 49,500; kannada transliteration 135,000",
   },
   {
+    slug: "type-kannada-in-whatsapp",
+    twin: "kn/type-kannada-in-whatsapp",
+    kind: "guide",
+    name: "Kannada in WhatsApp",
+    title: "How to type Kannada in WhatsApp on Android and iPhone",
+    description:
+      "How to type Kannada in WhatsApp, in pictures. Add the free Kannada keyboard your phone already has, then type in English letters, tap Kannada letters or speak.",
+    h1: "How to type Kannada in WhatsApp",
+    intro: "To type Kannada in WhatsApp, add a Kannada keyboard to your phone. It is free, and you do it once. Follow the pictures and tap where you see the blue ring.",
+    faq: [
+      {
+        q: "How do I go back to English?",
+        a: "On Android, press the space bar, hold it, and tap <b>English</b>. On an iPhone, press the globe, hold it, and tap <b>English</b>.",
+      },
+      {
+        q: "Can the other person read my Kannada?",
+        a: "Yes. They don't need a Kannada keyboard to read it.",
+      },
+      {
+        q: "How do I type Kannada in WhatsApp on a computer?",
+        a: 'Type it on the <a href="/kannada-typing/">Kannada typing</a> page, choose <b>Copy all</b>, and paste it into WhatsApp.',
+      },
+    ],
+    og: { from: "namaskara", to: "ನಮಸ್ಕಾರ" },
+    keywords: "how to type kannada in whatsapp 14,800",
+  },
+  {
     slug: "kannada-keyboard",
     kind: "practice",
     widget: "keyboard",
@@ -708,6 +750,10 @@ export const ALL_PAGES: Page[] = [
       {
         q: "Can I practice for a Kannada typing test here?",
         a: 'Yes. The <a href="/kannada-typing-test/">Kannada typing test</a> times you on a Kannada passage with this layout and gives your words a minute and accuracy.',
+      },
+      {
+        q: "How do I type Kannada in WhatsApp?",
+        a: 'On a phone, add its Kannada keyboard and type right in the chat: <a href="/type-kannada-in-whatsapp/">Type Kannada in WhatsApp</a> shows it in pictures. On a computer, type here, choose <b>Copy</b> and paste it into WhatsApp.',
       },
       {
         q: "I do not know KGP. Can I type Kannada another way?",
@@ -781,14 +827,24 @@ export const ALL_PAGES: Page[] = [
     slug: "kannada-alphabet",
     kind: "reference",
     name: "Kannada alphabet",
-    title: "Kannada alphabet: vowels, consonants and how to type each letter",
+    title: "Kannada alphabet (varnamale): vowels, consonants and a chart to print",
     description:
-      "The Kannada alphabet in 1 page: 13 vowels, 2 yogavahas and 34 consonants, each with its Baraha and ISO 15919 spelling, plus Kannada digits.",
+      "The Kannada alphabet in 1 page: 13 vowels (swaragalu), 2 yogavahas and 34 consonants (vyanjanagalu), with a chart to print as a PDF or image.",
     h1: "Kannada alphabet",
     intro:
-      'The Kannada alphabet, <span lang="kn">ವರ್ಣಮಾಲೆ</span>, has 49 letters in common use: 13 vowels, 2 yogavahas written <span lang="kn">ಅಂ</span> and <span lang="kn">ಅಃ</span>, and 34 consonants. Each letter below shows how to type it in Baraha letters and how it is written in ISO 15919.',
+      'The Kannada alphabet, or varnamale (<span lang="kn">ವರ್ಣಮಾಲೆ</span>), has 49 letters in common use: 13 vowels, 2 yogavahas written <span lang="kn">ಅಂ</span> and <span lang="kn">ಅಃ</span>, and 34 consonants. Each letter below shows how to type it in Baraha letters and how it is written in ISO 15919.',
     table: "alphabet",
+    chart: {
+      file: "kannada-alphabet-chart",
+      heading: "Kannada alphabet chart to print",
+      text: "All 49 letters and the 10 digits on 1 A4 page, each letter with its ISO 15919 spelling. Free to print and share.",
+      alt: "Kannada alphabet chart (varnamale): 13 vowels, 2 yogavahas, 34 consonants in their groups and the digits 0 to 9, each with its spelling in English letters",
+    },
     faq: [
+      {
+        q: "What is the Kannada alphabet called in Kannada?",
+        a: 'Varnamale, written <span lang="kn">ವರ್ಣಮಾಲೆ</span>. The vowels are the swaragalu (<span lang="kn">ಸ್ವರಗಳು</span>) and the consonants are the vyanjanagalu (<span lang="kn">ವ್ಯಂಜನಗಳು</span>).',
+      },
       {
         q: "How many letters are in the Kannada alphabet?",
         a: "49 in common use: 13 vowels (<span lang=\"kn\">ಸ್ವರಗಳು</span>), 2 yogavahas (<span lang=\"kn\">ಯೋಗವಾಹಗಳು</span>) and 34 consonants (<span lang=\"kn\">ವ್ಯಂಜನಗಳು</span>). Older lists add letters that are rare today, such as <span lang=\"kn\">ೠ</span>, <span lang=\"kn\">ಌ</span>, <span lang=\"kn\">ೞ</span> and <span lang=\"kn\">ಱ</span>.",
@@ -817,13 +873,19 @@ export const ALL_PAGES: Page[] = [
     slug: "kagunita",
     kind: "reference",
     name: "Kagunita",
-    title: "Kannada kagunita chart: every consonant with every vowel sign",
+    title: "Kannada kagunita chart: every letter, with a PDF to print",
     description:
-      "The full Kannada kagunita chart: all 34 consonants with every vowel sign, ಂ, ಃ and the virama, each with its Baraha spelling for typing.",
+      "The full Kannada kagunita chart: all 34 consonants with every vowel sign, ಂ, ಃ and the virama. Print it as an A4 PDF or save the image.",
     h1: "Kannada kagunita",
     intro:
       'The Kannada kagunita, <span lang="kn">ಕಾಗುಣಿತ</span>, is the table of every consonant joined with every vowel sign and the yogavahas: <span lang="kn">ಕ</span>, <span lang="kn">ಕಾ</span>, <span lang="kn">ಕಿ</span>, <span lang="kn">ಕೀ</span> and on to <span lang="kn">ಕಃ</span> and <span lang="kn">ಕ್</span>. The chart below has all 34 consonants, each letter with its Baraha spelling for typing.',
     table: "kagunita",
+    chart: {
+      file: "kannada-kagunita-chart",
+      heading: "Kagunita chart to print",
+      text: "All 34 consonants with every vowel sign on 1 A4 page. Read across for 1 consonant and down for 1 vowel. Free to print and share.",
+      alt: "Kannada kagunita chart: every consonant from ಕ to ಳ with each vowel sign, ಂ, ಃ and the virama",
+    },
     faq: [
       {
         q: "What is kagunita?",
@@ -844,6 +906,369 @@ export const ALL_PAGES: Page[] = [
     ],
     og: { from: "ka kā ki kī", to: "ಕ ಕಾ ಕಿ ಕೀ" },
     keywords: "kannada kagunita 27,100; kagunita 8,100",
+  },
+  {
+    slug: "ottakshara",
+    kind: "reference",
+    name: "Ottakshara",
+    title: "Kannada ottakshara chart: all 34, with words that use each",
+    description:
+      "The Kannada ottakshara of all 34 consonants, with everyday words that use each one, how to write them, the arkavattu, and a chart to print as an A4 PDF.",
+    h1: "Kannada ottakshara",
+    intro:
+      'A Kannada ottakshara, <span lang="kn">ಒತ್ತಕ್ಷರ</span>, is the small form a consonant takes under another consonant when no vowel comes between them, like the second <span lang="kn">ಕ</span> in <span lang="kn">ಅಕ್ಕಿ</span>, rice. Each of the 34 consonants has 1.',
+    table: "ottakshara",
+    tiles: ["ಕ್ಕ", "ತ್ತ", "ನ್ನ", "ಲ್ಲ"],
+    chart: {
+      file: "kannada-ottakshara-chart",
+      heading: "Ottakshara chart to print",
+      text: "All 34 ottaksharas and the arkavattu on 1 A4 page, each with a word that uses it. Free to print and share.",
+      alt: "Kannada ottakshara chart: the 34 consonants from ಕ to ಳ, each with its subscript form and a word that uses it, and the arkavattu for ರ್",
+    },
+    faq: [
+      {
+        q: "What is the difference between an ottakshara and a kagunita letter?",
+        a: 'An ottakshara joins 2 consonants: <span lang="kn">ಕ್</span> and <span lang="kn">ಕ</span> make <span lang="kn">ಕ್ಕ</span>. A <a href="/kagunita/">kagunita</a> letter joins a consonant and a vowel: <span lang="kn">ಕ್</span> and <span lang="kn">ಇ</span> make <span lang="kn">ಕಿ</span>. <span lang="kn">ಕ್ಕಿ</span> has both.',
+      },
+      {
+        q: "Which ottaksharas are rare?",
+        a: 'Those of <span lang="kn">ಝ</span>, <span lang="kn">ಢ</span> and <span lang="kn">ಹ</span> are in only a few words, and we found no word with that of <span lang="kn">ಙ</span>. The others are in everyday words.',
+      },
+      {
+        q: "Why do 2 consonants meet when words join?",
+        a: 'Often a letter changes to match the next one: <span lang="kn">ಸತ್ + ಜನ</span> gives <span lang="kn">ಸಜ್ಜನ</span>, a good person. This is called sandhi, and the <a href="/kannada-sandhi/">Kannada sandhi</a> page has the rules.',
+      },
+      {
+        q: "How do I type an ottakshara?",
+        a: 'Type the consonants with no vowel between them. In the editor, choose <b>Baraha</b>: <kbd>akki</kbd> gives <span lang="kn">ಅಕ್ಕಿ</span>, <kbd>pustaka</kbd> gives <span lang="kn">ಪುಸ್ತಕ</span> and <kbd>sUrya</kbd> gives <span lang="kn">ಸೂರ್ಯ</span>. To type whole words the way they sound, see '+TYPING_LINK+'.',
+      },
+      {
+        q: "Where are the full letters?",
+        a: 'The vowels and consonants are on the <a href="/kannada-alphabet/">Kannada alphabet</a> page.',
+      },
+    ],
+    og: { from: "akki amma", to: "ಅಕ್ಕಿ ಅಮ್ಮ" },
+    keywords: "ottakshara and kannada ottakshara 12,300",
+  },
+  {
+    slug: "kannada-numbers",
+    kind: "reference",
+    name: "Kannada numbers",
+    title: "Kannada numbers 1 to 100: digits, words and how to say them",
+    description:
+      "Kannada numbers from 1 to 100, each in Kannada digits, in words and in English letters to say it, then how the numbers above 100 are formed, up to 1 crore.",
+    h1: "Kannada numbers 1 to 100",
+    intro:
+      'Here are the Kannada numbers from 1 to 100, each with its digits, its word and how to say it. 1 is <span lang="kn">೧</span>, <span lang="kn">ಒಂದು</span>, said ondu, and 100 is <span lang="kn">೧೦೦</span>, <span lang="kn">ನೂರು</span>, said nūru.',
+    table: "numbers",
+    tiles: ["೧", "೨", "೩", "೪"],
+    faq: [
+      {
+        q: "What is 0 in Kannada?",
+        a: '0 is <span lang="kn">೦</span>, and its word is <span lang="kn">ಸೊನ್ನೆ</span>, said sonne.',
+      },
+      {
+        q: "How do I count people in Kannada?",
+        a: 'People have number words of a different form: <span lang="kn">ಒಬ್ಬ</span> for 1 person, <span lang="kn">ಇಬ್ಬರು</span> for 2, <span lang="kn">ಮೂವರು</span> for 3, <span lang="kn">ನಾಲ್ವರು</span> for 4 and <span lang="kn">ಐವರು</span> for 5. For a larger number, put <span lang="kn">ಜನ</span>, people, after it: <span lang="kn">ಹತ್ತು ಜನ</span> is 10 people.',
+      },
+      {
+        q: "How do I say 1st, 2nd and 3rd?",
+        a: 'Replace the final <span lang="kn">ು</span> with <span lang="kn">ನೇ</span>: <span lang="kn">ಎರಡು</span> becomes <span lang="kn">ಎರಡನೇ</span>, 2nd, and <span lang="kn">ಮೂರು</span> becomes <span lang="kn">ಮೂರನೇ</span>, 3rd. 1st is usually <span lang="kn">ಮೊದಲನೇ</span>, and <span lang="kn">ಒಂದನೇ</span> is also used.',
+      },
+      {
+        q: "Where are the Kannada letters?",
+        a: 'The vowels and consonants are on the <a href="/kannada-alphabet/">Kannada alphabet</a> page, and every consonant with every vowel sign is on the <a href="/kagunita/">kagunita</a> page.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/days-in-kannada/">days</a>, <a href="/months-in-kannada/">months</a>, <a href="/colors-in-kannada/">colors</a>, <a href="/fruits-in-kannada/">fruits</a>, <a href="/vegetables-in-kannada/">vegetables</a> and <a href="/animals-in-kannada/">animals</a>.',
+      },
+    ],
+    og: { from: "1 2 3 100", to: "೧ ೨ ೩ ೧೦೦" },
+    keywords: "kannada numbers 22,200; kannada numbers 1 to 100 5,400",
+  },
+  {
+    slug: "months-in-kannada",
+    kind: "reference",
+    name: "Months",
+    title: "Months in Kannada: January to December and the Hindu months",
+    description:
+      "The 12 months in Kannada, January to December, and the 12 months of the Hindu calendar from Chaitra to Phalguna, each in Kannada script with how to say it.",
+    h1: "Months in Kannada",
+    intro:
+      'The months in Kannada are the English names written in Kannada script, from <span lang="kn">ಜನವರಿ</span>, January, to <span lang="kn">ಡಿಸೆಂಬರ್</span>, December. Below them are the months of the Hindu calendar, from <span lang="kn">ಚೈತ್ರ</span> to <span lang="kn">ಫಾಲ್ಗುಣ</span>. A month is <span lang="kn">ತಿಂಗಳು</span>, said tiṅgaḷu.',
+    table: "months",
+    tiles: ["ಚೈತ್ರ", "ವೈಶಾಖ", "ಶ್ರಾವಣ", "ಕಾರ್ತಿಕ"],
+    faq: [
+      {
+        q: "How do I say this month in Kannada?",
+        a: 'Say <span lang="kn">ಈ ತಿಂಗಳು</span>, ī tiṅgaḷu.',
+      },
+      {
+        q: "Which Hindu month is Ugadi in?",
+        a: 'Ugadi is the first day of <span lang="kn">ಚೈತ್ರ</span>, the first month, in March or April.',
+      },
+      {
+        q: "What are the days of the week?",
+        a: 'They are on the <a href="/days-in-kannada/">days in Kannada</a> page, from Sunday to Saturday.',
+      },
+    ],
+    og: { from: "January", to: "ಜನವರಿ" },
+    keywords: "months in kannada 4,400",
+  },
+  {
+    slug: "days-in-kannada",
+    kind: "reference",
+    name: "Days of the week",
+    title: "Days of the week in Kannada, Sunday to Saturday",
+    description:
+      "The 7 days of the week in Kannada, from ಭಾನುವಾರ, Sunday, to ಶನಿವಾರ, Saturday, with how to say each one, what it is named after, and today, tomorrow and yesterday.",
+    h1: "Days of the week in Kannada",
+    intro:
+      'The days of the week in Kannada all end in <span lang="kn">ವಾರ</span>, from <span lang="kn">ಭಾನುವಾರ</span>, Sunday, to <span lang="kn">ಶನಿವಾರ</span>, Saturday. <span lang="kn">ವಾರ</span> by itself also means a week.',
+    table: "days",
+    tiles: ["ಭಾನು", "ಸೋಮ", "ಬುಧ", "ಶನಿ"],
+    faq: [
+      {
+        q: "What is the first day of the week?",
+        a: 'Sunday, <span lang="kn">ಭಾನುವಾರ</span>. Saturday, <span lang="kn">ಶನಿವಾರ</span>, is the 7th.',
+      },
+      {
+        q: "Why does Sunday have 2 names?",
+        a: 'Both begin with a word for the sun: <span lang="kn">ಭಾನು</span> and <span lang="kn">ಆದಿತ್ಯ</span>. <span lang="kn">ಭಾನುವಾರ</span> is the one phones and calendars show.',
+      },
+      {
+        q: "What are the months?",
+        a: 'January to December and the 12 Hindu months are on the <a href="/months-in-kannada/">months in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Sunday", to: "ಭಾನುವಾರ" },
+    keywords: "days in kannada 1,900",
+  },
+  {
+    slug: "fruits-in-kannada",
+    kind: "reference",
+    name: "Fruits",
+    title: "Fruit names in Kannada and English, with how to say them",
+    description:
+      "Fruit names in Kannada and English: mango is ಮಾವು, apple is ಸೇಬು and watermelon is ಕಲ್ಲಂಗಡಿ. 19 fruits in Kannada script, each with how to say it.",
+    h1: "Fruit names in Kannada",
+    intro:
+      'Here are 19 fruit names in Kannada, with how to say each one. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
+    table: "fruits",
+    tiles: ["ಮಾವು", "ಸೇಬು", "ಹಲಸು", "ನಿಂಬೆ"],
+    faq: [
+      {
+        q: "When do I add ಹಣ್ಣು to a name?",
+        a: 'To speak of the fruit rather than the tree: <span lang="kn">ಬಾಳೆ</span> is the banana plant or its fruit, and <span lang="kn">ಬಾಳೆಹಣ್ಣು</span> is the fruit. Mango becomes <span lang="kn">ಮಾವಿನ ಹಣ್ಣು</span>, māvina haṇṇu.',
+      },
+      {
+        q: "What is a raw fruit called?",
+        a: '<span lang="kn">ಕಾಯಿ</span>, said kāyi. The same word ends many vegetable names, such as <span lang="kn">ಸೌತೆಕಾಯಿ</span>, cucumber.',
+      },
+      {
+        q: "Where are the vegetables?",
+        a: 'On the <a href="/vegetables-in-kannada/">vegetable names in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Mango", to: "ಮಾವು" },
+    keywords: "fruits name in kannada 2,900",
+  },
+  {
+    slug: "vegetables-in-kannada",
+    kind: "reference",
+    name: "Vegetables",
+    title: "Vegetable names in Kannada and English, with how to say them",
+    description:
+      "Vegetable names in Kannada and English: onion is ಈರುಳ್ಳಿ, potato is ಆಲೂಗಡ್ಡೆ and okra is ಬೆಂಡೆಕಾಯಿ. 27 vegetables in Kannada script, each with how to say it.",
+    h1: "Vegetable names in Kannada",
+    intro:
+      'Here are 27 vegetable names in Kannada, with how to say each one. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
+    table: "vegetables",
+    tiles: ["ಕೋಸು", "ಬದನೆ", "ಬೆಂಡೆ", "ಶುಂಠಿ"],
+    faq: [
+      {
+        q: "Why do so many names end in ಕಾಯಿ?",
+        a: '<span lang="kn">ಕಾಯಿ</span> is an unripe fruit or a pod. Vegetables that grow as one have it at the end: <span lang="kn">ಬದನೆಕಾಯಿ</span>, eggplant, and <span lang="kn">ನುಗ್ಗೆಕಾಯಿ</span>, drumstick. Many people also say the short name, such as <span lang="kn">ಬದನೆ</span>.',
+      },
+      {
+        q: "Where are the fruits?",
+        a: 'On the <a href="/fruits-in-kannada/">fruit names in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Onion", to: "ಈರುಳ್ಳಿ" },
+    keywords: "vegetables name in kannada 2,400",
+  },
+  {
+    slug: "colors-in-kannada",
+    kind: "reference",
+    name: "Colors",
+    title: "Colors in Kannada and English, with how to say them",
+    description:
+      "Colors in Kannada and English: red is ಕೆಂಪು, blue is ನೀಲಿ and green is ಹಸಿರು. 12 color names in Kannada script, each with how to say it and use it.",
+    h1: "Colors in Kannada",
+    intro:
+      'Here are 12 colors in Kannada, with how to say each one. A color is <span lang="kn">ಬಣ್ಣ</span>, said baṇṇa.',
+    table: "colors",
+    tiles: ["ಕೆಂಪು", "ನೀಲಿ", "ಬಿಳಿ", "ಕಪ್ಪು"],
+    faq: [
+      {
+        q: "How do I use a color with a noun?",
+        a: 'Put it before the noun, as in English: <span lang="kn">ಕೆಂಪು ಹೂವು</span>, kempu hūvu, is a red flower.',
+      },
+      {
+        q: "Which colors take the word ಬಣ್ಣ?",
+        a: 'The ones named after a fruit or a flower. <span lang="kn">ಕಿತ್ತಳೆ</span> is also the orange, <span lang="kn">ನೇರಳೆ</span> the jamun and <span lang="kn">ಗುಲಾಬಿ</span> the rose, so <span lang="kn">ಕಿತ್ತಳೆ ಬಣ್ಣ</span>, kittaḷe baṇṇa, makes it clear you mean the color.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/fruits-in-kannada/">fruits</a>, <a href="/animals-in-kannada/">animals</a>, <a href="/days-in-kannada/">days</a> and <a href="/kannada-numbers/">numbers</a>.',
+      },
+    ],
+    og: { from: "Red", to: "ಕೆಂಪು" },
+    keywords: "colours in kannada 1,300",
+  },
+  {
+    slug: "animals-in-kannada",
+    kind: "reference",
+    name: "Animals",
+    title: "Animal names in Kannada and English, with how to say them",
+    description:
+      "Animal names in Kannada and English: dog is ನಾಯಿ, cat is ಬೆಕ್ಕು and elephant is ಆನೆ. 38 animals and birds in Kannada script, each with how to say it.",
+    h1: "Animal names in Kannada",
+    intro:
+      'Here are 38 animal names in Kannada, birds and fish included, with how to say each one. An animal is <span lang="kn">ಪ್ರಾಣಿ</span>, said prāṇi.',
+    table: "animals",
+    tiles: ["ಆನೆ", "ಹುಲಿ", "ನಾಯಿ", "ಹಸು"],
+    faq: [
+      {
+        q: "How do I say more than 1 animal?",
+        a: 'Add <span lang="kn">ಗಳು</span>: <span lang="kn">ಆನೆ</span> is an elephant and <span lang="kn">ಆನೆಗಳು</span>, ānegaḷu, are elephants.',
+      },
+      {
+        q: "What is a young animal called?",
+        a: '<span lang="kn">ಮರಿ</span>, said mari, for most animals: <span lang="kn">ಆನೆ ಮರಿ</span> is a baby elephant. A calf is <span lang="kn">ಕರು</span>, karu.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/colors-in-kannada/">colors</a>, <a href="/fruits-in-kannada/">fruits</a>, <a href="/vegetables-in-kannada/">vegetables</a> and <a href="/kannada-numbers/">numbers</a>.',
+      },
+    ],
+    og: { from: "Elephant", to: "ಆನೆ" },
+    keywords: "animals name in kannada 1,000",
+  },
+  {
+    slug: "opposite-words-in-kannada",
+    held: true,
+    kind: "reference",
+    name: "Opposite words",
+    title: "Opposite words in Kannada, with English meanings",
+    description:
+      "Opposite words in Kannada with English meanings: ದೊಡ್ಡ and ಚಿಕ್ಕ, ಹಗಲು and ರಾತ್ರಿ, ನ್ಯಾಯ and ಅನ್ಯಾಯ. 51 pairs, the prefixes that make opposites, and a short test.",
+    h1: "Opposite words in Kannada",
+    intro:
+      'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>.',
+    table: "opposites",
+    tiles: ["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"],
+    faq: [
+      {
+        q: "Can a word have more than 1 opposite?",
+        a: 'Yes. <span lang="kn">ಆದಿ</span>, beginning, has <span lang="kn">ಅಂತ್ಯ</span>, end, and also <span lang="kn">ಅನಾದಿ</span>, without a beginning. The class 5 textbook gives <span lang="kn">ಅನಾದಿ</span>.',
+      },
+      {
+        q: "Does every word starting with ಅ mean the opposite of something?",
+        a: 'No. In <span lang="kn">ಅರಮನೆ</span>, palace, and <span lang="kn">ಅಡವಿ</span>, forest, the <span lang="kn">ಅ</span> is part of the word.',
+      },
+      {
+        q: "Where are words with the same meaning?",
+        a: 'On the <a href="/synonyms-in-kannada/">synonyms in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Big, small", to: "ದೊಡ್ಡ, ಚಿಕ್ಕ" },
+    keywords: "opposite words in kannada 5,400",
+  },
+  {
+    slug: "synonyms-in-kannada",
+    kind: "reference",
+    name: "Synonyms",
+    title: "Synonyms in Kannada: words with the same meaning",
+    description:
+      "Synonyms in Kannada for 37 everyday words: the sun is ಸೂರ್ಯ, ರವಿ and ನೇಸರು, and a flower is ಹೂವು, ಪುಷ್ಪ and ಕುಸುಮ. With how to say each word and a short test.",
+    h1: "Synonyms in Kannada",
+    intro:
+      'These synonyms in Kannada are for everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The everyday word comes first in each group.',
+    table: "synonyms",
+    tiles: ["ರವಿ", "ಶಶಿ", "ಜಲ", "ವನ"],
+    faq: [
+      {
+        q: "Why does Kannada have so many words for 1 thing?",
+        a: 'Many came from Sanskrit and are used next to the Kannada word: <span lang="kn">ಮರ</span> is Kannada and <span lang="kn">ವೃಕ್ಷ</span> is Sanskrit, and both are a tree.',
+      },
+      {
+        q: "Can I swap one for another in a sentence?",
+        a: 'Often, but the tone changes. <span lang="kn">ನೀರು</span> is the water you drink. <span lang="kn">ಜಲ</span> and <span lang="kn">ಉದಕ</span> are for poems, prayers and formal writing.',
+      },
+    ],
+    og: { from: "Flower", to: "ಹೂವು, ಪುಷ್ಪ" },
+    keywords: "synonyms in kannada 1,000",
+  },
+  {
+    slug: "kannada-sandhi",
+    kind: "reference",
+    name: "Sandhi",
+    title: "Kannada sandhi: the 10 kinds, with rules and examples",
+    description:
+      "Kannada sandhi explained in plain English: ಲೋಪ, ಆಗಮ and ಆದೇಶ, and the 7 Sanskrit sandhis, each with its rule, worked examples and a short test.",
+    h1: "Kannada sandhi",
+    intro:
+      'Kannada sandhi is the change in sound when 2 words or parts of words join: <span lang="kn">ಮಳೆ</span>, rain, and <span lang="kn">ಕಾಲ</span>, season, make <span lang="kn">ಮಳೆಗಾಲ</span>. School grammar has 10 kinds, 3 Kannada and 7 Sanskrit.',
+    table: "sandhi",
+    tiles: ["ಲೋಪ", "ಗುಣ", "ಯಣ್", "+"],
+    faq: [
+      {
+        q: "Which sandhis are vowel sandhis?",
+        a: '6 of them: <span lang="kn">ಲೋಪ, ಆಗಮ, ಸವರ್ಣದೀರ್ಘ, ಗುಣ, ವೃದ್ಧಿ</span> and <span lang="kn">ಯಣ್</span>. They are called <span lang="kn">ಸ್ವರಸಂಧಿ</span>. The other 4, <span lang="kn">ಆದೇಶ, ಜಶ್ತ್ವ, ಶ್ಚುತ್ವ</span> and <span lang="kn">ಅನುನಾಸಿಕ</span>, are consonant sandhis, <span lang="kn">ವ್ಯಂಜನಸಂಧಿ</span>.',
+      },
+      {
+        q: "What is the difference between ಆದೇಶ and ಜಶ್ತ್ವ?",
+        a: 'Look at which word changes. In <span lang="kn">ಆದೇಶ</span> it is the start of the second word: <span lang="kn">ಮಳೆ + ಕಾಲ = ಮಳೆಗಾಲ</span>. In <span lang="kn">ಜಶ್ತ್ವ</span> it is the end of the first: <span lang="kn">ವಾಕ್ + ದೇವಿ = ವಾಗ್ದೇವಿ</span>.',
+      },
+      {
+        q: "What is the difference between sandhi and samasa?",
+        a: 'Sandhi is about the sounds where 2 words meet. <a href="/kannada-samasa/">Samasa</a> is about the meaning of the new word. 1 word can show both: <span lang="kn">ಮಳೆಗಾಲ</span> is an <span lang="kn">ಆದೇಶಸಂಧಿ</span> and a <span lang="kn">ತತ್ಪುರುಷ ಸಮಾಸ</span>.',
+      },
+    ],
+    og: { from: "ಮಳೆ + ಕಾಲ", to: "ಮಳೆಗಾಲ" },
+    keywords: "kannada sandhi 1,900",
+  },
+  {
+    slug: "kannada-samasa",
+    kind: "reference",
+    name: "Samasa",
+    title: "Kannada samasa: the 8 kinds, with rules and examples",
+    description:
+      "Kannada samasa explained in plain English: the 8 kinds from ತತ್ಪುರುಷ to ಗಮಕ, how to split a compound word, worked examples and a short test.",
+    h1: "Kannada samasa",
+    intro:
+      'A Kannada samasa is 2 or more words joined into 1 by their meaning: <span lang="kn">ಅರಸನ ಮನೆ</span>, the king\'s house, becomes <span lang="kn">ಅರಮನೆ</span>, a palace. School grammar has 8 kinds.',
+    table: "samasa",
+    tiles: ["ಅರ", "ಮನೆ", "ಅಂ", "ಗೈ"],
+    faq: [
+      {
+        q: "How do I tell ದ್ವಿಗು from ಬಹುವ್ರೀಹಿ when both start with a number?",
+        a: 'Ask what the word names. <span lang="kn">ಮುಕ್ಕಣ್ಣು</span>, 3 eyes, names the eyes, so it is <span lang="kn">ದ್ವಿಗು</span>. <span lang="kn">ಮುಕ್ಕಣ್ಣ</span>, the one with 3 eyes, names Shiva, so it is <span lang="kn">ಬಹುವ್ರೀಹಿ</span>.',
+      },
+      {
+        q: "How do I tell ತತ್ಪುರುಷ from ಕರ್ಮಧಾರಯ?",
+        a: 'Split the word. If the first part is a noun with a case ending, such as <span lang="kn">ಅರಸನ</span>, it is <span lang="kn">ತತ್ಪುರುಷ</span>. If it describes the second part, such as <span lang="kn">ಹಿರಿದು</span>, big, it is <span lang="kn">ಕರ್ಮಧಾರಯ</span>.',
+      },
+      {
+        q: "Why do the letters change when the words join?",
+        a: 'That is <a href="/kannada-sandhi/">sandhi</a>. In <span lang="kn">ಹೊಸಗನ್ನಡ</span> the <span lang="kn">ಕ</span> of <span lang="kn">ಕನ್ನಡ</span> becomes <span lang="kn">ಗ</span>.',
+      },
+    ],
+    og: { from: "ಅರಸನ + ಮನೆ", to: "ಅರಮನೆ" },
+    keywords: "samasa in kannada 1,000",
   },
   {
     slug: "fonts",
@@ -1805,6 +2230,35 @@ export const ALL_PAGES: Page[] = [
     keywords: "",
   },
   {
+    slug: "kn/type-kannada-in-whatsapp",
+    lang: "kn",
+    twin: "type-kannada-in-whatsapp",
+    needsReview: true,
+    kind: "guide",
+    name: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ",
+    title: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ: Android ಮತ್ತು iPhone",
+    description:
+      "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ ಎಂದು ಚಿತ್ರಗಳಲ್ಲಿ ನೋಡಿ. ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಉಚಿತ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ನಂತರ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ, ಕನ್ನಡ ಅಕ್ಷರಗಳನ್ನು ಒತ್ತಿ, ಅಥವಾ ಮಾತನಾಡಿ.",
+    h1: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ",
+    intro: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಲು ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ಇದು ಉಚಿತ, ಒಮ್ಮೆ ಮಾಡಿದರೆ ಸಾಕು. ಚಿತ್ರಗಳನ್ನು ನೋಡಿ, ನೀಲಿ ಗೆರೆ ಇರುವ ಕಡೆ ಒತ್ತಿ.",
+    faq: [
+      {
+        q: "ಮತ್ತೆ ಇಂಗ್ಲಿಷ್‌ಗೆ ಹೋಗುವುದು ಹೇಗೆ?",
+        a: 'Androidನಲ್ಲಿ ಸ್ಪೇಸ್ ಬಾರ್ ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ. iPhoneನಲ್ಲಿ ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ.',
+      },
+      {
+        q: "ನಾನು ಕಳುಹಿಸಿದ ಕನ್ನಡವನ್ನು ಬೇರೆಯವರು ಓದಬಹುದೇ?",
+        a: "ಹೌದು. ಓದಲು ಅವರ ಫೋನ್‌ನಲ್ಲಿ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಇರಬೇಕಾಗಿಲ್ಲ.",
+      },
+      {
+        q: "ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ?",
+        a: '<a href="/kn/">ಸಂಪಾದಕದಲ್ಲಿ</a> ಟೈಪ್ ಮಾಡಿ, ಎಲ್ಲವನ್ನೂ ನಕಲಿಸಿ, WhatsAppನಲ್ಲಿ ಅಂಟಿಸಿ.',
+      },
+    ],
+    og: { from: "namaskara", to: "ನಮಸ್ಕಾರ" },
+    keywords: "",
+  },
+  {
     slug: "kn/contribute",
     lang: "kn",
     twin: "contribute",
@@ -1871,7 +2325,8 @@ export function isEditor(page: Page): boolean {
 export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
-  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita"],
+  typing: ["type-kannada-in-whatsapp", "kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test"],
+  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

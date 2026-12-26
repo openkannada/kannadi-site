@@ -1,0 +1,149 @@
+# Where each word on the vocabulary pages is printed, compared in test/words.test.ts.
+# alar: the headword in Alar by V. Krishna, alar.ink, and the start of the meaning that matches. Contains information from Alar,
+# made available under the Open Database License 1.0. A headword can be the plant's name without the ending for its fruit, ಕಾಯಿ or ಹಣ್ಣು.
+# also: a second place that prints the word. For fruits, vegetables, animals and colors it is Kannada Wikipedia, kn.wikipedia.org,
+# read on 26 December 2026: an article title, or "in" and the article whose text has the word.
+topic	english	word	alar	meaning	also
+months	January	ಜನವರಿ			Unicode CLDR
+months	February	ಫೆಬ್ರವರಿ			Unicode CLDR
+months	March	ಮಾರ್ಚ್			Unicode CLDR
+months	April	ಏಪ್ರಿಲ್			Unicode CLDR
+months	May	ಮೇ			Unicode CLDR
+months	June	ಜೂನ್			Unicode CLDR
+months	July	ಜುಲೈ			Unicode CLDR
+months	August	ಆಗಸ್ಟ್			Unicode CLDR
+months	September	ಸೆಪ್ಟೆಂಬರ್			Unicode CLDR
+months	October	ಅಕ್ಟೋಬರ್			Unicode CLDR
+months	November	ನವೆಂಬರ್			Unicode CLDR
+months	December	ಡಿಸೆಂಬರ್			Unicode CLDR
+months	Chaitra	ಚೈತ್ರ	ಚೈತ್ರ	the first month in the Hindu and Indian national	
+months	Vaishakha	ವೈಶಾಖ	ವೈಶಾಖ	the second month in the Hindu lunar year.	
+months	Jyeshtha	ಜ್ಯೇಷ್ಠ	ಜ್ಯೇಷ್ಠ	name of the third month in Hindu calendar.	
+months	Ashadha	ಆಷಾಢ	ಆಷಾಢ	the fourth month of Hindu (lunar and solar) calendar.	
+months	Shravana	ಶ್ರಾವಣ	ಶ್ರಾವಣ	the fifth month in the HIndu lunar calendar.	
+months	Bhadrapada	ಭಾದ್ರಪದ	ಭಾದ್ರಪದ	the sixth month in Hindu lunar calendar.	
+months	Ashwayuja	ಆಶ್ವಯುಜ	ಆಶ್ವಯುಜ	the seventh month in the Hindu lunar calendar.	
+months	Ashwayuja	ಆಶ್ವೀಜ	ಆಶ್ವೀಜ	the seventh month in the Hindu lunar calendar.	
+months	Kartika	ಕಾರ್ತಿಕ	ಕಾರ್ತಿಕ	the eighth month of lunar calendar year.	
+months	Margashira	ಮಾರ್ಗಶಿರ	ಮಾರ್ಗಶಿರ	the ninth month in the Hindu lunar calendar (november-December).	
+months	Pushya	ಪುಷ್ಯ	ಪುಷ್ಯ	the tenth month in the Hindu lunar calendar (considered	
+months	Magha	ಮಾಘ	ಮಾಘ	Māgha, the eleventh month in the Hindu lunar calendar year.	
+months	Phalguna	ಫಾಲ್ಗುಣ	ಫಾಲ್ಗುಣ	the twelfth month of a Hindu lunar year.	
+days	Sunday	ಭಾನುವಾರ	ಭಾನುವಾರ	the first day of the week; Sunday.	
+days	Sunday	ಆದಿತ್ಯವಾರ	ಆದಿತ್ಯವಾರ	the first day of the week; Sunday.	
+days	Monday	ಸೋಮವಾರ	ಸೋಮವಾರ	Monday, the second day of the week.	
+days	Tuesday	ಮಂಗಳವಾರ	ಮಂಗಳವಾರ	the third day of the week; Tuesday.	
+days	Wednesday	ಬುಧವಾರ	ಬುಧವಾರ	the fourth day of the week; Wednesday.	
+days	Thursday	ಗುರುವಾರ	ಗುರುವಾರ	the fifth day of the week; Thursday.	
+days	Friday	ಶುಕ್ರವಾರ	ಶುಕ್ರವಾರ	the sixth day of the week; Friday.	
+days	Saturday	ಶನಿವಾರ	ಶನಿವಾರ	the seventh day of the week; Saturday.	
+days	The day before yesterday	ಮೊನ್ನೆ	ಮೊನ್ನೆ	the day before yesterday.	
+days	Yesterday	ನಿನ್ನೆ	ನಿನ್ನೆ	the day before today; yesterday.	
+days	Today	ಇಂದು	ಇಂದು	the present day; to-day.	
+days	Tomorrow	ನಾಳೆ	ನಾಳೆ	the day after to-day; tomorrow.	
+days	The day after tomorrow	ನಾಡಿದ್ದು	ನಾಡಿದ್ದು	the day after tomorrow.	
+fruits	Mango	ಮಾವು	ಮಾವು	... family, esp. Mangifera indica; mango tree.	ಮಾವು
+fruits	Banana	ಬಾಳೆಹಣ್ಣು	ಬಾಳೆ	... edible and nutritious fruits; banana.	ಬಾಳೆ ಹಣ್ಣು
+fruits	Banana	ಬಾಳೆ	ಬಾಳೆ	... edible and nutritious fruits; banana.	
+fruits	Apple	ಸೇಬು	ಸೇಬು	the tree Pyrus malus of Rosaceae family.	ಸೇಬು
+fruits	Orange	ಕಿತ್ತಳೆ	ಕಿತ್ತಳೆ	the evergreen tree Citrus aurantium (= C. bergamia) of	
+fruits	Grapes	ದ್ರಾಕ್ಷಿ	ದ್ರಾಕ್ಷಿ	the vine Vitis vinifera of Vitaceae family.	ದ್ರಾಕ್ಷಿ
+fruits	Pomegranate	ದಾಳಿಂಬೆ	ದಾಳಿಂಬೆ	... of the Punicaceae family; pomegranate.	ದಾಳಿಂಬೆ
+fruits	Guava	ಸೀಬೆ	ಸೀಬೆ	its edible fruit; guava.	
+fruits	Guava	ಪೇರಲ	ಪೇರಲ	... pyriferum) of Myrtaceae family; guava tree.	
+fruits	Papaya	ಪಪ್ಪಾಯಿ	ಪಪ್ಪಾಯಿ	the tree Carica papaya of Caricaceae family, having a	ಪಪ್ಪಾಯಿ
+fruits	Papaya	ಪರಂಗಿ	ಪರಂಗಿ	the tree Carica papaya of Caricaceae family, having a	
+fruits	Pineapple	ಅನಾನಸ್	ಅನಾನಸು	... of Bromeliaceae family; pine apple.	ಅನಾನಸ್
+fruits	Watermelon	ಕಲ್ಲಂಗಡಿ	ಕಲ್ಲಂಗಡಿ	... of Cucurbitaceae family, water melon plant.	ಕಲ್ಲಂಗಡಿ
+fruits	Jackfruit	ಹಲಸು	ಹಲಸು	... heterophyllus) of Moraceae family; jackfruit tree.	ಹಲಸು
+fruits	Jamun	ನೇರಳೆ	ನೇರಳೆ	... evergreen tree Syzygium cumini (= Eugenia jambolana) of Myrtaceae	ನೇರಳೆ
+fruits	Lemon	ನಿಂಬೆ	ನಿಂಬೆ	... limon of Rutaceae family; lemon tree.	ನಿಂಬೆ
+fruits	Sweet lime	ಮೋಸಂಬಿ	ಮೋಸಂಬಿ	the evergreen citrus plant Citrus aurantium (var. typica) of	in ಹಣ್ಣು
+fruits	Custard apple	ಸೀತಾಫಲ	ಸೀತಾಫಲ	its edible fruit; custard-apple.	ಸೀತಾಫಲ
+fruits	Sapota	ಸಪೋಟ	ಸಪೋಟ	the evergreen tree Achras sapota ( = A. zapota,	ಸಪೋಟ
+fruits	Fig	ಅಂಜೂರ	ಅಂಜೂರ	the fig tree, Ficus carica, of Moraceae family.	ಅಂಜೂರ
+fruits	Indian gooseberry	ನೆಲ್ಲಿ	ನೆಲ್ಲಿ	its berry; Indian goose-berry.	ನೆಲ್ಲಿ
+fruits	Dates	ಖರ್ಜೂರ	ಖರ್ಜೂರ	the palm tree Phoenix dactylifera of Arecaceae family; date palm.	
+vegetables	Onion	ಈರುಳ್ಳಿ	ಈರುಳ್ಳಿ	its edible bulb with a strong, sharp smell and taste; onion.	ಈರುಳ್ಳಿ
+vegetables	Potato	ಆಲೂಗಡ್ಡೆ	ಆಲೂಗಡ್ಡೆ	... tuberosum of Solanaceae family; potato.	ಆಲೂಗಡ್ಡೆ
+vegetables	Tomato	ಟೊಮೇಟೊ	ಟೊಮ್ಯಾಟೊ	... esculentum) of Solanaceae family; tomato.	ಟೊಮೇಟೊ
+vegetables	Eggplant (brinjal)	ಬದನೆಕಾಯಿ	ಬದನೆಕಾಯಿ	another plant Solanum melongena of the same family.	
+vegetables	Okra (lady's finger)	ಬೆಂಡೆಕಾಯಿ	ಬೆಂಡೆ	the herb Hibiscus esculentus, of Malvaceae family.	in ಬೆಂಡೆ
+vegetables	Green beans	ಹುರುಳಿಕಾಯಿ	ಹುರುಳಿಕಾಯಿ	the annual bean plant Phaseolus vulgaris of Papilionaceae family.	in ಕಟ್ಲೆಟ್
+vegetables	Peas	ಬಟಾಣಿ	ಬಟಾಣಿ	its round, edible seed; peas.	ಬಟಾಣಿ
+vegetables	Carrot	ಕ್ಯಾರೆಟ್	ಕ್ಯಾರೆಟ್ಟು	the fleshy orange-red root of this plant eaten as a vegetable; carrot.	
+vegetables	Carrot	ಗಜ್ಜರಿ	ಗಜ್ಜರಿ	its edible fleshy orange-red root for which it is cultivated; carrot.	
+vegetables	Radish	ಮೂಲಂಗಿ	ಮೂಲಂಗಿ	... of Brassicaceae family; radish plant.	ಮೂಲಂಗಿ
+vegetables	Cabbage	ಎಲೆಕೋಸು	ಎಲೆಕೋಸು	... leaves used as a vegetable; cabbage.	ಎಲೆಕೋಸು
+vegetables	Cauliflower	ಹೂಕೋಸು	ಹೂಕೋಸು	... of Brassicaceae family; cauliflower.	ಹೂಕೋಸು
+vegetables	Bell pepper (capsicum)	ದೊಣ್ಣೆ ಮೆಣಸಿನಕಾಯಿ	ದೊಣ್ಣೆಮೆಣಸಿನಕಾಯಿ	the plant Capsicum grossum of Solanaceae family.	ದೊಣ್ಣೆ ಮೆಣಸಿನಕಾಯಿ
+vegetables	Drumstick	ನುಗ್ಗೆಕಾಯಿ	ನುಗ್ಗೆ	... medium sized, deciduous tree Moringa Oleifera (= M. pterygosperma,	ನುಗ್ಗೆಕಾಯಿ
+vegetables	Sweet potato	ಸಿಹಿಗೆಣಸು	ಸಿಹಿಗೆಣಸು	... root, used as a vegetable; sweet potato.	ಸಿಹಿ ಗೆಣಸು
+vegetables	Cucumber	ಸೌತೆಕಾಯಿ	ಸೌತೆ	the annual vine Cucumis sativus of the Cucurbitaceae family; cucumber.	ಸೌತೆಕಾಯಿ
+vegetables	Pumpkin	ಕುಂಬಳಕಾಯಿ	ಕುಂಬಳಕಾಯಿ	its gourd; red gourd.	ಕುಂಬಳಕಾಯಿ
+vegetables	Ash gourd	ಬೂದುಗುಂಬಳ	ಬೂದುಗುಂಬಳ	its greyish gourd, used as a vegetable; ash-gourd.	ಬೂದುಗುಂಬಳ
+vegetables	Bitter gourd	ಹಾಗಲಕಾಯಿ	ಹಾಗಲ	the vine Momordica charantia of Cucurbitaceae family.	ಹಾಗಲಕಾಯಿ
+vegetables	Bottle gourd	ಸೋರೆಕಾಯಿ	ಸೋರೆಕಾಯಿ	the vine Lagenaria vulgaris ( = Cucurbita lagenaria) of	
+vegetables	Ridge gourd	ಹೀರೆಕಾಯಿ	ಹೀರೆ	the creeper, Luffa acutangula ( = Cucumis acutangula) of	in ಹೀರೆ
+vegetables	Snake gourd	ಪಡವಲಕಾಯಿ	ಪಡವಲ	the climber Trichosanthes anguina of Cucurbitaceae family.	ಪಡವಲಕಾಯಿ
+vegetables	Ivy gourd	ತೊಂಡೆಕಾಯಿ	ತೊಂಡೆ	the vine Coccinia cordifolia (= C. indica, = Bryonia	ತೊಂಡೆಕಾಯಿ
+vegetables	Garlic	ಬೆಳ್ಳುಳ್ಳಿ	ಬೆಳ್ಳುಳ್ಳಿ	the bulbous herb Allium sativum of Liliaceae family; garlic.	ಬೆಳ್ಳುಳ್ಳಿ
+vegetables	Ginger	ಶುಂಠಿ	ಶುಂಠಿ	the herb Zingiber officinale of Zingiberaceae family; ginger.	ಶುಂಠಿ
+vegetables	Chili	ಮೆಣಸಿನಕಾಯಿ	ಮೆಣಸಿನಕಾಯಿ	the plant Capsicum annum of Solanaceae family.	ಮೆಣಸಿನಕಾಯಿ
+vegetables	Coriander	ಕೊತ್ತಂಬರಿ	ಕೊತ್ತಂಬರಿ	the annual herb Coriandrum sativum of Umbellifarae family; coriander.	
+vegetables	Fenugreek	ಮೆಂತ್ಯ	ಮೆಂತ್ಯ	... foenum-graceum of the same family; fenugreek plant.	
+colors	Red	ಕೆಂಪು	ಕೆಂಪು	having or being of the colour red or any of its hues; red.	ಕೆಂಪು
+colors	Yellow	ಹಳದಿ	ಹಳದಿ	of the colour of gold or ripe lemon fruit; yellow.	ಹಳದಿ ಬಣ್ಣ in ನಾಗಮಂಡಲ
+colors	Blue	ನೀಲಿ	ನೀಲಿ	having the colour of the clear sky or the deep sea; blue.	ನೀಲಿ
+colors	Green	ಹಸಿರು	ಹಸಿರು	of the colour that is characteristic of growing grass; green.	
+colors	Black	ಕಪ್ಪು	ಕಪ್ಪು	black - very dark, having no colour from the	ಕಪ್ಪು
+colors	White	ಬಿಳಿ	ಬಿಳಿ	... sunlight or a similar light; white.	ಬಿಳಿ
+colors	Orange	ಕಿತ್ತಳೆ	ಕಿತ್ತಳೆಗಾವಿ	the reddish yellow colour; the orange colour.	ಕಿತ್ತಳೆ ಬಣ್ಣ in ನಕ್ಷತ್ರ ಮೀನು
+colors	Purple	ನೇರಳೆ			ನೇರಳೆ ಬಣ್ಣ in ನೇರಳೆ
+colors	Pink	ಗುಲಾಬಿ	ಗುಲಾಬಿ	of rose, pinkish or purplish red colour.	ಗುಲಾಬಿ ಬಣ್ಣ in ಒಸಡು
+colors	Brown	ಕಂದು	ಕಂದು	having the combined colour of red, black, and yellow; brown.	ಕಂದು (ಬಣ್ಣ)
+colors	Gray	ಬೂದು	ಬೂದು	an achromatic colour made by mixing or blending black and white; grey.	ಬೂದು
+colors	Saffron	ಕೇಸರಿ	ಕೇಸರಿ	orange yellow colour.	ಕೇಸರಿ (ಬಣ್ಣ)
+animals	Dog	ನಾಯಿ	ನಾಯಿ	a dog - a) a domesticated canine (Canis familiaris),	ನಾಯಿ
+animals	Cat	ಬೆಕ್ಕು	ಬೆಕ್ಕು	... domesticated carnivore, Felis domestica or F. catus of Felidae	ಬೆಕ್ಕು
+animals	Cow	ಹಸು	ಹಸು	the mature female of domestic cattle; a cow.	
+animals	Cow	ಆಕಳು	ಆಕಳು	... mature female of domestic cattle (genus Bos), valued for	
+animals	Ox	ಎತ್ತು	ಎತ್ತು	a castrated domesticated bull (Bos taurus); an ox; a bullock.	ಎತ್ತು
+animals	Buffalo	ಎಮ್ಮೆ	ಎಮ್ಮೆ	a slow, powerful buffalo, Bubalus bubalis, native to South	ಎಮ್ಮೆ
+animals	Goat	ಮೇಕೆ	ಮೇಕೆ	... (in the male) a beard; a goat.	ಮೇಕೆ
+animals	Goat	ಆಡು	ಆಡು	... ruminants with hollow horns; a goat (of either gender);	
+animals	Sheep	ಕುರಿ	ಕುರಿ	... proverbial for its timidity; a sheep.	ಕುರಿ
+animals	Horse	ಕುದುರೆ	ಕುದುರೆ	... large, strong mammal, of Equus caballus species, having a	ಕುದುರೆ
+animals	Donkey	ಕತ್ತೆ	ಕತ್ತೆ	... perissodactylous mammals (family Equidae) having long ears and a	ಕತ್ತೆ
+animals	Pig	ಹಂದಿ	ಹಂದಿ	any of a family (Suidae) of omnivorous, artiodactylous mammals	
+animals	Camel	ಒಂಟೆ	ಒಂಟೆ	... mammals [a) one-humped one (Camelus dromedarius) or (b) two-humped	ಒಂಟೆ
+animals	Elephant	ಆನೆ	ಆನೆ	... Alphas maximus, theIndian elephant is commonly domesticated the other	ಆನೆ
+animals	Tiger	ಹುಲಿ	ಹುಲಿ	... coat striped with black; a tiger.	ಹುಲಿ
+animals	Lion	ಸಿಂಹ	ಸಿಂಹ	the large, powerful cat Panthera leo; a lion.	ಸಿಂಹ
+animals	Leopard	ಚಿರತೆ	ಚಿರತೆ	... markings; the panther; the leopard.	ಚಿರತೆ
+animals	Bear	ಕರಡಿ	ಕರಡಿ	a bear (Melursus ursinus) with shaggy, black fur, a	ಕರಡಿ
+animals	Wolf	ತೋಳ	ತೋಳ	... Canis lupus (genus Canis); a wolf.	
+animals	Fox, jackal	ನರಿ	ನರಿ	the wild dog Canis aureus, (smaller than the wolf),	ನರಿ
+animals	Deer	ಜಿಂಕೆ	ಜಿಂಕೆ	... family, as Axis axis (spotted deer), mule deer, etc.	ಜಿಂಕೆ
+animals	Monkey	ಕೋತಿ	ಕೋತಿ	... long-tailed agile tree-dwelling primates of the families Cebidae, Callithricidae,	ಕೋತಿ
+animals	Monkey	ಮಂಗ	ಮಂಗ	... families of Old and New World primates usu. having	
+animals	Rhinoceros	ಖಡ್ಗಮೃಗ	ಖಡ್ಗಮೃಗ	... perissodactylous mammals of Rhinocerotidae family of tropical Africa and	ಖಡ್ಗಮೃಗ
+animals	Rhinoceros	ಘೇಂಡಾಮೃಗ	ಘೇಂಡಾಮೃಗ	... ungulates of the family Rhinocerotidae of Asia, with usu.	in ಖಡ್ಗಮೃಗ
+animals	Giraffe	ಜಿರಾಫೆ	ಜಿರಾಫೆ	... existing animals species (genus Giraffa, family Giraffidae) of African	ಜಿರಾಫೆ
+animals	Rabbit, hare	ಮೊಲ	ಮೊಲ	... long, powerful hind legs; a hare.	ಮೊಲ
+animals	Squirrel	ಅಳಿಲು	ಅಳಿಲು	any of a family (Sciuridae) of small rodents living	ಅಳಿಲು
+animals	Mouse, rat	ಇಲಿ	ಇಲಿ	... number of small, widespread rodents belonging to various families	ಇಲಿ
+animals	Mongoose	ಮುಂಗುಸಿ	ಮುಂಗುಸಿ	... of Viverridae family or Herpestes edwards of Herpestes family,	ಮುಂಗುಸಿ
+animals	Porcupine	ಮುಳ್ಳುಹಂದಿ	ಮುಳ್ಳುಹಂದಿ	... with stiff, sharp, erectile spines or quills; a porcupine.	ಮುಳ್ಳುಹಂದಿ
+animals	Bat	ಬಾವಲಿ	ಬಾವಲಿ	... flying mammals of the order Chiroptera, of worldwide distribution	ಬಾವಲಿ
+animals	Snake	ಹಾವು	ಹಾವು	... (Serpentes order Squamata) of reptiles with an elongated, scaly	ಹಾವು
+animals	Crocodile	ಮೊಸಳೆ	ಮೊಸಳೆ	... head with massive jaws; a crocodile.	ಮೊಸಳೆ
+animals	Turtle, tortoise	ಆಮೆ	ಆಮೆ	... widely distributed order (Testudines) of terrestrial or aquatic reptiles	ಆಮೆ
+animals	Frog	ಕಪ್ಪೆ	ಕಪ್ಪೆ	... families of tailless, leaping anuran amphibians with long, powerful	ಕಪ್ಪೆ
+animals	Bird	ಹಕ್ಕಿ	ಹಕ್ಕಿ	... vertebrate of the class Aves, having a body covered	
+animals	Bird	ಪಕ್ಷಿ	ಪಕ್ಷಿ	any of a class (Aves) of warm-blooded, two-legged, egg-laying	ಪಕ್ಷಿ
+animals	Peacock	ನವಿಲು	ನವಿಲು	the large bird Pavo cristatus of Phasianidae family, with	ನವಿಲು
+animals	Parrot	ಗಿಳಿ	ಗಿಳಿ	any of an order (Psittaciformes) of tropical or subtropical	ಗಿಳಿ
+animals	Crow	ಕಾಗೆ	ಕಾಗೆ	a moderately large, black bird of the genus Corvus; a crow.	
+animals	Hen	ಕೋಳಿ	ಕೋಳಿ	... common gallinaceous farm bird Gallus domesticus of Phasianidae family	ಕೋಳಿ
+animals	Fish	ಮೀನು	ಮೀನು	... various mostly cold-blooded aquaticusu. having scales and breathing through	ಮೀನು

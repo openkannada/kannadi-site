@@ -1,10 +1,12 @@
-import { ALL_PAGES, isEditor, isHome, type FontPage, type Page, type ProjectPage, type ScorecardPage } from "../content/pages.ts";
+import { CHART_SIZE, chartPath } from "../content/charts.ts";
+import { ALL_PAGES, CC_BY, isEditor, isHome, type FontPage, type Page, type ProjectPage, type ScorecardPage } from "../content/pages.ts";
 import { FONTS, NUDI_ZIP } from "../content/fonts.ts";
 import { SCORECARD } from "../content/scorecard.ts";
 import { CONVERTER_STRINGS } from "../i18n/converter.ts";
 import { fmt } from "../i18n/core.ts";
 import { SITE_STRINGS } from "../i18n/site.ts";
 import { AUTHOR, ORG, SITE, pagePath } from "../content/site.ts";
+import { WHATSAPP } from "../content/whatsapp.ts";
 
 type Node = Record<string, unknown>;
 
@@ -34,7 +36,7 @@ export function absolute(path: string, site: URL | null): string {
 }
 
 /** What a page is about, by kind: its main node's id in the page. */
-const MAIN: Record<Page["kind"], string> = { tool: "app", practice: "app", reference: "resource", project: "project", scorecard: "dataset", fonts: "fonts", font: "font", info: "", home: "" };
+const MAIN: Record<Page["kind"], string> = { tool: "app", practice: "app", reference: "resource", guide: "howto", project: "project", scorecard: "dataset", fonts: "fonts", font: "font", info: "", home: "" };
 
 /**
  * The page's JSON-LD graph: the page, what it offers (the editor with its
@@ -153,6 +155,40 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
         isAccessibleForFree: true,
         author,
         isBasedOn: { "@id": library },
+        ...(page.chart && {
+          image: {
+            "@type": "ImageObject",
+            contentUrl: `${root}${chartPath(page.chart, "png").slice(1)}`,
+            caption: page.chart.alt,
+            ...CHART_SIZE,
+            license: CC_BY,
+            acquireLicensePage: url,
+            creditText: ORG.name,
+            creator: author,
+            copyrightNotice: `${ORG.name}, CC BY 4.0`,
+          },
+          encoding: { "@type": "MediaObject", contentUrl: `${root}${chartPath(page.chart, "pdf").slice(1)}`, encodingFormat: "application/pdf", license: CC_BY },
+        }),
+      },
+    ];
+  }
+  if (page.kind === "guide") {
+    const { phones } = WHATSAPP[page.lang ?? "en"];
+    return [
+      {
+        "@type": "HowTo",
+        "@id": id("howto"),
+        name: page.h1,
+        description: plainText(page.intro),
+        inLanguage: page.lang === "kn" ? "kn-IN" : SITE.language,
+        author,
+        step: phones.flatMap((phone) => [phone.setup, ...phone.ways].map((way) => ({ phone, way }))).map(({ phone, way }, i) => ({
+          "@type": "HowToSection",
+          position: i + 1,
+          name: `${phone.name}: ${way.title}`,
+          url: `${url}#${way.id}`,
+          itemListElement: way.steps.map((s, j) => ({ "@type": "HowToStep", position: j + 1, text: plainText(s.text) })),
+        })),
       },
     ];
   }
@@ -252,7 +288,7 @@ function scorecard(page: ScorecardPage, url: string, id: (name: string, base?: s
     url,
     description: plainText(page.description),
     inLanguage: SITE.language,
-    license: "https://creativecommons.org/licenses/by/4.0/",
+    license: CC_BY,
     isAccessibleForFree: true,
     temporalCoverage: page.quarter,
     dateModified: SCORECARD.generated_at,

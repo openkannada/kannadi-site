@@ -1,5 +1,6 @@
 // The converter pages' 2 boxes in the browser: Copy and Download give the text on screen, an opened file's
-// conversion survives a stray key, English in plain text gets a note, and Paste and Clear can be undone.
+// conversion survives a stray key and shows it is locked, English in plain text or a text file gets a note, and Paste,
+// Clear and a Word paste can be undone.
 import { expect, type Page } from "@playwright/test";
 
 import { CONVERTER_EN } from "../src/i18n/converter.ts";
@@ -36,6 +37,19 @@ const input = (page: Page) => page.locator(".conv-in");
 const output = (page: Page) => page.locator(".conv-out");
 const status = (page: Page) => page.locator(".conv-status");
 const act = (page: Page, name: string) => page.locator(`button[data-act="${name}"]`).click();
+const locked = (page: Page) => page.locator(".conv-locked");
+
+/** Whether the box is locked, as a person sees it: read-only, with the line that says why. */
+async function expectLocked(page: Page, yes: boolean): Promise<void> {
+  if (yes) {
+    await expect(input(page)).toHaveAttribute("readonly", "");
+    await expect(locked(page)).toBeVisible();
+    await expect(locked(page)).toHaveText(CONVERTER_EN.locked);
+  } else {
+    await expect(input(page)).not.toHaveAttribute("readonly");
+    await expect(locked(page)).toBeHidden();
+  }
+}
 
 /**
  * A paste the way a browser does it: the paste event with the clipboard's data, then the text going in. Firefox drops
@@ -77,10 +91,22 @@ async function pasteInto(page: Page, plain: string, html = ""): Promise<void> {
       data.setData("text/plain", plain);
       if (html) data.setData("text/html", html);
       const go = el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
-      if (go) document.execCommand("insertText", false, plain);
+      // The browser's own paste puts the text in at once, and puts nothing in for a picture.
+      if (go && plain) {
+        el.setRangeText(plain, el.selectionStart, el.selectionEnd, "end");
+        el.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true }));
+      }
     },
     { plain, html },
   );
+}
+
+/** Presses `key` once for each value, and checks the box holds exactly that value after each press. */
+async function presses(page: Page, key: string, values: string[]): Promise<void> {
+  for (const value of values) {
+    await page.keyboard.press(key);
+    await expect(input(page)).toHaveValue(value);
+  }
 }
 
 /** Types into the box as a person does, replacing what is there, so the browser can undo it. */
@@ -136,7 +162,8 @@ test("an opened Word file keeps its conversion: the box takes no edits that woul
   const file = await docx(`<w:p>${run("PÀ£ÀßqÀ", "Nudi 01 e")}${run(" Karnataka State", "Arial")}</w:p>`);
   await page.locator(".conv-file").setInputFiles({ name: "circular.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
   await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
-  await expect(status(page)).toHaveText(`Opened circular.docx. ${CONVERTER_EN.locked}`);
+  await expect(status(page)).toHaveText("Opened circular.docx.");
+  await expectLocked(page, true);
   await input(page).click();
   await page.keyboard.press("End");
   await page.keyboard.type("x");
@@ -150,7 +177,8 @@ test("text pasted from Word keeps its conversion, and a new paste replaces it", 
   const html = '<html><body><p><font face="Nudi 01 e">PÀ£ÀßqÀ</font><font face="Arial"> Karnataka State</font></p></body></html>';
   await pasteInto(page, "PÀ£ÀßqÀ Karnataka State", html);
   await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
-  await expect(status(page)).toHaveText(CONVERTER_EN.locked);
+  await expect(status(page)).toHaveText("");
+  await expectLocked(page, true);
   await page.keyboard.press("End");
   await page.keyboard.type("x");
   await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
@@ -158,6 +186,7 @@ test("text pasted from Word keeps its conversion, and a new paste replaces it", 
   await expect(input(page)).toHaveValue(NUDI);
   await expect(output(page)).toHaveText(UNICODE);
   await expect(status(page)).toHaveText("");
+  await expectLocked(page, false);
 });
 
 test("English in plain Nudi text gets a note, and so does Nudi lost among English", async ({ page }) => {
@@ -175,7 +204,9 @@ test("a PDF with text that could not be read says so", async ({ page }) => {
   const pdf = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0) Tj ET"));
   await page.locator(".conv-file").setInputFiles({ name: "mixed.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
   await expect(output(page)).toHaveText("ಕನ್ನಡ");
-  await expect(status(page)).toHaveText(`Opened mixed.pdf. ${EDITOR_EN.files.unread} ${CONVERTER_EN.locked}`);
+  await expect(status(page)).toHaveText(`Opened mixed.pdf. ${EDITOR_EN.files.unread}`);
+  // Its readable text converts the same without its fonts, so the box stays editable.
+  await expectLocked(page, false);
 });
 
 test("Paste and Clear replace the text as edits that undo brings back", async ({ page }) => {
@@ -195,4 +226,355 @@ test("Paste and Clear replace the text as edits that undo brings back", async ({
   await page.keyboard.press("ControlOrMeta+z");
   await expect(input(page)).toHaveValue(NUDI);
   await expect(output(page)).toHaveText(UNICODE);
+});
+
+test("a text file converts as plain text: English in it gets the note, and the box stays editable", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const text = `${NUDI} PÀ£ÀßqÀ Karnataka`;
+  await page.locator(".conv-file").setInputFiles({ name: "letter.txt", mimeType: "text/plain", buffer: Buffer.from(text, "latin1") });
+  await expect(output(page)).toHaveText(`${UNICODE} ಕನ್ನಡ ಏಚಿಡಿಟಿಚಿಣಚಿಞಚಿ`);
+  await expect(status(page)).toHaveText(`Opened letter.txt. ${CONVERTER_EN.english.replace("{word}", "Karnataka")}`);
+  await expectLocked(page, false);
+});
+
+test("English in capitals gets the note too", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await input(page).fill(`${NUDI} KARNATAKA`);
+  await expect(status(page)).toHaveText(CONVERTER_EN.english.replace("{word}", "KARNATAKA"));
+  await input(page).fill(`${NUDI} PDF`);
+  await expect(status(page)).toHaveText(CONVERTER_EN.english.replace("{word}", "PDF"));
+});
+
+test("undo takes back a Word paste over your own text, though the paste locked the box", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const html = '<html><body><p><font face="Nudi 01 e">PÀ£ÀßqÀ</font><font face="Arial"> Karnataka State</font></p></body></html>';
+  await pasteInto(page, "PÀ£ÀßqÀ Karnataka State", html);
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  await expectLocked(page, true);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await expectLocked(page, false);
+});
+
+test("Copy with nothing to copy leaves the clipboard alone", async ({ page }) => {
+  await fakeClipboard(page);
+  await page.goto("/nudi-to-unicode/");
+  await input(page).fill(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await act(page, "clear");
+  await expect(output(page)).toHaveText("");
+  await act(page, "copy");
+  await expect(status(page)).not.toHaveText(CONVERTER_EN.copied);
+  expect(await copied(page)).toEqual([]);
+});
+
+test("a 4,000-line Word paste converts in a few seconds, and undo takes it back", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const lines = Array.from({ length: 4000 }, (_, i) => `PÀ£ÀßqÀ ${i + 1} Karnataka`);
+  const html = `<html><body>${lines.map((_, i) => `<p><font face="Nudi 01 e">PÀ£ÀßqÀ ${i + 1}</font><font face="Arial"> Karnataka</font></p>`).join("")}</body></html>`;
+  const started = Date.now();
+  await pasteInto(page, lines.join("\n"), html);
+  await expect(output(page)).toContainText("ಕನ್ನಡ 4000 Karnataka", { timeout: 30_000 });
+  // It took 0.4 s before the page made Word pastes undoable, and 29.5 s with the browser's slow editing command.
+  expect(Date.now() - started).toBeLessThan(8_000);
+  await expectLocked(page, true);
+  const undoing = Date.now();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI, { timeout: 30_000 });
+  expect(Date.now() - undoing).toBeLessThan(8_000);
+  await expect(output(page)).toHaveText(UNICODE);
+  await expectLocked(page, false);
+});
+
+test("the Paste button takes 4,000 lines in a few seconds, and undo takes them back", async ({ page }) => {
+  test.setTimeout(90_000);
+  const long = Array.from({ length: 4000 }, (_, i) => `PÀ£ÀßqÀ ${i + 1}`).join("\n");
+  await fakeClipboard(page, { plain: long, html: "" });
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const started = Date.now();
+  await act(page, "paste");
+  await expect(output(page)).toContainText("ಕನ್ನಡ 4000", { timeout: 30_000 });
+  // The browser's editing command takes 11 s for 4,000 lines in Chromium and 16 s in WebKit.
+  expect(Date.now() - started).toBeLessThan(8_000);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI, { timeout: 30_000 });
+});
+
+test("pasting a picture leaves the text as it is", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length, el.value.length));
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    const data = new DataTransfer();
+    data.setData("text/html", '<img src="data:image/png;base64,iVBORw0KGgo=" alt="">');
+    data.items.add(new File([new Uint8Array([137, 80, 78, 71])], "picture.png", { type: "image/png" }));
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+});
+
+test("undo after a long paste and a typed letter goes back a step at a time, with nothing mixed in", async ({ page }) => {
+  test.setTimeout(90_000);
+  const long = Array.from({ length: 3000 }, (_, i) => `PÀ£ÀßqÀ ${i + 1}`).join("\n");
+  await fakeClipboard(page, { plain: long, html: "" });
+  await page.goto("/nudi-to-unicode/");
+  const sample = await input(page).inputValue();
+  const converted = await output(page).textContent();
+  await act(page, "paste");
+  await expect(input(page)).toHaveValue(long);
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("x");
+  await expect(input(page)).toHaveValue(long + "x");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(long);
+  await expect(output(page)).toContainText("ಕನ್ನಡ 3000");
+  await presses(page, "ControlOrMeta+z", [sample, sample]);
+  await expect(output(page)).toHaveText(converted!);
+});
+
+test("undo after a 1,000-line Word paste over your own text brings back exactly your text", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const lines = Array.from({ length: 1000 }, (_, i) => `PÀ£ÀßqÀ ${i + 1} Karnataka`);
+  const html = `<html><body>${lines.map((_, i) => `<p><font face="Nudi 01 e">PÀ£ÀßqÀ ${i + 1}</font><font face="Arial"> Karnataka</font></p>`).join("")}</body></html>`;
+  await pasteInto(page, lines.join("\n"), html);
+  await expect(output(page)).toContainText("ಕನ್ನಡ 1000 Karnataka", { timeout: 30_000 });
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await expectLocked(page, false);
+});
+
+test("undo after a second Word paste brings back the first with its fonts", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const first = '<html><body><p><font face="Nudi 01 e">PÀ£ÀßqÀ</font><font face="Arial"> Karnataka State</font></p></body></html>';
+  await pasteInto(page, "PÀ£ÀßqÀ Karnataka State", first);
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  const second = '<html><body><p><font face="Nudi 01 e">£ÁqÀÄ</font><font face="Arial"> Bengaluru</font></p></body></html>';
+  await pasteInto(page, "£ÁqÀÄ Bengaluru", second);
+  await expect(output(page)).toHaveText("ನಾಡು Bengaluru");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue("PÀ£ÀßqÀ Karnataka State");
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  await expectLocked(page, true);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(input(page)).toHaveValue("£ÁqÀÄ Bengaluru");
+  await expect(output(page)).toHaveText("ನಾಡು Bengaluru");
+  await expectLocked(page, true);
+});
+
+test("the Paste button leaves the text as it is when the clipboard holds only a picture", async ({ page }) => {
+  await fakeClipboard(page, { plain: "", html: '<img src="data:image/png;base64,iVBORw0KGgo=" alt="">' });
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await act(page, "paste");
+  await page.waitForTimeout(300);
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+});
+
+test("the Paste button takes 3,000 short lines in a few seconds, and undo and redo work on them", async ({ page }) => {
+  test.setTimeout(90_000);
+  const short = Array.from({ length: 3000 }, (_, i) => `L${i + 1}`).join("\n");
+  await fakeClipboard(page, { plain: short, html: "" });
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const started = Date.now();
+  await act(page, "paste");
+  await expect(input(page)).toHaveValue(short, { timeout: 30_000 });
+  // Under 20,000 characters, but the browser's editing command took 15 s for these lines in Chromium.
+  expect(Date.now() - started).toBeLessThan(8_000);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(input(page)).toHaveValue(short);
+  await expect(output(page)).toContainText("L3000");
+});
+
+test("your text comes back after Clear and a typed letter", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await act(page, "clear");
+  await page.keyboard.type("x");
+  await expect(input(page)).toHaveValue("x");
+  await presses(page, "ControlOrMeta+z", ["", NUDI]);
+  await expect(output(page)).toHaveText(UNICODE);
+});
+
+test("a sentence typed after Clear comes back with redo", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await act(page, "clear");
+  await page.keyboard.type("PÀ£ÀßqÀ £ÁqÀÄ");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).not.toHaveValue("PÀ£ÀßqÀ £ÁqÀÄ");
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(input(page)).toHaveValue("PÀ£ÀßqÀ £ÁqÀÄ");
+  await expect(output(page)).toHaveText("ಕನ್ನಡ ನಾಡು");
+});
+
+test("undo after opening a file brings back the sample alone, and redo the file", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const sample = await input(page).inputValue();
+  const converted = await output(page).textContent();
+  const file = await docx(`<w:p>${run("PÀ£ÀßqÀ", "Nudi 01 e")}${run(" Karnataka State", "Arial")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "circular.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  await expectLocked(page, true);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(sample);
+  await expect(output(page)).toHaveText(converted!);
+  await expectLocked(page, false);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(input(page)).toHaveValue("PÀ£ÀßqÀ Karnataka State");
+  await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
+  await expectLocked(page, true);
+});
+
+test("undo goes back through typing, a paste, Clear and more typing to the sample, and redo comes forward again", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const sample = await input(page).inputValue();
+  await typeInto(page, "abc");
+  await pasteInto(page, NUDI);
+  await expect(input(page)).toHaveValue(NUDI);
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("x");
+  await act(page, "clear");
+  await page.keyboard.type("yz");
+  await expect(input(page)).toHaveValue("yz");
+  const steps = [sample, "abc", NUDI, NUDI + "x", "", "yz"];
+  await presses(page, "ControlOrMeta+z", [...steps.slice(0, -1).reverse(), sample]);
+  await presses(page, "ControlOrMeta+Shift+z", [...steps.slice(1), "yz"]);
+  await expect(output(page)).toHaveText("yz");
+});
+
+test("1 undo key moves 1 step even when the browser also sends a history event, and a menu undo moves 1 step", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const sample = await input(page).inputValue();
+  await typeInto(page, "abc");
+  await act(page, "clear");
+  await page.keyboard.type("x");
+  const moved = await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    const history = (inputType: string) => {
+      const e = new InputEvent("beforeinput", { inputType, bubbles: true, cancelable: true });
+      el.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+    const both = history("historyUndo");
+    const afterBoth = el.value;
+    return { both, afterBoth };
+  });
+  expect(moved).toEqual({ both: true, afterBoth: "" });
+  await page.waitForTimeout(50);
+  const menu = await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    const e = new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return { prevented: e.defaultPrevented, value: el.value };
+  });
+  expect(menu).toEqual({ prevented: true, value: "abc" });
+  await presses(page, "ControlOrMeta+z", [sample]);
+});
+
+test("text composed with an input method goes in as 1 step", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "ab");
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    for (const piece of ["k", "ka", "kan"]) {
+      el.value = "ab " + piece;
+      el.dispatchEvent(new InputEvent("input", { inputType: "insertCompositionText", data: piece, isComposing: true, bubbles: true }));
+    }
+    el.dispatchEvent(new CompositionEvent("compositionend", { data: "kan", bubbles: true }));
+  });
+  await expect(input(page)).toHaveValue("ab kan");
+  await presses(page, "ControlOrMeta+z", ["ab"]);
+  await presses(page, "ControlOrMeta+Shift+z", ["ab kan"]);
+});
+
+test("typing over selected text is a step of its own", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "abc");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("d");
+  await expect(input(page)).toHaveValue("d");
+  await presses(page, "ControlOrMeta+z", ["abc"]);
+});
+
+test("undo puts the cursor back where you typed in a long text, so the next letter goes there", async ({ page }) => {
+  const long = Array.from({ length: 200 }, (_, i) => `PÀ£ÀßqÀ ${i + 1}`).join("\n");
+  await fakeClipboard(page, { plain: long, html: "" });
+  await page.goto("/nudi-to-unicode/");
+  await act(page, "paste");
+  await expect(input(page)).toHaveValue(long);
+  const at = long.indexOf("\n", long.indexOf("PÀ£ÀßqÀ 20"));
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement, at) => el.setSelectionRange(at, at), at);
+  await page.keyboard.type("q");
+  await expect(input(page)).toHaveValue(long.slice(0, at) + "q" + long.slice(at));
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(long);
+  expect(await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([at, at]);
+  await page.keyboard.type("w");
+  await expect(input(page)).toHaveValue(long.slice(0, at) + "w" + long.slice(at));
+});
+
+test("undo while composing takes away only the text being composed", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "ab");
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    el.value = "ab kan";
+    el.dispatchEvent(new InputEvent("input", { inputType: "insertCompositionText", data: "kan", isComposing: true, bubbles: true }));
+    el.dispatchEvent(new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true, cancelable: true }));
+  });
+  await expect(input(page)).toHaveValue("ab");
+});
+
+test("undo works with a Kannada keyboard layout on, where the Z key gives a Kannada letter", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "abc");
+  await act(page, "clear");
+  await expect(input(page)).toHaveValue("");
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "ೆ", code: "KeyZ", ctrlKey: true, bubbles: true, cancelable: true }));
+  });
+  await expect(input(page)).toHaveValue("abc");
+});
+
+test("Clear on an empty box adds no step, so the next undo brings the text back", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "abc");
+  await act(page, "clear");
+  await act(page, "clear");
+  await presses(page, "ControlOrMeta+z", ["abc"]);
+});
+
+test("composing over the sample, with the input event after the composition ends, is 1 step", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const sample = await input(page).inputValue();
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.focus();
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    el.value = "kan";
+    el.dispatchEvent(new CompositionEvent("compositionend", { data: "kan", bubbles: true }));
+    el.dispatchEvent(new InputEvent("input", { inputType: "insertCompositionText", data: "kan", bubbles: true }));
+  });
+  await expect(input(page)).toHaveValue("kan");
+  await presses(page, "ControlOrMeta+z", [sample]);
 });

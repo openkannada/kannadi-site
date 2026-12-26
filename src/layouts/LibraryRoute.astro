@@ -3,7 +3,7 @@
 import type { Crumb } from "../components/Breadcrumbs.astro";
 import Icon from "../components/Icon.astro";
 import { sourceUrl } from "../content/literature/sources.ts";
-import { HUB, PER_PAGE, authorOf, authorWord, authorsOn, count, heading, listPath, routeMeta, shareText, type Route } from "../content/literature/library.ts";
+import { HUB, PER_PAGE, authorOf, authorWord, authorsOn, count, hasEditorsBrackets, heading, listPath, routeMeta, shareText, type Route } from "../content/literature/library.ts";
 import { href } from "../lib/paths.ts";
 import LibraryPage from "./LibraryPage.astro";
 
@@ -25,17 +25,19 @@ if (route.type === "text") {
 const text = route.type === "text" ? route.text : null;
 const author = text ? authorOf(text) : route.type === "author" ? route.author : undefined;
 const authors = route.type === "shelf" && shelf.byAuthor ? authorsOn(shelf) : [];
+const work = text ? { name: heading(text), author: author?.en, source: sourceUrl(text.source.wiki, text.source.title, text.source.revid) } : undefined;
 const groups = route.type === "shelf" && !shelf.byAuthor && route.items.some((t) => t.group) && shelf.id === "kumaravyasa-bharata"
   ? [...new Set(route.items.map((t) => t.group!))].map((g) => ({ name: g, items: route.items.filter((t) => t.group === g) }))
   : null;
 const list = route.type === "author" || (route.type === "shelf" && !shelf.byAuthor) ? route.items : [];
+const first = route.type === "text" ? 1 : (route.page - 1) * PER_PAGE + 1;
 const listBase = route.type === "author" ? `${shelf.id}/${route.author.id}` : shelf.id;
 const pager = route.type === "text" ? null : { page: route.page, pages: route.pages };
 const share = text ? shareText(text) : "";
 const canonical = Astro.site ? new URL(path.slice(1), new URL(import.meta.env.BASE_URL, Astro.site)).href : path;
 const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canonical}`)}`;
 ---
-<LibraryPage path={path} title={meta.title} description={meta.description} trail={trail} h1={meta.h1} h1Lang={text ? "kn" : undefined} h1Kn={meta.h1Kn} serif={!!text}>
+<LibraryPage path={path} title={meta.title} description={meta.description} trail={trail} h1={meta.h1} h1Lang={text ? "kn" : undefined} h1Kn={meta.h1Kn} text={!!text} work={work}>
   <Fragment slot="lead">
     {text && (
       <p class="byline">
@@ -77,11 +79,11 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
   )}
   {text && (
     <p class="source">
-      From <a href={sourceUrl(text.source.wiki, text.source.title, text.source.revid)} lang="kn">{text.source.title}</a> on {text.source.wiki.startsWith("kn.wikiquote") ? "Kannada Wikiquote" : "Kannada Wikisource"}, by its contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+      From <a href={sourceUrl(text.source.wiki, text.source.title, text.source.revid)} lang="kn">{text.source.title}</a> on {text.source.wiki.startsWith("kn.wikiquote") ? "Kannada Wikiquote" : "Kannada Wikisource"}, by its contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.{hasEditorsBrackets(text) && " Letters and words in square brackets were added by the editors of the printed edition."}
     </p>
   )}
   {route.type === "text" && (route.prev || route.next) && (
-    <nav class="neighbors" aria-label="More texts">
+    <nav class="neighbors" aria-label="More texts" data-md-skip>
       {route.prev ? <a href={href(`/${route.prev.id}/`)} rel="prev"><span>Previous</span><span lang="kn">{heading(route.prev)}</span></a> : <span />}
       {route.next && <a href={href(`/${route.next.id}/`)} rel="next" class="next"><span>Next</span><span lang="kn">{heading(route.next)}</span></a>}
     </nav>
@@ -103,14 +105,14 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
   {groups && groups.map((g) => (
     <section class="group">
       <h2 lang="kn">{g.name}</h2>
-      <ol class="texts">
-        {g.items.map((t) => <li><a href={href(`/${t.id}/`)} lang="kn">{heading(t).replace(`${g.name}, `, "")}</a></li>)}
+      <ol class="texts" role="list">
+        {g.items.map((t) => <li><span class="n" data-md-skip>{t.id.split("/").at(-1)}</span><a href={href(`/${t.id}/`)} lang="kn">{heading(t).replace(`${g.name}, `, "")}</a></li>)}
       </ol>
     </section>
   ))}
   {!groups && list.length > 0 && (
-    <ol class="texts" start={route.type === "text" ? 1 : (route.page - 1) * PER_PAGE + 1}>
-      {list.map((t) => <li><a href={href(`/${t.id}/`)} lang="kn">{heading(t)}</a></li>)}
+    <ol class="texts" role="list" start={first}>
+      {list.map((t, i) => <li><span class="n" data-md-skip>{first + i}</span><a href={href(`/${t.id}/`)} lang="kn">{heading(t)}</a></li>)}
     </ol>
   )}
   {pager && pager.pages > 1 && (
@@ -286,22 +288,39 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
     font-weight: 600;
     line-height: var(--type-kn-leading);
   }
+  /* The numbers take 1 column, at least 2 digits wide, so the titles line up and the list starts at the page's edge. */
   .texts {
+    display: grid;
+    grid-template-columns: minmax(1rem, auto) 1fr;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
     margin: 1.5rem 0 0;
-    padding-left: 3.25rem;
+    padding: 0;
+    list-style: none;
     font-size: 1.125rem;
     line-height: var(--type-kn-leading);
   }
-  .texts li::marker {
+  .texts li {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+  .texts .n {
     font-size: 0.875rem;
     color: var(--muted-foreground);
     font-variant-numeric: tabular-nums;
-  }
-  .texts li + li {
-    margin-top: 0.25rem;
+    text-align: right;
   }
   .texts a {
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-decoration: none;
+  }
+  @supports not (grid-template-columns: subgrid) {
+    .texts li {
+      grid-template-columns: 2.5rem 1fr;
+    }
   }
   .texts a:hover {
     text-decoration: underline;

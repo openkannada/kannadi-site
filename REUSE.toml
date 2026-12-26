@@ -19,7 +19,7 @@ SPDX-License-Identifier = "CC-BY-4.0"
 
 # Images we make.
 [[annotations]]
-path = ["public/brand/**", "public/og/**", "public/press/**", "src/assets/**", "public/*.png", "public/*.svg", "scripts/og-mark.svg"]
+path = ["public/brand/**", "public/og/**", "public/press/**", "public/print/**", "public/charts/**", "src/assets/**", "public/*.png", "public/*.svg", "scripts/og-mark.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The Open Kannada Authors"
 SPDX-License-Identifier = "CC-BY-4.0"
@@ -106,6 +106,13 @@ path = "test/fixtures/kgp-cases.tsv"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The Open Kannada Authors"
 SPDX-License-Identifier = "MIT"
+
+# Where each vocabulary word is printed, with a few words of its meaning in Alar.
+[[annotations]]
+path = ["test/fixtures/word-sources.tsv", "test/fixtures/grammar-sources.tsv"]
+precedence = "override"
+SPDX-FileCopyrightText = "V. Krishna"
+SPDX-License-Identifier = "ODbL-1.0"
 
 # Fonts on /fonts/ by other designers: their unmodified zips, and preview files, each under its own OFL 1.1 license.
 [[annotations]]

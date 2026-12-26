@@ -12,7 +12,7 @@ The conversion runs on [kannadi](https://github.com/openkannada/kannadi), a Rust
 | `/editor/` | The editor |
 | `/nudi-to-unicode/`, `/unicode-to-nudi/`, `/baraha-to-unicode/`, `/akruti-to-unicode/` | Converter pages, each with the editor |
 | `/kannada-typing/`, `/english-to-kannada-typing/` | Typing pages, opening in English letters with word suggestions |
-| `/kannada-alphabet/`, `/kagunita/` | Reference pages: every letter, and every consonant with every vowel sign, spelled by the library at build time |
+| `/kannada-alphabet/`, `/kagunita/`, `/ottakshara/`, `/kannada-numbers/` | Reference pages: every letter, every consonant with every vowel sign, every subscript consonant, and the numbers from 1 to 100, spelled by the library at build time. `node scripts/charts.ts` draws the printable charts |
 | `/fonts/`, `/spell-check/`, `/dictionary/`, `/ocr/`, `/ai-benchmark/` | Project pages: what each tool does, its measured result, downloads and license |
 | `/about/`, `/contribute/`, `/press/`, `/brand/` | Open Kannada itself. `/names-and-logos/` answers with a 301 to `/brand/` (`REDIRECTS` in `src/lib/edge.ts`) |
 | `/kn/`, `/kn/about/`, `/kn/press/`, `/kn/brand/` | The Kannada pages, each the twin of an English page; `/kn/` is the Kannada editor, the twin of `/editor/`. A new Kannada page can be marked `needsReview` in `src/content/pages.ts` to keep it out of the build until a native reader has checked it; `KANNADA_DRAFTS=1 npm run build` (or `npm run dev`) includes it for reading. |
@@ -77,7 +77,7 @@ CI runs all of them on every pull request.
 | `worker/index.ts`, `src/lib/edge.ts` | The Worker: the canonical-host redirect, markdown on `Accept: text/markdown`, and the interest form's endpoint |
 | `public/_headers` | Security and cache headers |
 | `wrangler.jsonc`, `scripts/deploy.ts`, `infra/` | The Cloudflare Worker, the deploy command, and the hosting notes |
-| `scripts/` | wasm build, Open Graph cards, SEO smoke, voice lint |
+| `scripts/` | wasm build, Open Graph cards, printable charts, SEO smoke, voice lint |
 
 ## Related
 

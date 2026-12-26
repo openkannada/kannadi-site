@@ -161,7 +161,7 @@ export function routeMeta(route: Route): PageWords {
     const word = authorWord(author);
     return {
       title: `${author.en} ${word}s in Kannada (${author.kn})${onPage}`,
-      description: clip(`${pagePrefix}Read ${count(n, word)} by ${author.en} (${author.kn}), ${author.lived}, in Kannada script. Copy any of them or share it on WhatsApp.`, 160),
+      description: clip(`${pagePrefix}Read ${count(n, word)} by ${author.en} (${author.kn}), ${author.lived}, in Kannada script. Copy any of them, or share one on WhatsApp.`, 160),
       h1: `${author.en}'s ${word}s`,
       h1Kn: author.kn,
       lead: `${count(n, word)} by ${author.en}, ${author.lived}.`,

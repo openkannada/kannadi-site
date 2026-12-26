@@ -621,6 +621,13 @@ test("a paste right after the first click or tap replaces the sample", async ({ 
   await page.goto("/nudi-to-unicode/");
   await touch(page, isMobile);
   await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await pasteAtCursor(page, NUDI);
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+});
+
+/** Pastes as the browser does: the page may take the paste itself; otherwise the text goes in at the selection. */
+async function pasteAtCursor(page: Page, text: string): Promise<void> {
   await input(page).evaluate((el: HTMLTextAreaElement, text) => {
     const data = new DataTransfer();
     data.setData("text/plain", text);
@@ -628,9 +635,35 @@ test("a paste right after the first click or tap replaces the sample", async ({ 
       el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
       el.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true }));
     }
-  }, NUDI);
-  await expect(input(page)).toHaveValue(NUDI);
-  await expect(output(page)).toHaveText(UNICODE);
+  }, text);
+}
+
+for (const [path, pasted, converted] of [["/nudi-to-unicode/", NUDI, UNICODE], ["/unicode-to-nudi/", UNICODE, NUDI]] as const) {
+  test(`on ${path}, a paste after a second tap or click still replaces the sample, and 1 undo brings the sample back`, async ({ page, isMobile }) => {
+    await page.goto(path);
+    const sample = await input(page).inputValue();
+    const result = await output(page).textContent();
+    await touch(page, isMobile);
+    await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+    await touch(page, isMobile, { x: 30, y: 20 });
+    await expect.poll(async () => { const [a, b] = await selection(page); return a === b; }).toBe(true);
+    await pasteAtCursor(page, pasted);
+    await expect(input(page)).toHaveValue(pasted);
+    await expect(output(page)).toHaveText(converted);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(input(page)).toHaveValue(sample);
+    await expect(output(page)).toHaveText(result!);
+  });
+}
+
+test("once the sample is replaced, a paste goes in at the cursor", async ({ page, isMobile }) => {
+  await page.goto("/nudi-to-unicode/");
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await page.keyboard.type("ab");
+  await input(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(1, 1));
+  await pasteAtCursor(page, "PÀ");
+  await expect(input(page)).toHaveValue("aPÀb");
 });
 
 test("a file opened on Unicode to Nudi says what has no Nudi glyph, along with the file's name", async ({ page }) => {

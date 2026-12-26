@@ -220,8 +220,8 @@ function wire(root: HTMLElement): void {
     // A picture or a file has no text to convert, and the box keeps what it has.
     if (!plain) return;
     const pasted = { html: data?.getData("text/html") ?? "", plain };
-    // A box that converted by its fonts takes a paste as new text in place of the old.
-    if (input.readOnly) {
+    // A box that converted by its fonts, or still holds the sample, takes a paste as new text in place of the old.
+    if (input.readOnly || pristine) {
       event.preventDefault();
       take(plain, { clip: pasted, opened: null });
       soon();

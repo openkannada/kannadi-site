@@ -3,7 +3,7 @@
 import type { Crumb } from "../components/Breadcrumbs.astro";
 import Icon from "../components/Icon.astro";
 import { sourceUrl } from "../content/literature/sources.ts";
-import { HUB, PER_PAGE, authorOf, authorWord, authorsOn, count, heading, listPath, routeMeta, shareText, type Route } from "../content/literature/library.ts";
+import { HUB, PER_PAGE, authorOf, authorWord, authorsOn, count, hasEditorsBrackets, heading, listPath, routeMeta, shareText, type Route } from "../content/literature/library.ts";
 import { href } from "../lib/paths.ts";
 import LibraryPage from "./LibraryPage.astro";
 
@@ -79,7 +79,7 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
   )}
   {text && (
     <p class="source">
-      From <a href={sourceUrl(text.source.wiki, text.source.title, text.source.revid)} lang="kn">{text.source.title}</a> on {text.source.wiki.startsWith("kn.wikiquote") ? "Kannada Wikiquote" : "Kannada Wikisource"}, by its contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+      From <a href={sourceUrl(text.source.wiki, text.source.title, text.source.revid)} lang="kn">{text.source.title}</a> on {text.source.wiki.startsWith("kn.wikiquote") ? "Kannada Wikiquote" : "Kannada Wikisource"}, by its contributors, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.{hasEditorsBrackets(text) && " Letters and words in square brackets were added by the editors of the printed edition."}
     </p>
   )}
   {route.type === "text" && (route.prev || route.next) && (

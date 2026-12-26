@@ -131,6 +131,7 @@ Each line is the input, then its Kannada words, best first.
 | Kan-Eng | Kan-EngPraja, Kan-EngDeepa and the other Kan-Eng fonts | library, command line, editor | library |
 | Akruti | AkrutiKndPadma and its weights; LangscapeKndPadmini, LLPad and SKPadmini with `--legacy-font` | library, command line, editor | library |
 | Shree-Lipi | Shree-Kan-0850 | library, command line, editor | library |
+| Shree-Lipi 7 | SHREE-KAN7-0850 and SHREE-KAN7-Shreenidhi-0850, in state school exam papers | editor; library and command line from the release after 0.2.0 | library, from the release after 0.2.0 |
 
 ## Accuracy
 

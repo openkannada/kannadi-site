@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 import { writeZip } from "../src/editor/zip.ts";
+import { FONT_LINES } from "../test/font-lines.ts";
 import { lockedPdf, noTextPdf, pageObjects, pdfFile, textPdf } from "../test/pdf-files.ts";
 import { compound, rtfFile, wordDoc } from "../test/word-files.ts";
 import { docText, docx, focusDoc, isPhone, newDocument, openEditor, openFile, run, save, test } from "./editor.ts";
@@ -39,6 +40,25 @@ test.describe("real formats", () => {
     await openFile(page, saved.name, saved.body);
     await expect.poll(() => docText(page)).toBe(expected);
   });
+
+  for (const { font, typed, codes, kannada } of FONT_LINES) {
+    test(`a Word file and a web page in ${font} open converted, with English kept`, async ({ page }) => {
+      test.skip(isPhone(page), "The same code opens them on phones.");
+      const body = `<w:p>${run(typed, font)}</w:p><w:p>${run("Class 10", "Arial")}</w:p>`;
+      await openFile(page, "paper.docx", Buffer.from(await docx(body)));
+      await expect.poll(() => docText(page)).toBe(`${kannada}\nClass 10`);
+      await newDocument(page);
+      const html = Buffer.concat([
+        cp1252(`<html><head><style>.k { font-family: ${font}; }</style></head><body><p class="k">`),
+        codes,
+        cp1252(`</p><p><font face="${font}">`),
+        codes,
+        cp1252("</font></p><p style='font-family: Arial'>Class 10</p></body></html>"),
+      ]);
+      await openFile(page, "paper.html", html, "text/html");
+      await expect.poll(() => docText(page)).toBe(`${kannada}\n${kannada}\nClass 10`);
+    });
+  }
 
   const texts: [string, Buffer][] = [
     ["Windows-1252", cp1252(`${NUDI}\r\n${LINE}\r\n`)],

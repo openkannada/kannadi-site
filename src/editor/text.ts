@@ -2,7 +2,7 @@
 import { count as countOf, S } from "./strings.ts";
 
 /** A legacy font layout, or "auto" for legacy text in an unknown font. */
-export type Layout = "nudi" | "akruti" | "kan-eng" | "shree-lipi" | "nudi-b";
+export type Layout = "nudi" | "akruti" | "kan-eng" | "shree-lipi" | "shree-lipi-7" | "nudi-b";
 export type TypingMode = "kannada" | "english" | "baraha" | "iso15919";
 export type SegmentFont = false | Layout | "auto";
 
@@ -74,10 +74,16 @@ export interface Joined {
 const LEGACY_CHAR = /[¡-ÿŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]/gu;
 const KANNADA_CHAR = /[ಀ-೿]/gu;
 const NON_SPACE = /\S/gu;
-// Legacy font families and their layouts. Nudi's Unicode fonts carry "Uni" in their names.
+// Unicode fonts of the same makers carry "Uni" in their names, such as NudiUni01e.
+const UNICODE_FONT = /uni/i;
+// Legacy font families and their layouts.
 const LEGACY_FONTS: [RegExp, Layout][] = [
-  [/^(?!.*uni)\s*['"]?(nudi|brh\b|baraha)/i, "nudi"],
+  [/^\s*['"]?nudi[\s_-]*b[\s_-]*akshar/i, "nudi-b"],
+  [/^\s*['"]?(nudi|brh\b|baraha)/i, "nudi"],
   [/^\s*['"]?akruti\s*knd\s*padma/i, "akruti"],
+  [/^\s*['"]?kan[\s_-]*eng/i, "kan-eng"],
+  [/^\s*['"]?shree[\s_-]*kan[\s_-]*0850(?!\d)/i, "shree-lipi"],
+  [/^\s*['"]?shree[\s_-]*kan[\s_-]*7[\s_-]*(shreenidhi[\s_-]*)?0850(?!\d)/i, "shree-lipi-7"],
 ];
 
 const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
@@ -94,7 +100,6 @@ export function looksLegacy(text: string): boolean {
   return legacy / count(text, NON_SPACE) >= 0.4;
 }
 
-/** The layout of the first legacy family in a font-family list, or null. */
 /**
  * What Convert should do with `text`: "empty" when there is nothing but spaces,
  * "unicode" when every line beyond ASCII is Unicode already, as the command-line
@@ -107,9 +112,11 @@ export function convertPlan(text: string, isUnicode: (line: string) => boolean):
   return lines.length > 0 && lines.every(isUnicode) ? "unicode" : "convert";
 }
 
+/** The layout of the first legacy family in a font-family list, or null. */
 export function legacyLayout(family: unknown): Layout | null {
   if (typeof family !== "string") return null;
   for (const f of family.split(",")) {
+    if (UNICODE_FONT.test(f)) continue;
     const found = LEGACY_FONTS.find(([pattern]) => pattern.test(f.trim()));
     if (found) return found[1];
   }

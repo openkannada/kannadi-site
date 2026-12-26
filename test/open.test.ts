@@ -8,9 +8,10 @@ import { writeDocx } from "../src/editor/docx.ts";
 import { MAX_TEXT, NotText, openFile } from "../src/editor/files.ts";
 import { bestLayout, convertLegacy, decodeWindows1252, readPdf, readWord } from "../src/editor/kannadi.ts";
 import { initSync as initPdf } from "../src/editor/pdf/kannadi_wasm.js";
-import { layoutSample, notText, PDF_READER_LOAD } from "../src/editor/text.ts";
-import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
+import { layoutSample, legacyLayout, notText, PDF_READER_LOAD } from "../src/editor/text.ts";
+import { fontLayout, initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { readZip, writeZip } from "../src/editor/zip.ts";
+import { FONT_LINES } from "./font-lines.ts";
 import { lockedPdf, noTextPdf, pageObjects, pdfFile, textPdf } from "./pdf-files.ts";
 import { compound, rtfFile, wordDoc } from "./word-files.ts";
 
@@ -110,6 +111,37 @@ test("text in a legacy font with no table stays as typed, and RTF opens by its c
   assert.equal(notText(new TextEncoder().encode(rtf)), "rtf");
   for (const name of ["letter.rtf", "letter.txt", "letter.doc"]) {
     assert.equal((await openFile(file(rtf, name), io)).text, "PÜ®Ü°vÜ ಕ", name);
+  }
+});
+
+test("the fonts of each layout are the ones the converter knows", () => {
+  const names = [
+    "Shree-Kan-0850", "SHREE-KAN-0850 Bold", "Shree_Kan_0850", "SHREE-KAN7-0850", "SHREE_KAN7_0850", "SHREE-KAN7-0850-Bold", "SHREE-KAN7-Shreenidhi-0850",
+    "Kan-EngPraja", "Kan-EngDeepa", "NudiB-Akshar", "NudiB_Akshar", "Nudi B-Akshara", "Nudi 01 e", "Nudi Akshara", "BRH Kannada", "AkrutiKndPadma",
+  ];
+  for (const name of names) {
+    assert.ok(fontLayout(name), name);
+    assert.equal(legacyLayout(name), fontLayout(name), name);
+  }
+  for (const name of ["Shree-Kan-0851", "Shree-Kan-08501", "SHREE-KAN7-0851", "SHREE-DEV7-0850", "Kannada MN", "NudiUni01e", "Shree-Kan-0850 Unicode", "Kan-Eng Unicode"]) {
+    assert.equal(legacyLayout(name) ?? undefined, fontLayout(name), name);
+  }
+  assert.equal(legacyLayout("Arial, 'SHREE-KAN7-0850', serif"), "shree-lipi-7");
+});
+
+test("a Word file in each legacy font layout opens converted, whether a run or a style names the font", async () => {
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const fonts = (font: string) => `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
+  for (const { font, layout, typed, kannada } of FONT_LINES) {
+    const text = `<w:t xml:space="preserve">${typed}</w:t>`;
+    const body = `<w:p><w:r>${fonts(font)}${text}</w:r></w:p><w:p><w:pPr><w:pStyle w:val="Old"/></w:pPr><w:r>${text}</w:r></w:p><w:p><w:r>${fonts("Arial")}<w:t>Class 10</w:t></w:r></w:p>`;
+    const docx = await writeZip([
+      ["word/document.xml", `<w:document ${w}><w:body>${body}</w:body></w:document>`],
+      ["word/styles.xml", `<w:styles ${w}><w:style w:type="paragraph" w:styleId="Old"><w:name w:val="Old"/>${fonts(font)}</w:style></w:styles>`],
+    ]);
+    const opened = await openFile(file(docx, "paper.docx"), io);
+    assert.equal(opened.text, `${kannada}\n${kannada}\nClass 10`, font);
+    assert.deepEqual([opened.layouts, opened.unknown], [[layout], []], font);
   }
 });
 

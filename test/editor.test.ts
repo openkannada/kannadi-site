@@ -615,7 +615,7 @@ test("a ZWNJ stays only before a Kannada letter, in typed words and chosen sugge
 test("every layout the converter reports has a name in both languages", async () => {
   const { EDITOR_STRINGS } = await import("../src/i18n/editor.ts");
   for (const lang of ["en", "kn"]) {
-    for (const id of ["nudi", "akruti", "kan-eng", "shree-lipi", "nudi-b"]) {
+    for (const id of ["nudi", "akruti", "kan-eng", "shree-lipi", "shree-lipi-7", "nudi-b"]) {
       const name = EDITOR_STRINGS[lang].convert.layouts[id];
       assert.ok(name && name !== id, `${lang} ${id}`);
     }

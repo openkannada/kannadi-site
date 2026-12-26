@@ -5,7 +5,7 @@ import { join, relative, sep } from "node:path";
 
 import { parseHTML } from "linkedom";
 
-import { HUB, INDEXED, SHELVES, isLibraryPath, shelfRoutes } from "../src/content/literature/library.ts";
+import { HUB, SHELVES, isLibraryPath, isUnlisted, shelfRoutes } from "../src/content/literature/library.ts";
 import { chartPath } from "../src/content/charts.ts";
 import { PAGES, isDraft, isHome, type Page } from "../src/content/pages.ts";
 import { PRIVATE_PAGES } from "../src/content/review.ts";
@@ -37,7 +37,7 @@ function pngSize(path: string): [number, number] | null {
   const b = readFileSync(path);
   return b.toString("latin1", 1, 4) === "PNG" ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null;
 }
-const BY_KIND: Record<Page["kind"], string[]> = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [], scorecard: ["Dataset"], fonts: ["ItemList"], font: ["CreativeWork"] };
+const BY_KIND: Record<Page["kind"], string[]> = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], guide: ["HowTo"], info: ["Organization"], home: ["Organization", "WebSite"], project: [], scorecard: ["Dataset"], fonts: ["ItemList"], font: ["CreativeWork"] };
 
 /** The dist file a site link points at, or null for links that leave the site. */
 function target(href: string, from: string): string | null {
@@ -212,7 +212,7 @@ for (const path of PRIVATE_PAGES) {
 }
 for (const path of built) if (!isDocs(path) && !isLibraryPath(path) && !(PRIVATE_PAGES as readonly string[]).includes(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
 
-// The literature library: 1 page per text, its shelves and authors, and the hub; noindex until it is listed.
+// The literature library: 1 page per text, its shelves and authors, and the hub; an unlisted page is noindex and in no index.
 const sitemap = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
 const libraryPaths = [HUB, ...SHELVES.flatMap((s) => shelfRoutes(s).map((r) => r.path))];
 for (const path of built) if (isLibraryPath(path) && !libraryPaths.includes(path)) fail(path, "a library page the library does not list");
@@ -234,9 +234,10 @@ for (const path of libraryPaths) {
   if (!(document.querySelector('meta[http-equiv="content-security-policy"]')?.getAttribute("content") ?? "").includes("default-src 'none'")) fail(path, "no strict Content-Security-Policy");
   if (document.querySelector("[style]")) fail(path, "an inline style attribute, which the CSP blocks");
   const noindex = !!document.querySelector('meta[name="robots"][content="noindex"]');
-  if (noindex === INDEXED) fail(path, INDEXED ? "noindex on a listed library page" : "a library page without noindex");
-  if (!INDEXED && document.querySelector('link[rel="canonical"], script[type="application/ld+json"]')) fail(path, "canonical or JSON-LD on an unlisted page");
-  if (!INDEXED) {
+  const unlisted = isUnlisted(path);
+  if (noindex !== unlisted) fail(path, unlisted ? "an unlisted library page without noindex" : "noindex on a listed library page");
+  if (unlisted && document.querySelector('link[rel="canonical"], script[type="application/ld+json"]')) fail(path, "canonical or JSON-LD on an unlisted page");
+  if (unlisted) {
     if (existsSync(file(markdownPath(path)))) fail(path, "a markdown mirror of an unlisted page");
     if (llms.includes(markdownPath(path))) fail("/llms.txt", `lists the unlisted ${path}`);
     if (full.includes(`Source: ${site ? new URL(path.slice(1), site).href : path}\n`)) fail("/llms-full.txt", `holds the unlisted ${path}`);

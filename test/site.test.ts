@@ -18,8 +18,8 @@ const types = (graph) => graph["@graph"].map((n) => n["@type"]);
 test("every page has the structured data the strategy asks for", () => {
   for (const page of published(ALL_PAGES, true)) {
     const t = types(jsonLd(page, null, HOME));
-    const main = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], info: ["Organization"], home: ["Organization", "WebSite"], project: [page.schema], scorecard: ["Dataset"], fonts: ["ItemList"], font: ["CreativeWork"] }[page.kind];
-    const asks = page.kind === "tool" || page.kind === "practice" || page.kind === "reference";
+    const main = { tool: ["WebApplication", "HowTo"], practice: ["WebApplication", "HowTo"], reference: ["LearningResource"], guide: ["HowTo"], info: ["Organization"], home: ["Organization", "WebSite"], project: [page.schema], scorecard: ["Dataset"], fonts: ["ItemList"], font: ["CreativeWork"] }[page.kind];
+    const asks = page.kind === "tool" || page.kind === "practice" || page.kind === "reference" || page.kind === "guide";
     const faq = asks || page.faq.length ? ["FAQPage"] : [];
     if (asks) assert.ok(page.faq.length, `${page.slug || "home"} has no FAQ`);
     for (const want of ["WebPage", "BreadcrumbList", "Person", ...faq, ...main]) {
@@ -211,6 +211,11 @@ test("in a mirror, keys to type read as code and FAQ questions as headings", () 
   assert.equal(page.markdown, "Type `kannaDa`.\n\n### Is it free?\n\nYes.");
 });
 
+test("in a mirror, a list that carries on from an earlier one keeps its numbers", () => {
+  const page = readPage('<html><body><main><ol><li>Open</li><li>Tap</li></ol><p>Help.</p><ol start="3"><li>Type</li><li>Send</li></ol></main></body></html>', "/l/");
+  assert.equal(page.markdown, "1. Open\n2. Tap\n\nHelp.\n\n3. Type\n4. Send");
+});
+
 test("llms.txt lists every page with its markdown, and llms-full.txt holds their text", () => {
   const pages = [
     { path: "/", title: "Home", description: "The editor.", markdown: "# Home" },
@@ -305,7 +310,7 @@ test("every Kannada page has an English twin that names it back, and waits for a
   const drafts = published(ALL_PAGES, true);
   assert.deepEqual(twinProblems(drafts), []);
   const kn = drafts.filter((p) => p.lang === "kn");
-  assert.deepEqual(kn.map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/contribute"]);
+  assert.deepEqual(kn.map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
   for (const p of drafts.filter((p) => p.needsReview)) assert.equal(p.lang, "kn", `only Kannada drafts wait for a review: ${p.slug}`);
   const links = alternates(drafts.find((p) => p.slug === "about"), drafts, siteUrl("https://example.org/"));
   assert.deepEqual(links, [
@@ -337,7 +342,7 @@ test("pages that wait for a native reader stay out of the build, and so do links
 test("the Kannada pages are published, with their twins", () => {
   assert.deepEqual(PAGES.filter((p) => p.needsReview), []);
   assert.deepEqual(PAGES.filter((p) => p.lang === "kn").map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand"]);
-  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/contribute"]);
+  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
   assert.equal(PAGES.find((p) => p.slug === "about").twin, "kn/about");
 });
 

@@ -684,3 +684,16 @@ test("dragging text out of the box is 1 undo step", async ({ page }) => {
   await page.keyboard.type(" three");
   await presses(page, "ControlOrMeta+z", ["one", "one two"]);
 });
+
+test("side by side, the 2 boxes start level even when a button row wraps", async ({ page, isMobile }) => {
+  test.skip(isMobile, "On a phone the boxes stack.");
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/unicode-to-nudi/");
+    await page.locator("#conv-out-label").evaluate((el) => (el.textContent = "A label long enough to push the buttons onto a second row"));
+    const heads = await page.locator(".conv-head").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+    expect(Math.max(...heads), `${width}: a row wraps`).toBeGreaterThan(45);
+    const [a, b] = await Promise.all([input(page).boundingBox(), output(page).boundingBox()]);
+    expect(Math.abs(a!.y - b!.y), `${width}: box tops`).toBeLessThan(1);
+  }
+});

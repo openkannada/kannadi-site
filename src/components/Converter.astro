@@ -93,8 +93,12 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   @media (min-width: 48rem) {
     .conv-pane {
       display: grid;
-      grid-row: span 3;
+      grid-row: 1 / span 3;
+      grid-column: 1;
       grid-template-rows: subgrid;
+    }
+    .conv-pane:last-child {
+      grid-column: 3;
     }
   }
   .conv-head {
@@ -126,21 +130,21 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     width: 1.125rem;
     height: 1.125rem;
   }
-  /* On a phone and a tablet the wider Kannada button names drop their icons, and on a phone the rows sit closer, to keep 1 line and the result box on the first screen. */
-  @media (max-width: 26rem), (min-width: 48rem) and (max-width: 64rem) {
-    .conv-btn:not(.conv-icon):lang(kn) :global(.icon) {
-      display: none;
-    }
+  /* The Kannada button names are wider, so they go without icons; on a phone and a tablet the rows also sit closer, to keep 1 line and the result box on the first screen. */
+  .conv-btn:not(.conv-icon):lang(kn) :global(.icon) {
+    display: none;
   }
-  @media (max-width: 26rem) {
-    .conv-head {
-      min-height: 2.25rem;
-    }
+  @media (max-width: 26rem), (min-width: 48rem) and (max-width: 64rem) {
     .conv-label {
       padding-inline: 0.25rem;
     }
     .conv-btn {
       padding-inline: 0.375rem;
+    }
+  }
+  @media (max-width: 26rem) {
+    .conv-head {
+      min-height: 2.25rem;
     }
   }
   .conv-icon {
@@ -217,7 +221,7 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   }
   @media (min-width: 48rem) {
     .conv-swap {
-      grid-row: 2;
+      grid-area: 2 / 2;
       align-self: center;
       transform: none;
     }

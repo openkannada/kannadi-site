@@ -161,7 +161,7 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
   const features = practice
     ? page.features
     : boxes
-      ? CONVERTER_STRINGS.en.features[boxes.direction].map((f) => fmt(f, { from: boxes.from }))
+      ? CONVERTER_STRINGS[page.lang ?? "en"].features[boxes.direction].map((f) => fmt(f, { from: boxes.from }))
       : SITE_STRINGS[page.lang ?? "en"].features;
   return [
     {

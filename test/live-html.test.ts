@@ -84,6 +84,7 @@ const oldPack = () => packPages(new Map([["", bytes(page("old home"))], ["about"
 test("a deploy reads every live page in 1 request, and stages the old HTML with the file that holds it", async (t) => {
   const live = await liveSite(t, { [`/${PACK_PATH}`]: oldPack(), [OLD]: "old script" });
   const root = build(t, { "": "new home", about: "new about", fresh: "new page" });
+  writeFileSync(join(root, "dist/_redirects"), "/old/ /about/ 301\n");
 
   for (const step of [["live-html.ts", "read", live.url], ["keep-assets.ts", live.url], ["live-html.ts", "pack"], ["stage.ts", "stage", live.url]] as const) {
     const { code, out } = await run(root, ...step);
@@ -95,6 +96,7 @@ test("a deploy reads every live page in 1 request, and stages the old HTML with 
   const stage = join(root, ".deploy/stage");
   assert.equal(readFileSync(join(stage, "about/index.html"), "utf8"), page("old about"));
   assert.equal(readFileSync(join(stage, NOT_FOUND), "utf8"), "old 404");
+  assert.equal(readFileSync(join(stage, "_redirects"), "utf8"), "/old/ /about/ 301\n", "moved addresses redirect in both steps");
   assert.throws(() => readFileSync(join(stage, "fresh/index.html")), "a new page waits for step 2");
   const stagedPack = unpackPages(readFileSync(join(stage, PACK_PATH)));
   assert.equal(text(stagedPack?.get("about")), page("old about"), "step 1's file holds the HTML that step 1 leaves live");

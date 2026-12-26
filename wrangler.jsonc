@@ -17,7 +17,7 @@
     // styles and fonts go straight to the asset server, which bills no Worker request; _headers marks them noindex.
     // /fonts/ and /brand/ are pages, so of the other files only those that every visit or a search loads skip the Worker.
     // The library's text pages skip it too, since crawlers read thousands of them; dist/_redirects holds their moves.
-    "run_worker_first": ["/*", "!/_astro/*", "!/literature/search/*", "!/pagefind/*", "!/og/*", "!/favicon*", "!/apple-touch-icon.png", "!/icon-*", "!/site.webmanifest", "!/_deploy/*",
+    "run_worker_first": ["/*", "!/_astro/*", "!/literature/search/*", "!/pagefind/*", "!/og/*", "!/charts/*.webp", "!/favicon*", "!/apple-touch-icon.png", "!/icon-*", "!/site.webmanifest", "!/_deploy/*",
       "!/vachanagalu/*/*/", "!/dasara-padagalu/*/*/", "!/tatvapadagalu/*/*/", "!/kavanagalu/*/*/", "!/kumaravyasa-bharata/*/", "!/gadegalu/*/"]
   },
   // wrangler dev rewrites requests to the first route's host over http; https keeps the redirect from looping.

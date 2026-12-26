@@ -434,7 +434,7 @@ test("the site names kannadi's license as MIT OR Apache-2.0, and never as the MI
   assert.match(read("src/content/pages.ts"), /library for Kannada text, released under MIT OR Apache-2\.0/);
 });
 
-test("every page runs the Worker first and none is marked noindex by path, so redirects and launch reach every page", () => {
+test("every page outside the library runs the Worker first and none is marked noindex by path, so redirects and launch reach every page", () => {
   const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
   const skips = config.assets.run_worker_first.filter((r) => r.startsWith("!")).map((r) => r.slice(1));
   const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
@@ -447,13 +447,13 @@ test("every page runs the Worker first and none is marked noindex by path, so re
   }
 });
 
-test("icons, share cards and search files skip the Worker, so a visit costs 1 Worker request", () => {
+test("build files, icons, share cards, chart previews and search files skip the Worker, so a visit costs 1 Worker request", () => {
   const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   const skips = [...config.matchAll(/"!(\/[^"]+)"/g)].map((m) => m[1]);
-  const skipped = (path) => skips.some((g) => (g.endsWith("*") ? path.startsWith(g.slice(0, -1)) : path === g));
+  const skipped = (path) => skips.some((g) => new RegExp(`^${g.replace(/[.]/g, "\\.").replace(/\*/g, ".*")}$`).test(path));
   const files = readdirSync(new URL("../public", import.meta.url)).filter((f) => /^(favicon|apple-touch-icon|icon-)/.test(f)).map((f) => `/${f}`);
   assert.ok(files.length >= 5);
-  for (const path of [...files, "/site.webmanifest", "/og/home.png", "/pagefind/pagefind.js"]) assert.ok(skipped(path), `${path} runs the Worker`);
+  for (const path of [...files, "/site.webmanifest", "/og/home.png", "/pagefind/pagefind.js", "/_astro/app.js", "/literature/search/index.json", "/charts/kagunita.webp"]) assert.ok(skipped(path), `${path} runs the Worker`);
 });
 
 test("Open Graph cards exist only for published pages, so no draft Kannada is served", () => {

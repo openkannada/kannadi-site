@@ -358,15 +358,20 @@ async function withDom(body: () => Promise<void>): Promise<void> {
 
 test("a .docx and a web page read the fonts a .doc does, and leave other scripts and Unicode fonts alone", () =>
   withDom(async () => {
-    for (const font of ["BRHKannada", "BRHVijay", "Akruti-Knd-Padma", "K-vanjre-10", "Nudi 01 e", "Shree-Kan-0850", "Baraha Kannada", "Nudi", "Nudi Parijatha", "BRH Devanagari", "Baraha Unicode", "NudiUni01e", "Tunga"]) {
+    for (const font of ["BRHKannada", "BRHVijay", "Akruti-Knd-Padma", "K-vanjre-10", "Nudi 01 e", "Shree-Kan-0850", "Nudi", "Nudi Parijatha", "BRH Devanagari", "Baraha Unicode", "NudiUni01e", "Tunga"]) {
       const layout = fontLayout(font);
       const word = await openRich(await docx(typed(font, "PÀ£ÀßqÀ")), io);
       const page = await openFile(file(`<html><body><p><font face="${font}">PÀ£ÀßqÀ</font></p></body></html>`, "page.html"), io);
       const expected = layout ? convertLegacy("PÀ£ÀßqÀ", { layout }).text : "PÀ£ÀßqÀ";
       assert.deepEqual([word?.text, page.text], [expected, expected], font);
     }
-    for (const font of ["BRHVijay", "K-vanjre-10", "Baraha Kannada", "Nudi"]) assert.ok(fontLayout(font), font);
-    for (const font of ["Nudi Parijatha", "BRH Devanagari", "Baraha Unicode", "BRH Latin", "BRH Gurumukhi", "Baraha Tamil"]) {
+    for (const font of ["BRHVijay", "K-vanjre-10", "Nudi"]) assert.ok(fontLayout(font), font);
+    for (const font of ["Baraha Kan", "Baraha Kan New", "BarahaKanVedic", "Kai Baraha"]) {
+      const word = await openFile(await docx(typed(font, "PÜ")), io);
+      const page = await openFile(file(`<html><body><p><font face="${font}">PÜ</font></p></body></html>`, "page.html"), io);
+      for (const opened of [word, page]) assert.deepEqual([opened.text, opened.keptFonts], ["PÜ", [font]], font);
+    }
+    for (const font of ["Nudi Parijatha", "BRH Devanagari", "Baraha Unicode", "Baraha Kan Unicode", "BRH Latin", "BRH Kalidasa", "BRH Braille", "BRH Gurumukhi", "Baraha Tamil"]) {
       const opened = await openFile(await docx(typed(font, "café on 12 March")), io);
       assert.deepEqual([opened.text, opened.keptFonts], ["café on 12 March", undefined], font);
     }

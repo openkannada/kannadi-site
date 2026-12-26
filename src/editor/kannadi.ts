@@ -44,10 +44,12 @@ export function bestLayout(text: string): Layout {
   return wasm.bestLayout(layoutSample(text)) as Layout;
 }
 
-// Pages also ask for the fonts by the names of their programs, which the converter's list of fonts leaves out.
-const PROGRAM_NAME = /^(nudi|baraha(?!.*uni).*)$/i;
+// Pages also ask for the fonts by the name of their program, which the converter's list of fonts leaves out.
+const PROGRAM_NAME = /^nudi$/i;
+// Baraha's fonts from before BRH Kannada, whose codes are not Nudi's.
+const OLD_BARAHA = /^(baraha[\s_-]*kan|kai[\s_-]*baraha)(?!.*uni)/i;
 // Baraha's fonts for other scripts, some of which the converter's list takes for Kannada.
-const OTHER_SCRIPT = /^(brh|baraha)[\s_-]*(latin|devanagari|sanskrit|hindi|marathi|tamil|telugu|malayalam|bengali|assamese|gujarati|gur[mu]+khi|punjabi|oriya|odia)/i;
+const OTHER_SCRIPT = /^(brh|baraha)[\s_-]*(latin|kalidasa|braille|devanagari|sanskrit|hindi|marathi|tamil|telugu|malayalam|bengali|assamese|gujarati|gur[mu]+khi|punjabi|oriya|odia)/i;
 
 /** The layout of the font named `name`, or undefined for a font the converter has no table for. */
 export function fontLayout(name: string): Layout | undefined {
@@ -56,7 +58,7 @@ export function fontLayout(name: string): Layout | undefined {
 }
 
 /** Whether a font stores Kannada as glyph codes, with or without a table. */
-export const isLegacyFont = (name: string): boolean => fontLayout(name) !== undefined || (wasm.isLegacyFont(name) && !OTHER_SCRIPT.test(name));
+export const isLegacyFont = (name: string): boolean => fontLayout(name) !== undefined || OLD_BARAHA.test(name) || (wasm.isLegacyFont(name) && !OTHER_SCRIPT.test(name));
 
 /** Whether a font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
 export const drawsKannadaDigits = (name: string): boolean => wasm.drawsKannadaDigits(name);

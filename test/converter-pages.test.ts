@@ -123,8 +123,9 @@ test("each measured result matches the library's stored result, and says the wor
   const glyphs = akruti.match(/\| Text lines and glyphs \| [\d,]+ lines, ([\d,]+) glyphs \|/)![1];
   const unknown = akruti.match(/\| Unknown glyphs \| (\d+) \|/)![1];
   const [, lines, docs] = akruti.match(/\| Fixture lines read against the page image \| (\d+) lines from (\d+) documents, all equal \|/)!;
-  const english = `glyph choices were counted from ${words} words typed on ${pages} Karnataka government pages in ${year}`;
-  const kannada = `${year}ರಲ್ಲಿ ${pages} ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ${words} ಪದಗಳಿಂದ ಎಣಿಸಲಾಗಿದೆ`;
+  const english = `We used ${words} words typed on ${pages} Karnataka government pages in ${year} to set up this converter.`;
+  const kannada = `${year}ರಲ್ಲಿ ${pages} ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ${words} ಪದಗಳನ್ನು ಬಳಸಿ`;
+  const unproven = { en: "This doesn't check that every Unicode letter is right.", kn: "ಯೂನಿಕೋಡ್‌ನ ಪ್ರತಿ ಅಕ್ಷರ ಸರಿಯಿದೆಯೇ ಎಂಬುದನ್ನು ಇದು ಪರೀಕ್ಷಿಸುವುದಿಲ್ಲ." };
   for (const page of ALL_PAGES.filter(isBoxPage)) {
     const { text } = page.converter.measured;
     if (page.converter.direction === "to-unicode" && /akruti/.test(page.slug)) {
@@ -134,11 +135,17 @@ test("each measured result matches the library's stored result, and says the wor
     }
     assert.ok(text.includes(page.lang === "kn" ? kannada : english), `${page.slug}: ${text}`);
     assert.ok(text.includes(exact!), `${page.slug}: ${text}`);
-    assert.match(text, page.lang === "kn" ? /ಯೂನಿಕೋಡ್‌ಗೆ, ನಂತರ ಮತ್ತೆ/ : /to Unicode and then to (Nudi|Baraha) again/, `${page.slug} says it is a round trip`);
+    assert.ok(text.includes(page.lang === "kn" ? `ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿ ಮತ್ತೆ ಹಿಂದಕ್ಕೆ ತಂದಾಗ, ಅವುಗಳಲ್ಲಿ ${exact} ಪದಗಳು` : `Converted to Unicode and back, ${exact} of them match what was typed, byte for byte.`), `${page.slug} says it is a round trip`);
+    // Going to Unicode, the round trip leaves the Unicode itself unproven, so those pages say so.
+    assert.equal(text.includes(unproven[page.lang ?? "en"]), page.converter.direction === "to-unicode", `${page.slug}: ${text}`);
   }
   // Everywhere else the site gives the figure, it describes the same words the same way.
   const everywhere = [JSON.stringify(ALL_PAGES), readFileSync(new URL("../src/content/press.ts", import.meta.url), "utf8")].join("\n");
   for (const said of everywhere.match(/[^".]*9,047[^".]*/g) ?? []) assert.ok(said.includes(`${words} words typed on ${pages} Karnataka government pages in ${year}`) || said.includes(kannada), said);
+  // The press facts give the Akruti result as the library's page does.
+  const malformed = akruti.match(/\| Malformed syllables \| (\d+) \|/)![1];
+  const press = readFileSync(new URL("../src/content/press.ts", import.meta.url), "utf8");
+  assert.deepEqual([...press.matchAll(/(\d+) malformed syllables|(\d+) ತಪ್ಪು ರಚನೆಯ/g)].filter((m) => /Akruti|ಆಕೃತಿ/.test(press.slice(press.lastIndexOf("fact:", m.index), m.index))).map((m) => m[1] ?? m[2]), [malformed, malformed]);
 });
 
 test("no Kannada page promises that text with no marks converted correctly", () => {

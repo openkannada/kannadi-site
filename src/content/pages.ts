@@ -386,7 +386,7 @@ export const ALL_PAGES: Page[] = [
       reverse: "unicode-to-nudi",
       aka: ["Kannada ASCII to Unicode converter", "Nudi converter", "Nudi font to Unicode converter"],
       measured: {
-        text: "The converter's glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and when those same words go to Unicode and then to Nudi again, 9,029 come out in the exact bytes typed.",
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and back, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },
@@ -449,7 +449,7 @@ export const ALL_PAGES: Page[] = [
       reverse: "nudi-to-unicode",
       aka: ["Kannada Unicode to ASCII converter", "Unicode to Nudi font converter", "Unicode to Baraha converter"],
       measured: {
-        text: "The converter's glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and when those same words go to Unicode and then to Nudi again, 9,029 come out in the exact bytes typed.",
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and back, 9,029 of them match what was typed, byte for byte.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },
@@ -470,7 +470,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Will the Nudi text convert back the same?",
-        a: "Yes. Well-formed Kannada converts to Nudi and back to the same letters, and the encoder stores text the way typists did: its glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and 9,029 of those words come out in the exact bytes typed.",
+        a: "Yes. Well-formed Kannada converts to Nudi and back to the same letters, and the encoder stores text the way typists did: we set it up with 9,047 words typed on 35 Karnataka government pages in 2002, and 9,029 of them come out in the exact bytes typed.",
       },
       {
         q: "How do I get Kannada digits?",
@@ -499,7 +499,7 @@ export const ALL_PAGES: Page[] = [
       result: "ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ಶಿಕ್ಷಕರಿಗೆ ತರಬೇತಿ ನೀಡುವುದು.",
       aka: ["BRH Kannada to Unicode converter", "Baraha ANSI to Unicode converter"],
       measured: {
-        text: "The converter's glyph choices were counted from 9,047 words typed on 35 Karnataka government pages in 2002, and when those same words go to Unicode and then to Baraha again, 9,029 come out in the exact bytes typed.",
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and back, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },
@@ -1279,7 +1279,7 @@ export const ALL_PAGES: Page[] = [
       reverse: "kn/unicode-to-nudi",
       aka: ["ಆಸ್ಕಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ", "ನುಡಿ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ", "Nudi to Unicode converter"],
       measured: {
-        text: "ಪರಿವರ್ತಕದ ಗ್ಲಿಫ್ ಆಯ್ಕೆಗಳನ್ನು 2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳಿಂದ ಎಣಿಸಲಾಗಿದೆ; ಅದೇ ಪದಗಳನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ, ನಂತರ ಮತ್ತೆ ನುಡಿಗೆ ಪರಿವರ್ತಿಸಿದಾಗ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಂತೆಯೇ ಬರುತ್ತವೆ.",
+        text: "2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳನ್ನು ಬಳಸಿ ಈ ಪರಿವರ್ತಕವನ್ನು ಸಿದ್ಧಪಡಿಸಿದ್ದೇವೆ. ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿ ಮತ್ತೆ ಹಿಂದಕ್ಕೆ ತಂದಾಗ, ಅವುಗಳಲ್ಲಿ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ, ಬೈಟ್‌ಗೆ ಬೈಟ್ ಹೊಂದುತ್ತವೆ. ಯೂನಿಕೋಡ್‌ನ ಪ್ರತಿ ಅಕ್ಷರ ಸರಿಯಿದೆಯೇ ಎಂಬುದನ್ನು ಇದು ಪರೀಕ್ಷಿಸುವುದಿಲ್ಲ.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },
@@ -1332,7 +1332,7 @@ export const ALL_PAGES: Page[] = [
       reverse: "kn/nudi-to-unicode",
       aka: ["ಯೂನಿಕೋಡ್‌ನಿಂದ ಆಸ್ಕಿ ಪರಿವರ್ತಕ", "Unicode to Nudi converter"],
       measured: {
-        text: "ಪರಿವರ್ತಕದ ಗ್ಲಿಫ್ ಆಯ್ಕೆಗಳನ್ನು 2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳಿಂದ ಎಣಿಸಲಾಗಿದೆ; ಅದೇ ಪದಗಳನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ, ನಂತರ ಮತ್ತೆ ನುಡಿಗೆ ಪರಿವರ್ತಿಸಿದಾಗ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಂತೆಯೇ ಬರುತ್ತವೆ.",
+        text: "2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳನ್ನು ಬಳಸಿ ಈ ಪರಿವರ್ತಕವನ್ನು ಸಿದ್ಧಪಡಿಸಿದ್ದೇವೆ. ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿ ಮತ್ತೆ ಹಿಂದಕ್ಕೆ ತಂದಾಗ, ಅವುಗಳಲ್ಲಿ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ, ಬೈಟ್‌ಗೆ ಬೈಟ್ ಹೊಂದುತ್ತವೆ.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },

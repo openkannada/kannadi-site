@@ -34,7 +34,7 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
       </div>
       <textarea id="conv-in" class="conv-box conv-in" data-voice-skip lang={kn(!toUnicode)} spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="conv-locked">{boxes.sample}</textarea>
       <div role="status"><p id="conv-locked" class="conv-locked" hidden><Icon name="info" /><span>{S.locked}</span></p></div>
-      <input type="file" class="conv-file" hidden accept=".txt,.htm,.html,.docx,.doc,.rtf,.pdf" />
+      <input type="file" class="conv-file" hidden accept=".txt,.htm,.html,.mht,.mhtml,.docx,.doc,.odt,.rtf,.pdf" />
     </div>
     {boxes.reverse ? (
       <a class="conv-swap" href={href(pagePath(boxes.reverse))} title={fmt(S.reverse, { from: boxes.to, to: boxes.from })}>

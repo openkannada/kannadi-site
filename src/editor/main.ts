@@ -134,17 +134,18 @@ ui.toast.addEventListener("focusout", () => {
 const convert = (text: string, layout: Layout | "auto" = "auto", kannadaDigits = false) =>
   kannadi.convertLegacy(text, { zeroAsAnusvara: settings.zero, kannadaDigits: settings.digits || kannadaDigits, layout });
 
-const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, drawsKannadaDigits: kannadi.drawsKannadaDigits, syllableStarts: kannadi.syllableStarts, readWord: kannadi.readWord, readPdf: kannadi.readPdf };
+const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, fontLayout: kannadi.fontLayout, isLegacyFont: kannadi.isLegacyFont, drawsKannadaDigits: kannadi.drawsKannadaDigits, syllableStarts: kannadi.syllableStarts, readWord: kannadi.readWord, readPdf: kannadi.readPdf };
 
 function layoutNames(layouts: Layout[] = []): string {
   const names = layouts.map((l) => S.convert.layouts[l] ?? l);
   return names.length ? names.reduce((first, second) => fmt(S.convert.andFrom, { first, second })) : S.convert.legacyFont;
 }
 
+const toCheck = ({ unknown }: Result) => (unknown.length ? count(unknown.length, S.convert.glyphs) : "");
+
 function report(result: Result, what: string, note = ""): void {
-  const issues = result.unknown.length;
   const done = count(result.converted ?? 0, S.convert.report, { what, from: layoutNames(result.layouts) });
-  say([done, issues ? count(issues, S.convert.glyphs) : "", note].filter(Boolean).join(" "));
+  say([done, toCheck(result), note].filter(Boolean).join(" "));
 }
 
 // The document stays read-only until the converter has loaded.
@@ -349,9 +350,11 @@ async function open(file: File | undefined): Promise<void> {
     editor.focus();
     editor.select(0);
     fileName = file.name.replace(/\.[^.]*$/, "") || S.files.defaultName;
-    const note = "unread" in result && result.unread ? S.files.unread : "";
-    if (result.converted) report(result, fmt(S.convert.opened, { name: file.name }), note);
-    else say([fmt(S.files.nothingToConvert, { name: file.name }), note].filter(Boolean).join(" "));
+    const what = fmt(S.convert.opened, { name: file.name });
+    const note = f.unreadNote(result, S.files);
+    if (result.converted) report(result, what, note);
+    else if (note || result.unknown.length) say([`${what}.`, toCheck(result), note].filter(Boolean).join(" "));
+    else say(fmt(S.files.nothingToConvert, { name: file.name }));
   } catch (e) {
     const kind = (e as { kind?: unknown }).kind;
     if (typeof kind === "string" && Object.hasOwn(S.files.notText, kind)) say(fmt(S.files.notText[kind as keyof typeof S.files.notText], { name: file.name }));

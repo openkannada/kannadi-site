@@ -13,6 +13,8 @@ export interface Segment {
   legacy: SegmentFont;
   /** The run's format, where the reader keeps formats. */
   format?: RunFormat;
+  /** The font of text to keep, where the document names one. */
+  font?: string;
   /** The run's font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
   kannadaDigits?: boolean;
 }
@@ -76,18 +78,6 @@ export interface Joined {
 const LEGACY_CHAR = /[¡-ÿŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]/gu;
 const KANNADA_CHAR = /[ಀ-೿]/gu;
 const NON_SPACE = /\S/gu;
-// Unicode fonts of the same makers carry "Uni" in their names, such as NudiUni01e.
-const UNICODE_FONT = /uni/i;
-// Legacy font families and their layouts.
-const LEGACY_FONTS: [RegExp, Layout][] = [
-  [/^\s*['"]?nudi[\s_-]*b[\s_-]*akshar/i, "nudi-b"],
-  [/^\s*['"]?(nudi|brh\b|baraha)/i, "nudi"],
-  [/^\s*['"]?akruti\s*knd\s*padma/i, "akruti"],
-  [/^\s*['"]?kan[\s_-]*eng/i, "kan-eng"],
-  [/^\s*['"]?shree[\s_-]*kan[\s_-]*0850(?!\d)/i, "shree-lipi"],
-  [/^\s*['"]?shree[\s_-]*kan[\s_-]*7[\s_-]*(shreenidhi[\s_-]*)?0850(?!\d)/i, "shree-lipi-7"],
-];
-
 const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
 
 /**
@@ -114,29 +104,71 @@ export function convertPlan(text: string, isUnicode: (line: string) => boolean):
   return lines.length > 0 && lines.every(isUnicode) ? "unicode" : "convert";
 }
 
-/** A legacy font a document sets, by the parts of it that change how its text converts. */
-export interface LegacyFont {
-  layout: Layout;
+/** What the converter knows of fonts by their names. */
+export interface FontNames {
+  /** The layout of a legacy font, or undefined for any other font, or one the converter has no table for. */
+  fontLayout: (name: string) => Layout | undefined;
+  /** Whether a font stores Kannada as glyph codes, with or without a table. */
+  isLegacyFont: (name: string) => boolean;
+  /** Whether a font draws Kannada digits at the ASCII digit codes. */
+  drawsKannadaDigits: (name: string) => boolean;
+}
+
+/** A font a document sets, with its layout when the converter reads it. */
+export interface DocFont {
+  name: string;
+  layout: Layout | null;
+  /** Stores Kannada as glyph codes, whether or not the converter has a table for it. */
+  legacy: boolean;
   kannadaDigits: boolean;
 }
 
-/** Whether a font draws Kannada digits at the ASCII digit codes, as the converter knows them by name. */
-export type DrawsKannadaDigits = (font: string) => boolean;
-
-/** The first legacy font in a font-family list, or null. */
-export function legacyFont(family: unknown, drawsKannadaDigits: DrawsKannadaDigits): LegacyFont | null {
-  if (typeof family !== "string") return null;
-  for (const f of family.split(",")) {
-    if (UNICODE_FONT.test(f)) continue;
-    const found = LEGACY_FONTS.find(([pattern]) => pattern.test(f.trim()));
-    if (found) return { layout: found[1], kannadaDigits: drawsKannadaDigits(f) };
+/** The font a font-family list stands for: its first with a layout, then its first legacy one, then its first; null for no name. */
+export function docFont(family: string | null | undefined, names: FontNames): DocFont | null {
+  const list = (family ?? "").split(",").map((f) => f.replace(/^[\s'"]+|[\s'"]+$/g, "")).filter((f) => f && !/^(inherit|initial|unset|revert)$/i.test(f));
+  for (const name of list) {
+    const layout = names.fontLayout(name);
+    if (layout) return { name, layout, legacy: true, kannadaDigits: names.drawsKannadaDigits(name) };
   }
-  return null;
+  const legacy = list.find((name) => names.isLegacyFont(name));
+  const name = legacy ?? list[0];
+  return name ? { name, layout: null, legacy: legacy !== undefined, kannadaDigits: false } : null;
 }
 
-/** Text set in a legacy font, or text to keep when the font is false. */
-export function fontSegment(text: string, font: LegacyFont | false): Segment {
-  return { text, legacy: font && font.layout, ...(font && font.kannadaDigits ? { kannadaDigits: true } : {}) };
+/** Where Word puts a symbol font's characters: this plus the code, for codes 20 to FF. */
+export const SYMBOL_CODES = 0xf000;
+const SYMBOLS = /[\uF020-\uF0FF]/g;
+const windows1252 = new TextDecoder("windows-1252");
+
+/** Text set in a font: glyph codes to convert when the font has a layout, and text to keep otherwise. */
+export function fontSegment(text: string, font: DocFont | null): Segment {
+  if (!font?.layout) return { text, legacy: false, ...(font ? { font: font.name } : {}) };
+  const codes = text.replace(SYMBOLS, (c) => windows1252.decode(Uint8Array.of(c.charCodeAt(0) - SYMBOL_CODES)));
+  return { text: codes, legacy: font.layout, ...(font.kannadaDigits ? { kannadaDigits: true } : {}) };
+}
+
+/** Text to keep, with each character of a symbol font, which no other font can show, as U+FFFD, and where they are. */
+function keptText(text: string): { text: string; unknown: number[] } {
+  return { text: text.replace(SYMBOLS, "\uFFFD"), unknown: Array.from(text.matchAll(SYMBOLS), (m) => m.index) };
+}
+
+/** True when text in 1 font has enough glyph codes, of enough kinds, to be Kannada and not a few bullets or accents. */
+function readsAsGlyphs(text: string): boolean {
+  const letters = text.match(/[À-ÿ]/g) ?? [];
+  return letters.length >= 10 && new Set(letters).size >= 4 && looksLegacy(text);
+}
+
+/**
+ * The fonts whose text is kept as it is though it is glyph codes, since the converter has no table for them; the one
+ * with the most text first. A font the document does not name is "".
+ */
+export function unreadFonts(segments: Segment[], isLegacyFont: FontNames["isLegacyFont"]): string[] {
+  const texts = new Map<string, string>();
+  for (const { font = "", text, legacy } of segments) if (!legacy && (font || looksLegacy(text))) texts.set(font, (texts.get(font) ?? "") + text);
+  return [...texts]
+    .filter(([font, text]) => (isLegacyFont(font) ? /[^\s\d]/.test(text) : readsAsGlyphs(text)))
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([font]) => font);
 }
 
 /** Whether 2 segments convert the same way. */
@@ -284,7 +316,9 @@ export function joinSegments(segments: Segment[], convert: Convert): Joined {
       text += result.text;
       converted += s.text.length;
     } else {
-      text += s.text;
+      const kept = keptText(s.text);
+      for (const offset of kept.unknown) unknown.push(text.length + offset);
+      text += kept.text;
     }
   }
   return { text, unknown, converted, layouts: [...layouts] };
@@ -425,7 +459,9 @@ export function joinRich(segments: Segment[], lines: LineBlock[], convert: Conve
       text += result.text;
       converted += s.text.length;
     } else {
-      text += s.text;
+      const kept = keptText(s.text);
+      for (const offset of kept.unknown) unknown.push(start + offset);
+      text += kept.text;
     }
     if (formatKey(s.format)) spans.push({ start, end: text.length, format: s.format! });
   }

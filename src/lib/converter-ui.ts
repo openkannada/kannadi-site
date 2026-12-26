@@ -253,7 +253,8 @@ function wire(root: HTMLElement): void {
       return;
     }
     try {
-      const { segments, unread } = await m.files.fileSegments(file, m.k);
+      const { segments, ...unread } = await m.files.fileSegments(file, m.k);
+      const note = m.files.unreadNote(unread, m.S.files);
       const raw = segments.map((s: Segment) => s.text).join("");
       const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
       take(raw, {
@@ -262,8 +263,8 @@ function wire(root: HTMLElement): void {
         source: file.name,
       });
       clearTimeout(timer);
-      await run(unread ? m.S.files.unread : "");
-      if (!opened) say([fmt(S.opened, { name: file.name }), unread ? m.S.files.unread : ""].filter(Boolean).join(" "));
+      await run(note);
+      if (!opened) say([fmt(S.opened, { name: file.name }), note].filter(Boolean).join(" "));
     } catch (e) {
       const notText = e instanceof m.files.NotText ? m.S.files.notText[e.kind] : undefined;
       say(notText ? fmt(notText, { name: file.name }) : fmt(m.S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : String(e) }));

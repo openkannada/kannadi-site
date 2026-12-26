@@ -21,7 +21,7 @@ export const EDITOR_EN = {
     modeHelp:
       "With English, type Kannada words the way they sound and pick from the suggestions. Baraha and ISO follow their spelling rules exactly. Alt+1 to Alt+4 switch.",
     open: "Open",
-    openTitle: "Open a text, Word, RTF, PDF or HTML file (Ctrl+O)",
+    openTitle: "Open a text, Word, ODT, RTF, PDF or HTML file (Ctrl+O)",
     convert: "Convert",
     convertTitle: "Convert the selection, or the whole document, from Nudi, Baraha or Akruti",
     voice: "Type by voice in Kannada, through your browser's speech service",
@@ -200,6 +200,9 @@ export const EDITOR_EN = {
     opening: "Opening {name}.",
     /** After opening a PDF with some text in fonts or on pages that could not be read. */
     unread: "Some text in the file could not be read.",
+    /** Fonts with no table, such as Shree-Kan-0851: their text stays as its codes, or is left out of a PDF's text. */
+    keptFonts: "The text in {fonts} could not be read and was left as it was.",
+    skippedFonts: "The text in {fonts} could not be read and was left out.",
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {
@@ -208,8 +211,9 @@ export const EDITOR_EN = {
       pdfScanned: "Could not open {name}: the PDF has no text, as happens with a scanned PDF. It needs text recognition (OCR) before it can be opened here.",
       pdfFonts: "Could not open {name}: the PDF's text is in fonts that cannot be read here. If it was made from a Word file, open that file instead.",
       pdfNoKannada: "Could not open {name}: the PDF has no Kannada text.",
-      other: "Could not open {name}: it is not a text, HTML, Word, RTF or PDF file.",
-      locked: "Could not open {name}: it is protected with a password. Remove the password in Word, save it, then open it here.",
+      other: "Could not open {name}: it is not a text, HTML, Word, ODT, RTF or PDF file.",
+      webArchive: "Could not open {name}: the page in this web archive could not be read. Open it in Word and save it as .docx, then open that.",
+      locked: "Could not open {name}: it is protected with a password. Remove the password, save it, then open it here.",
       empty: "Could not open {name}: the file is empty.",
       large: "Could not open {name}: it has more text than the editor can hold. Split it into smaller files and open them one at a time.",
     },

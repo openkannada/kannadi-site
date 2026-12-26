@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { ALL_PAGES, type ToolPage } from "../src/content/pages.ts";
 import { CONVERTERS } from "../src/content/converters.ts";
 import { pasted } from "../src/editor/files.ts";
-import { bestLayout, convertLegacy, drawsKannadaDigits, syllableStarts, toNudi } from "../src/editor/kannadi.ts";
+import { bestLayout, convertLegacy, drawsKannadaDigits, fontLayout, isLegacyFont, syllableStarts, toNudi } from "../src/editor/kannadi.ts";
 import { nudiNotes } from "../src/editor/text.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { CONVERTER_EN } from "../src/i18n/converter.ts";
@@ -15,7 +15,7 @@ import { type BoxConverter, convertBox, convertedEnglish, downloadName, markedHt
 globalThis.Node ??= { TEXT_NODE: 3, ELEMENT_NODE: 1 } as typeof Node;
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
 
-const k: BoxConverter = { convertLegacy, bestLayout, drawsKannadaDigits, syllableStarts, toNudi, pasted, nudiNotes };
+const k: BoxConverter = { convertLegacy, bestLayout, drawsKannadaDigits, fontLayout, isLegacyFont, syllableStarts, toNudi, pasted, nudiNotes };
 const box = (direction: "to-unicode" | "to-nudi", text: string, html = "") => convertBox(direction, text, k, CONVERTER_EN, "en", { html });
 // The Kannada drafts too, so their samples are checked before they are read.
 const converterPages = ALL_PAGES.filter((p): p is ToolPage & { converter: NonNullable<ToolPage["converter"]> } => p.kind === "tool" && !!p.converter);

@@ -44,8 +44,17 @@ export function bestLayout(text: string): Layout {
   return wasm.bestLayout(layoutSample(text)) as Layout;
 }
 
+// Pages also ask for the fonts by the names of their programs, which the converter's list of fonts leaves out.
+const PROGRAM_NAME = /^(nudi|baraha(?!.*uni).*)$/i;
+
+/** The layout of the font named `name`, or undefined for a font the converter has no table for. */
+export const fontLayout = (name: string): Layout | undefined => (wasm.fontLayout(name) as Layout | undefined) ?? (PROGRAM_NAME.test(name) ? "nudi" : undefined);
+
+/** Whether a font stores Kannada as glyph codes, with or without a table. */
+export const isLegacyFont = (name: string): boolean => wasm.isLegacyFont(name);
+
 /** Whether a font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
-export const drawsKannadaDigits = (font: string): boolean => wasm.drawsKannadaDigits(font);
+export const drawsKannadaDigits = (name: string): boolean => wasm.drawsKannadaDigits(name);
 
 /** Where a syllable or other character starts in legacy text, as UTF-16 offsets. */
 export const syllableStarts = (text: string, layout: Layout): Uint32Array => wasm.syllableStarts(text, layout);
@@ -77,7 +86,7 @@ export function convertLegacy(text: string, { kannadaDigits = false, zeroAsAnusv
 
 /** The runs a reader of the library gives, as segments: "" is the layout of text to keep. */
 function segmentsOf(texts: string[], layouts: string[], kannadaDigits: Uint8Array): Segment[] {
-  return texts.map((text, i) => fontSegment(text, layouts[i] ? { layout: layouts[i] as Layout, kannadaDigits: !!kannadaDigits[i] } : false));
+  return texts.map((text, i) => fontSegment(text, layouts[i] ? { name: "", layout: layouts[i] as Layout, legacy: true, kannadaDigits: !!kannadaDigits[i] } : null));
 }
 
 /**
@@ -94,10 +103,12 @@ export function readWord(bytes: Uint8Array): Segment[] {
   }
 }
 
-/** A PDF's segments, and whether it had text the reader could not read, left out or shown as U+FFFD. */
+/** A PDF's segments, and whether it had other text the reader could not read, left out or shown as U+FFFD. */
 export interface PdfText {
   segments: Segment[];
   unread: boolean;
+  /** Legacy fonts with no table, whose text was left out. */
+  skippedFonts: string[];
 }
 
 type PdfModule = typeof import("./pdf/kannadi_wasm.js");
@@ -128,7 +139,9 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfText> {
   try {
     const { texts, layouts, kannadaDigits } = pdf;
     const segments = segmentsOf(texts, layouts, kannadaDigits);
-    return { segments, unread: pdf.problemPages.length > 0 || pdf.skippedFonts.length > 0 || pdf.unreadableGlyphs > 0 };
+    const skipped = [...new Set(pdf.skippedFonts)];
+    const skippedFonts = skipped.filter(isLegacyFont);
+    return { segments, skippedFonts, unread: pdf.problemPages.length > 0 || skipped.length > skippedFonts.length || pdf.unreadableGlyphs > 0 };
   } finally {
     pdf.free();
   }

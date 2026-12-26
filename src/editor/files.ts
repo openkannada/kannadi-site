@@ -1,12 +1,16 @@
-// Opening TXT, HTML, DOCX, DOC, RTF and PDF files as editor text, and saving the editor text
+// Opening TXT, HTML, MHT, DOCX, ODT, DOC, RTF and PDF files as editor text, and saving the editor text
 // as TXT, HTML or DOCX.
 import { readDocx, readDocxRich, type RichLine, writeDocx, writeRichDocx } from "./docx.ts";
 import { parseHtml, STYLE } from "./html.ts";
-import { S } from "./strings.ts";
+import { mhtPage } from "./mht.ts";
+import { isOdt, readOdt } from "./odt.ts";
+import { fmt, S } from "./strings.ts";
 import {
   type Convert,
   decodeBytes,
-  type DrawsKannadaDigits,
+  type DocFont,
+  docFont,
+  type FontNames,
   fontSegment,
   isZip,
   joinRich,
@@ -18,37 +22,68 @@ import {
   type Joined,
   joinSegments,
   type Layout,
-  legacyFont,
-  type LegacyFont,
   looksLegacy,
   resolveAuto,
   type Segment,
   type SegmentFont,
   type SyllableStarts,
+  unreadFonts,
   wholeSyllables,
 } from "./text.ts";
 
-export interface Converter {
+export interface Converter extends FontNames {
   convert: Convert;
   bestLayout: (text: string) => Layout;
   decodeWindows1252: (bytes: Uint8Array) => string;
-  drawsKannadaDigits: DrawsKannadaDigits;
   syllableStarts: SyllableStarts;
   /** A .doc or RTF file as segments; throws the reader's error for a file it cannot read. */
   readWord: (bytes: Uint8Array) => Segment[];
-  /** A PDF as segments, and whether text was left out; throws the reader's error for a PDF it cannot open. */
-  readPdf: (bytes: Uint8Array) => Promise<{ segments: Segment[]; unread: boolean }>;
+  /** A PDF as segments, and what was left out of it; throws the reader's error for a PDF it cannot open. */
+  readPdf: (bytes: Uint8Array) => Promise<{ segments: Segment[] } & Unread>;
+}
+
+/** Text of a file that could not be read. */
+export interface Unread {
+  /** Some text could not be read, for another reason than its font, or in a font the file does not name. */
+  unread?: boolean;
+  /** Fonts whose text is in the result as it was. */
+  keptFonts?: string[];
+  /** Fonts whose text was left out. */
+  skippedFonts?: string[];
+}
+
+/** The most fonts named in 1 message. */
+const NAMED_FONTS = 3;
+
+/** What a person is told of the text in a file that could not be read; "" when all of it was. */
+export function unreadNote({ unread, keptFonts = [], skippedFonts = [] }: Unread, words: Pick<typeof S.files, "unread" | "keptFonts" | "skippedFonts">): string {
+  const list = (fonts: string[]) => fonts.slice(0, NAMED_FONTS).join(", ") + (fonts.length > NAMED_FONTS ? ", ..." : "");
+  return [
+    keptFonts.length ? fmt(words.keptFonts, { fonts: list(keptFonts) }) : "",
+    skippedFonts.length ? fmt(words.skippedFonts, { fonts: list(skippedFonts) }) : "",
+    unread ? words.unread : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** The fonts of the segments' kept text that the converter has no table for. */
+function kept(segments: Segment[], { isLegacyFont }: FontNames): Unread {
+  const fonts = unreadFonts(segments, isLegacyFont);
+  const keptFonts = fonts.filter(Boolean);
+  return { ...(keptFonts.length ? { keptFonts } : {}), ...(keptFonts.length < fonts.length ? { unread: true } : {}) };
 }
 
 /** What converts text already read, such as a paste. */
-export type TextConverter = Pick<Converter, "convert" | "bestLayout" | "drawsKannadaDigits" | "syllableStarts">;
+export type TextConverter = Pick<Converter, "convert" | "bestLayout" | "syllableStarts" | keyof FontNames>;
 
 /** Segments ready to convert: each legacy one in a layout, and none that ends inside a syllable. */
 const ready = (segments: Segment[], { bestLayout, syllableStarts }: Pick<Converter, "bestLayout" | "syllableStarts">) =>
   wholeSyllables(resolveAuto(segments, bestLayout), syllableStarts);
 
-interface Font {
-  legacy: LegacyFont | false;
+interface Rule {
+  font: DocFont | null;
+  /** The rule's place in the page; a later one wins. */
   order: number;
 }
 
@@ -61,42 +96,40 @@ const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "TITLE"
 const FONT_FAMILY = /font-family\s*:\s*([^;}]+)/i;
 
 /**
- * The font that style rules in the page give class names and tag names: the
- * legacy font or false, and the rule's place in the page, since a
- * later rule wins. Tag rules count only for legacy fonts, so a page-wide rule
+ * The font that style rules in the page give class names and tag names. Tag rules count only for legacy fonts, so a page-wide rule
  * such as body{font-family:Arial} leaves text with no other font to be judged
  * by how it looks.
  */
-function legacySelectors(doc: Document, digits: DrawsKannadaDigits): { classes: Map<string, Font>; tags: Map<string, Font> } {
-  const classes = new Map<string, Font>();
-  const tags = new Map<string, Font>();
+function legacySelectors(doc: Document, names: FontNames): { classes: Map<string, Rule>; tags: Map<string, Rule> } {
+  const classes = new Map<string, Rule>();
+  const tags = new Map<string, Rule>();
   let order = 0;
   for (const style of doc.querySelectorAll(`textarea[${STYLE}]`)) {
     const css = (style.textContent ?? "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--|-->/g, "");
     for (const [, selectors = "", body = ""] of css.matchAll(/([^{}@]+)\{([^}]*)\}/g)) {
       const family = body.match(FONT_FAMILY)?.[1];
       if (!family) continue;
-      const font: Font = { legacy: legacyFont(family, digits) ?? false, order: order++ };
+      const rule: Rule = { font: docFont(family, names), order: order++ };
       for (const selector of selectors.split(",")) {
         const [, tag, cls] = selector.trim().match(/^([a-z0-9]*)(?:\.([\w-]+))?$/i) ?? [];
-        if (cls) classes.set(cls, font);
-        else if (tag && font.legacy) tags.set(tag.toUpperCase(), font);
+        if (cls) classes.set(cls, rule);
+        else if (tag && rule.font?.legacy) tags.set(tag.toUpperCase(), rule);
       }
     }
   }
   return { classes, tags };
 }
 
-/** The legacy font an element sets, false for another font, or null for none. */
-function elementFont(el: Element, selectors: ReturnType<typeof legacySelectors>, digits: DrawsKannadaDigits): LegacyFont | false | null {
-  if (el.tagName === "FONT" && el.hasAttribute("face")) return legacyFont(el.getAttribute("face"), digits) ?? false;
+/** The font an element sets, or null for none. */
+function elementFont(el: Element, selectors: ReturnType<typeof legacySelectors>, names: FontNames): DocFont | null {
+  if (el.tagName === "FONT" && el.hasAttribute("face")) return docFont(el.getAttribute("face"), names);
   const family = el.getAttribute(STYLE)?.match(FONT_FAMILY)?.[1];
-  if (family) return legacyFont(family, digits) ?? false;
+  if (family) return docFont(family, names);
   const byClass = [...el.classList]
     .map((c) => selectors.classes.get(c))
-    .filter((f): f is Font => f !== undefined)
+    .filter((r): r is Rule => r !== undefined)
     .sort((a, b) => b.order - a.order)[0];
-  return (byClass ?? selectors.tags.get(el.tagName))?.legacy ?? null;
+  return (byClass ?? selectors.tags.get(el.tagName))?.font ?? null;
 }
 
 /** "auto" for text that looks like legacy glyph codes in an unknown font, else false. */
@@ -121,9 +154,9 @@ function lineSegments(text: string): Segment[] {
  * element sets. Text with no font, or a whole page with no font information,
  * is judged by whether it looks like legacy glyph codes.
  */
-export function htmlSegments(doc: Document, digits: DrawsKannadaDigits): Segment[] {
-  const selectors = legacySelectors(doc, digits);
-  const segments: { text: string; font: LegacyFont | false | null }[] = [];
+export function htmlSegments(doc: Document, names: FontNames): Segment[] {
+  const selectors = legacySelectors(doc, names);
+  const segments: { text: string; font: DocFont | null }[] = [];
   let fontsSeen = false;
   const last = () => segments[segments.length - 1];
   const atLineStart = () => last()?.text.endsWith("\n") ?? true;
@@ -131,9 +164,9 @@ export function htmlSegments(doc: Document, digits: DrawsKannadaDigits): Segment
     const l = last();
     if (!l || (!always && atLineStart())) return;
     l.text = l.text.replace(/ +$/, "");
-    segments.push({ text: "\n", font: false });
+    segments.push({ text: "\n", font: null });
   };
-  const walk = (node: Node, inherited: LegacyFont | false | null): void => {
+  const walk = (node: Node, inherited: DocFont | null): void => {
     if (node.nodeType === Node.TEXT_NODE) {
       let text = (node as Text).data.replace(/\s+/g, " ");
       if (atLineStart() || last()?.text.endsWith(" ")) text = text.replace(/^ /, "");
@@ -147,7 +180,7 @@ export function htmlSegments(doc: Document, digits: DrawsKannadaDigits): Segment
       lineBreak(true);
       return;
     }
-    const own = elementFont(el, selectors, digits);
+    const own = elementFont(el, selectors, names);
     if (own !== null) fontsSeen = true;
     const font = own ?? inherited;
     const block = BLOCK.has(el.tagName);
@@ -164,10 +197,10 @@ export function htmlSegments(doc: Document, digits: DrawsKannadaDigits): Segment
   return segments.map(({ text, font }): Segment => (font === null ? { text, legacy: byLooks(text) } : fontSegment(text, font)));
 }
 
-export type NotTextKind = "oldWord" | "locked" | "pdfLocked" | "pdfScanned" | "pdfFonts" | "pdfNoKannada" | "other" | "empty" | "large";
+export type NotTextKind = "oldWord" | "webArchive" | "locked" | "pdfLocked" | "pdfScanned" | "pdfFonts" | "pdfNoKannada" | "other" | "empty" | "large";
 
 /**
- * A file the editor does not open: a Word 6 or 95 file, a password-protected Word file or PDF, a PDF with no text or
+ * A file the editor does not open: a Word 6 or 95 file, a password-protected Word file or PDF, a web archive with no page, a PDF with no text or
  * none it can read, binary, empty or too long.
  */
 export class NotText extends Error {
@@ -215,7 +248,7 @@ function wordSegments(bytes: Uint8Array, readWord: Converter["readWord"]): Segme
 }
 
 /** A PDF's segments, with the reader's errors made the editor's own messages, as for wordSegments. */
-async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Promise<{ segments: Segment[]; unread: boolean }> {
+async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Promise<{ segments: Segment[] } & Unread> {
   try {
     return await readPdf(bytes);
   } catch (e) {
@@ -230,50 +263,57 @@ async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Pr
 }
 
 /**
- * Opens a TXT, HTML, DOCX, DOC, RTF or PDF file as editor text, converting its legacy font text. Throws NotText for
- * anything else. `unread` is set when a PDF had text the reader could not read.
+ * Opens a TXT, HTML, MHT, DOCX, ODT, DOC, RTF or PDF file as editor text, converting its legacy font text. Throws
+ * NotText for anything else.
  */
-export async function openFile(file: File, io: Converter): Promise<Joined & { unread?: boolean }> {
-  const { segments, unread } = await fileSegments(file, io);
-  return { ...joinSegments(segments, io.convert), ...(unread ? { unread } : {}) };
+export async function openFile(file: File, io: Converter): Promise<Joined & Unread> {
+  const { segments, ...unread } = await fileSegments(file, io);
+  return { ...joinSegments(segments, io.convert), ...unread };
 }
 
 /**
- * A TXT, HTML, DOCX, DOC, RTF or PDF file as segments, each legacy one in the layout it reads best in, before any is
- * converted. Throws NotText for anything else.
+ * A TXT, HTML, MHT, DOCX, ODT, DOC, RTF or PDF file as segments, each legacy one in the layout it reads best in,
+ * before any is converted. Throws NotText for anything else.
  */
-export async function fileSegments(file: File, io: Omit<Converter, "convert">): Promise<{ segments: Segment[]; unread?: boolean }> {
-  const { decodeWindows1252, drawsKannadaDigits, readWord, readPdf } = io;
-  const read = (segments: Segment[]) => ready(fits(segments), io);
+export async function fileSegments(file: File, io: Omit<Converter, "convert">): Promise<{ segments: Segment[] } & Unread> {
+  const { decodeWindows1252, readWord, readPdf } = io;
+  const read = (segments: Segment[]) => ({ segments: ready(fits(segments), io), ...kept(segments, io) });
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
-  if (isWord(bytes, name)) return { segments: read(await readDocx(bytes, drawsKannadaDigits)) };
+  if (isZip(bytes) && (name.endsWith(".odt") || (await isOdt(bytes)))) {
+    const segments = await readOdt(bytes, io);
+    if (!segments) throw new NotText("locked");
+    return read(segments);
+  }
+  if (isWord(bytes, name)) return read(await readDocx(bytes, io));
   const kind = notText(bytes);
-  if (kind === "doc" || kind === "rtf") return { segments: read(wordSegments(bytes, readWord)) };
+  if (kind === "doc" || kind === "rtf") return read(wordSegments(bytes, readWord));
   if (kind === "pdf") {
-    const { segments, unread } = await pdfSegments(bytes, readPdf);
-    return { segments: read(segments), ...(unread ? { unread } : {}) };
+    const { segments, unread, skippedFonts } = await pdfSegments(bytes, readPdf);
+    return { segments: ready(fits(segments), io), ...(unread ? { unread } : {}), ...(skippedFonts?.length ? { skippedFonts } : {}) };
   }
   if (kind) throw new NotText(kind);
-  const text = unixLines(decodeBytes(bytes, decodeWindows1252));
+  const page = mhtPage(bytes);
+  if (page === "none" || (!page && /\.mht(ml)?$/.test(name))) throw new NotText("webArchive");
+  const text = unixLines(decodeBytes(page ?? bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;
-  if (own !== null) return { segments: read([{ text: own, legacy: false }]) };
-  if (name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
-    return { segments: read(htmlSegments(parseHtml(text), drawsKannadaDigits)) };
+  if (own !== null) return read([{ text: own, legacy: false }]);
+  if (page || name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
+    return read(htmlSegments(parseHtml(text), io));
   }
-  return { segments: read(plainSegments(text)) };
+  return read(plainSegments(text));
 }
 
 /**
  * A Word file as text with its lines' blocks and formatted ranges, converting its legacy font runs; null for any
  * other file, which openFile reads.
  */
-export async function openRich(file: File, io: TextConverter): Promise<RichJoined | null> {
+export async function openRich(file: File, io: TextConverter): Promise<(RichJoined & Unread) | null> {
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
-  if (!isWord(bytes, name)) return null;
-  const { segments, lines } = await readDocxRich(bytes, io.drawsKannadaDigits);
-  return joinRich(ready(fits(segments), io), lines, io.convert);
+  if (!isWord(bytes, name) || (await isOdt(bytes))) return null;
+  const { segments, lines } = await readDocxRich(bytes, io);
+  return { ...joinRich(ready(fits(segments), io), lines, io.convert), ...kept(segments, io) };
 }
 
 /** A file's text, decoded as openFile decodes it: UTF-16 with a byte order mark, UTF-8, or else Windows-1252. */
@@ -286,7 +326,7 @@ export function pasted(html: string, rawPlain: string, io: TextConverter): Joine
   const join = (segments: Segment[]) => joinSegments(ready(segments, io), io.convert);
   const plain = unixLines(rawPlain);
   if (html) {
-    const segments = htmlSegments(parseHtml(html), io.drawsKannadaDigits);
+    const segments = htmlSegments(parseHtml(html), io);
     if (segments.some((s) => s.legacy)) return join(segments);
   }
   return join(plainSegments(plain));

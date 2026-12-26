@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { Composer } from "../src/editor/compose.ts";
 import { readDocx, writeDocx } from "../src/editor/docx.ts";
 import { DocEditor } from "../src/editor/editor.ts";
-import { exportBlob, htmlSegments, NotText, openFile, pasted } from "../src/editor/files.ts";
+import { exportBlob, htmlSegments, NotText, openFile, pasted, unreadNote } from "../src/editor/files.ts";
 import {
   codePoints,
   convertPlan,
@@ -13,7 +13,9 @@ import {
   diff,
   escapeMarkup,
   joinSegments,
-  legacyFont,
+  docFont,
+  fontSegment,
+  unreadFonts,
   LAYOUTS,
   resolveAuto,
   looksLegacy,
@@ -23,6 +25,7 @@ import {
   shiftRanges,
 } from "../src/editor/text.ts";
 import { readZip, writeZip } from "../src/editor/zip.ts";
+import { EDITOR_EN } from "../src/i18n/editor.en.ts";
 
 // Karnataka RDPR page, Dec 2002, BRH Kannada:
 // https://web.archive.org/web/20021227171554/http://www.kar.nic.in:80/rdpr/kan-www/Schemes/Chapter-1/Matter/1_2(M).htm
@@ -38,16 +41,44 @@ test("legacy text is told apart from English and Unicode Kannada", () => {
   assert.ok(!looksLegacy(""));
 });
 
-test("legacy font names", () => {
-  const legacyLayout = (family) => legacyFont(family, () => false)?.layout ?? null;
-  for (const f of ["BRH Kannada", "Nudi 01 e", "'Nudi Akshar'", "Baraha Kan", "Arial, BRH Kannada"]) assert.ok(legacyLayout(f), f);
-  for (const f of ["Arial", "Nirmala UI", "NudiUni01e", "Nudi Unicode 01", "Tunga", undefined, null]) assert.equal(legacyLayout(f), null, f);
-  assert.equal(legacyLayout("BRH Kannada"), "nudi");
-  assert.equal(legacyLayout("AkrutiKndPadmaDemi"), "akruti");
-  assert.equal(legacyLayout("'Akruti Knd Padma', serif"), "akruti");
-  assert.equal(legacyLayout("Arial, Nudi 01 e"), "nudi");
-  assert.equal(legacyLayout("AkrutiKndPadmini"), null);
-  assert.equal(legacyLayout("Arial"), null);
+// A font list small enough to read here; test/open.test.ts checks the site against the converter's own.
+const names = {
+  fontLayout: (name) => (/^(BRH Kannada|Nudi 01 [ek])$/.test(name) ? "nudi" : /^AkrutiKndPadma(Demi)?$/.test(name) ? "akruti" : undefined),
+  isLegacyFont: (name) => name.startsWith("Shree-Kan"),
+  drawsKannadaDigits: (name) => name.endsWith("k"),
+};
+
+test("a font-family list stands for its first font the converter reads, or its first legacy one", () => {
+  assert.deepEqual(docFont("Arial, 'Nudi 01 k'", names), { name: "Nudi 01 k", layout: "nudi", legacy: true, kannadaDigits: true });
+  assert.deepEqual(docFont('Arial, "Shree-Kan-0851"', names), { name: "Shree-Kan-0851", layout: null, legacy: true, kannadaDigits: false });
+  assert.deepEqual(docFont("Arial, serif", names), { name: "Arial", layout: null, legacy: false, kannadaDigits: false });
+  for (const none of ["", " , ", "inherit", null, undefined]) assert.equal(docFont(none, names), null);
+});
+
+test("symbol codes read as their glyphs in a legacy font, and are marked in any other", () => {
+  const nudi = fontSegment("\uF050\uF0C0\uF092", docFont("Nudi 01 e", names));
+  assert.deepEqual(nudi, { text: "PÀ\u2019", legacy: "nudi" });
+  const kept = joinSegments([{ text: "ab ", legacy: false }, fontSegment("x\uF0FC", docFont("Wingdings", names))], () => assert.fail("nothing to convert"));
+  assert.deepEqual([kept.text, kept.unknown], ["ab x\uFFFD", [4]]);
+});
+
+test("fonts the converter cannot read are named, most text first, and other fonts are not", () => {
+  const segment = (font, text) => ({ text, legacy: false, font });
+  const isLegacy = names.isLegacyFont;
+  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ")], isLegacy), ["Shree-Kan-0851"], "a known legacy font, however short its text");
+  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "12 ")], isLegacy), [], "digits and spaces read as they are");
+  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ"), segment("BAkshara1", NUDI)], isLegacy), ["BAkshara1", "Shree-Kan-0851"]);
+  assert.deepEqual(unreadFonts([segment("Arial", "Señor Müller’s “naïve” résumé — déjà vu"), segment("Webdings", "ÀÀÀÀÀÀÀÀÀÀÀÀ")], isLegacy), []);
+  assert.deepEqual(unreadFonts([{ text: NUDI, legacy: false }, { text: "Plain English with no font.", legacy: false }], isLegacy), [""]);
+  assert.deepEqual(unreadFonts([{ text: NUDI, legacy: "nudi" }], isLegacy), [], "converted text is not unread");
+});
+
+test("the note on unread text says what became of it, and names 3 fonts at most", () => {
+  const note = (unread) => unreadNote(unread, EDITOR_EN.files);
+  assert.equal(note({}), "");
+  assert.equal(note({ keptFonts: ["Shree-Kan-0851"] }), "The text in Shree-Kan-0851 could not be read and was left as it was.");
+  assert.equal(note({ skippedFonts: ["A", "B"], unread: true }), "The text in A, B could not be read and was left out. Some text in the file could not be read.");
+  assert.equal(note({ keptFonts: ["A", "B", "C", "D"] }), "The text in A, B, C, ... could not be read and was left as it was.");
 });
 
 test("diff finds the single edit", () => {
@@ -213,7 +244,7 @@ const el = (tag, attrs = {}, ...kids) => ({
   classList: (attrs.class ?? "").split(" ").filter(Boolean),
 });
 const page = (css, body) => ({ body, querySelectorAll: () => [{ textContent: css }] });
-const fontOf = (css, body) => htmlSegments(page(css, el("body", {}, body)), () => false).find((s) => s.text.trim()).legacy;
+const fontOf = (css, body) => htmlSegments(page(css, el("body", {}, body)), names).find((s) => s.text.trim()).legacy;
 
 test("html text takes the font of the last class rule, and a page-wide plain font leaves it to its looks", () => {
   const text = "PÀ£ÀßqÀ £ÁqÀÄ";
@@ -227,7 +258,7 @@ test("html text takes the font of the last class rule, and a page-wide plain fon
 
 test("html text knows whether its font draws Kannada digits", () => {
   const text = "PÀ£ÀßqÀ 2026";
-  const digitsOf = (css, body) => htmlSegments(page(css, el("body", {}, body)), (font) => font.includes("01 k")).find((s) => s.text.trim()).kannadaDigits;
+  const digitsOf = (css, body) => htmlSegments(page(css, el("body", {}, body)), names).find((s) => s.text.trim()).kannadaDigits;
   assert.equal(digitsOf("", el("font", { face: "Arial, Nudi 01 k" }, text)), true);
   assert.equal(digitsOf(".a{font-family:'Nudi 01 k'}", el("p", { class: "a" }, text)), true);
   assert.equal(digitsOf(".a{font-family:'Nudi 01 e'}", el("p", { class: "a" }, text)), undefined);
@@ -251,7 +282,7 @@ test("zip round trip", async () => {
 
 test("docx round trip keeps lines and tabs", async () => {
   const text = "ಕನ್ನಡ ನಾಡು\n\nಸಾಲು 2\tಟ್ಯಾಬ್ <&> \"x\"\u0007";
-  const segments = await readDocx(await writeDocx(text), () => false);
+  const segments = await readDocx(await writeDocx(text), names);
   assert.ok(segments.every((s) => !s.legacy));
   assert.equal(segments.map((s) => s.text).join(""), text.replace("\u0007", ""));
 });
@@ -269,10 +300,10 @@ async function docx(body, styles = "") {
 
 test("docx runs carry the layout of their font", async () => {
   const body = `<w:p>${run("PÀ", "Nudi 01 e")}${run("dâ}â", "AkrutiKndPadmaDemi")}${run("Hi", "Arial")}</w:p>`;
-  assert.deepEqual(await readDocx(await docx(body, ""), () => false), [
+  assert.deepEqual(await readDocx(await docx(body, ""), names), [
     { text: "PÀ", legacy: "nudi" },
     { text: "dâ}â", legacy: "akruti" },
-    { text: "Hi", legacy: false },
+    { text: "Hi", legacy: false, font: "Arial" },
   ]);
 });
 
@@ -287,17 +318,17 @@ test("docx runs are legacy by run font, character style, paragraph style or defa
     `<w:p><w:pPr><w:pStyle w:val="Kan"/><w:rPr><w:rFonts w:ascii="Arial"/></w:rPr></w:pPr>${run("¤ÃqÀÄ")}` +
     `<w:r><w:rPr><w:rStyle w:val="Eng"/></w:rPr><w:t>Eng</w:t></w:r><w:r><w:tab/></w:r></w:p>` +
     `<w:p>${run("Times &amp; more")}<w:r><w:br/></w:r></w:p>`;
-  const segments = await readDocx(await docx(body, styles), () => false);
+  const segments = await readDocx(await docx(body, styles), names);
   assert.deepEqual(segments, [
-    { text: "English ", legacy: false },
+    { text: "English ", legacy: false, font: "Arial" },
     { text: "PÀ£À", legacy: "nudi" },
     { text: "ßqÀ", legacy: "nudi" },
     { text: "\n", legacy: false },
     { text: "¤ÃqÀÄ", legacy: "nudi" },
-    { text: "Eng", legacy: false },
+    { text: "Eng", legacy: false, font: "Arial" },
     { text: "\t", legacy: false },
     { text: "\n", legacy: false },
-    { text: "Times & more", legacy: false },
+    { text: "Times & more", legacy: false, font: "Times New Roman" },
     { text: "\n", legacy: false },
   ]);
 });
@@ -308,7 +339,7 @@ test("docx text boxes are read once and keep the outer paragraph", async () => {
     "<mc:Fallback><w:pict><w:txbxContent><w:p><w:r><w:t>BOX</w:t></w:r></w:p></w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent>";
   const body = `<w:p><w:pPr><w:pStyle w:val="Kan"/></w:pPr>${run("PÀ")}<w:r>${box}</w:r>${run("£À")}</w:p>`;
   const styles = '<w:style w:styleId="Kan"><w:rPr><w:rFonts w:ascii="BRH Kannada"/></w:rPr></w:style>';
-  const segments = await readDocx(await docx(body, styles), () => false);
+  const segments = await readDocx(await docx(body, styles), names);
   assert.equal(segments.map((s) => s.text).join(""), "PÀ\nBOX\n£À");
   assert.deepEqual(
     segments.filter((s) => s.legacy).map((s) => s.text),
@@ -319,7 +350,7 @@ test("docx text boxes are read once and keep the outer paragraph", async () => {
 test("docx tracked format changes and bad character references", async () => {
   const tracked =
     '<w:r><w:rPr><w:rFonts w:ascii="BRH Kannada"/><w:rPrChange><w:rPr><w:rFonts w:ascii="Arial"/></w:rPr></w:rPrChange></w:rPr><w:t>PÀ</w:t></w:r>';
-  const segments = await readDocx(await docx(`<w:p>${tracked}${run("&#x110000;&#65;")}</w:p>`), () => false);
+  const segments = await readDocx(await docx(`<w:p>${tracked}${run("&#x110000;&#65;")}</w:p>`), names);
   assert.deepEqual(segments, [
     { text: "PÀ", legacy: "nudi" },
     { text: "\uFFFDA", legacy: false },
@@ -332,7 +363,7 @@ test("zip reads only the parts asked for", async () => {
 });
 
 test("a docx with no document part is refused", async () => {
-  await assert.rejects(readDocx(await writeZip([["x.xml", "<x/>"]]), () => false), /no Word document/);
+  await assert.rejects(readDocx(await writeZip([["x.xml", "<x/>"]]), names), /no Word document/);
 });
 
 /** Stands in for DocEditor: a string with a caret. */
@@ -642,6 +673,7 @@ test("short text files with a Word line break or an old end-of-file byte open; a
 
 test("a Word file opens by its contents whatever its name, and a renamed .doc is read as a .doc", async () => {
   const io = {
+    ...names,
     convert: (t) => ({ text: t, unknown: [] }),
     bestLayout: () => "nudi",
     decodeWindows1252: () => assert.fail("not text"),

@@ -2,6 +2,7 @@
 import AlphabetTables from "../components/AlphabetTables.astro";
 import KagunitaTable from "../components/KagunitaTable.astro";
 import NumbersTable from "../components/NumbersTable.astro";
+import OttaksharaTable from "../components/OttaksharaTable.astro";
 import PrintableChart from "../components/PrintableChart.astro";
 import type { ReferencePage } from "../content/pages.ts";
 import { illustrationFor } from "../lib/illustrations.ts";
@@ -21,6 +22,7 @@ const illo = illustrationFor(page);
     {page.chart && <PrintableChart chart={page.chart} />}
     {page.table === "alphabet" && <AlphabetTables />}
     {page.table === "kagunita" && <KagunitaTable />}
+    {page.table === "ottakshara" && <OttaksharaTable />}
     {page.table === "numbers" && <NumbersTable />}
     <Faq faq={page.faq} lang={page.lang ?? "en"} />
   </div>

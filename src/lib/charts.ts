@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 import { CONSONANTS, DIGITS, SIGNS, STRUCTURED, UNSTRUCTURED, VOWELS, YOGAVAHAS } from "../content/letters.ts";
-import { spellings } from "./spell.ts";
+import { ARKAVATTU_WORDS, ottakshara as form, OTTAKSHARAS } from "../content/ottakshara.ts";
+import { say, spellings } from "./spell.ts";
 
 const kn = (text: string) => `<span lang="kn">${text}</span>`;
 const iso = (text: string) => spellings(text).iso;
@@ -39,9 +40,17 @@ function kagunita(): string {
   return `<table><thead><tr><th></th>${heads}<th>${kn("◌್")}</th></tr></thead><tbody>\n${rows.join("\n")}\n</tbody></table>`;
 }
 
+function ottakshara(): string {
+  const cell = (letter: string, sign: string, word?: { kn: string; en: string }) =>
+    `<div class="ottu"><p>${kn(letter)} ${kn(sign)}</p>${word ? `${kn(word.kn)}<small>${say(word.kn)}, ${word.en}</small>` : "<small>No common word</small>"}</div>`;
+  const cells = [...OTTAKSHARAS.map((o) => cell(o.letter, form(o.letter), o.words[0])), cell("ರ್", "ರ್ಯ", ARKAVATTU_WORDS[0])];
+  return `<div class="grid ottus">${cells.join("")}</div>`;
+}
+
 export const CHARTS: Record<string, Drawing> = {
   "kannada-alphabet-chart": { title: "Kannada alphabet", titleKn: "ಕನ್ನಡ ವರ್ಣಮಾಲೆ", body: alphabet },
   "kannada-kagunita-chart": { title: "Kannada kagunita", titleKn: "ಕನ್ನಡ ಕಾಗುಣಿತ", body: kagunita },
+  "kannada-ottakshara-chart": { title: "Kannada ottakshara", titleKn: "ಕನ್ನಡ ಒತ್ತಕ್ಷರ", body: ottakshara },
 };
 
 const STYLE = `
@@ -62,6 +71,11 @@ h2 { font-size: 16px; line-height: 1.5; font-weight: 650; margin: 9px 0 5px; }
 .tile span { display: block; font-size: 33px; line-height: 1.48; font-weight: 500; }
 .row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
 .row b { width: 74px; font-size: 15px; font-weight: 600; color: #3730a3; }
+.ottu { border: 1px solid #c9cbe0; border-radius: 7px; text-align: center; padding: 4px 4px 6px; display: flex; flex-direction: column; justify-content: center; }
+.ottus { grid-auto-rows: 1fr; }
+.ottu p { font-size: 30px; line-height: 1.65; font-weight: 500; }
+.ottu p span + span { margin-left: 8px; font-size: 42px; font-weight: 600; color: #3730a3; }
+.ottu > span { font-size: 22px; line-height: 1.6; font-weight: 500; }
 table { flex: 1; width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
 th, td { border: 1px solid #c9cbe0; padding: 0; vertical-align: middle; }
 th { background: #eef0fb; font-size: 13px; font-weight: 600; color: #3730a3; }

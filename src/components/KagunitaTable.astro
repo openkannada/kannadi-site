@@ -2,6 +2,7 @@
 import { CONSONANTS, SIGN_NAMES, SIGNS } from "../content/letters.ts";
 import "../styles/letters.css";
 
+import { href } from "../lib/paths.ts";
 import { spellings } from "../lib/spell.ts";
 
 const signs = SIGNS.slice(1);
@@ -30,4 +31,5 @@ const signs = SIGNS.slice(1);
       </tbody>
     </table>
   </div>
+  <p>When 2 consonants join, as in <span lang="kn">ಕ್ಕ</span>, the second is written as an <a href={href("/ottakshara/")}>ottakshara</a>.</p>
 </section>

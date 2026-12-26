@@ -135,3 +135,27 @@
 .number-sources {
   @apply text-[0.9375rem] text-muted-foreground;
 }
+
+/* The ottakshara table: the form large, and each word on a line with how it is said and what it means. */
+.ottakshara .form {
+  font-size: 1.875rem;
+  color: var(--primary);
+}
+.ottakshara th:last-child,
+.ottakshara .words {
+  @apply text-left;
+}
+.ottakshara .words {
+  @apply align-middle;
+}
+.ottakshara .words b {
+  @apply font-medium;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+.ottakshara .rare {
+  @apply text-sm text-muted-foreground;
+}
+.arkavattu {
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}

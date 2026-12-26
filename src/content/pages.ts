@@ -68,7 +68,7 @@ export interface PracticePage extends PageBase {
 /** A page to read and look things up in, with no editor. */
 export interface ReferencePage extends PageBase {
   kind: "reference";
-  table: "alphabet" | "kagunita" | "numbers";
+  table: "alphabet" | "kagunita" | "ottakshara" | "numbers";
   /** The 4 characters in the illustration, when the page is not about vowel signs. */
   tiles?: string[];
   chart?: PageChart;
@@ -199,7 +199,7 @@ const CONVERT_STEPS = [
 const TYPING_LINK = '<a href="/english-to-kannada-typing/">English to Kannada typing</a>';
 
 /** The credit Alar's ODbL asks for, word for word, on every page and download that uses it. */
-const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
+export const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
 const SPELL_REPO = "https://github.com/openkannada/kannada-spell-rs";
 const SPELLING: Faq = {
   q: "How does spell check work?",
@@ -780,6 +780,45 @@ export const ALL_PAGES: Page[] = [
     ],
     og: { from: "ka kā ki kī", to: "ಕ ಕಾ ಕಿ ಕೀ" },
     keywords: "kannada kagunita 27,100; kagunita 8,100",
+  },
+  {
+    slug: "ottakshara",
+    kind: "reference",
+    name: "Ottakshara",
+    title: "Kannada ottakshara chart: all 34, with words that use each",
+    description:
+      "The Kannada ottakshara of all 34 consonants, with everyday words that use each one, how to write them, the arkavattu, and a chart to print as an A4 PDF.",
+    h1: "Kannada ottakshara",
+    intro:
+      'A Kannada ottakshara, <span lang="kn">ಒತ್ತಕ್ಷರ</span>, is the small form a consonant takes under another consonant when no vowel comes between them, like the second <span lang="kn">ಕ</span> in <span lang="kn">ಅಕ್ಕಿ</span>, rice. Each of the 34 consonants has 1.',
+    table: "ottakshara",
+    tiles: ["ಕ್ಕ", "ತ್ತ", "ನ್ನ", "ಲ್ಲ"],
+    chart: {
+      file: "kannada-ottakshara-chart",
+      heading: "Ottakshara chart to print",
+      text: "All 34 ottaksharas and the arkavattu on 1 A4 page, each with a word that uses it. Free to print and share.",
+      alt: "Kannada ottakshara chart: the 34 consonants from ಕ to ಳ, each with its subscript form and a word that uses it, and the arkavattu for ರ್",
+    },
+    faq: [
+      {
+        q: "What is the difference between an ottakshara and a kagunita letter?",
+        a: 'An ottakshara joins 2 consonants: <span lang="kn">ಕ್</span> and <span lang="kn">ಕ</span> make <span lang="kn">ಕ್ಕ</span>. A <a href="/kagunita/">kagunita</a> letter joins a consonant and a vowel: <span lang="kn">ಕ್</span> and <span lang="kn">ಇ</span> make <span lang="kn">ಕಿ</span>. <span lang="kn">ಕ್ಕಿ</span> has both.',
+      },
+      {
+        q: "Which ottaksharas are rare?",
+        a: 'Those of <span lang="kn">ಝ</span>, <span lang="kn">ಢ</span> and <span lang="kn">ಹ</span> are in only a few words, and we found no word with that of <span lang="kn">ಙ</span>. The others are in everyday words.',
+      },
+      {
+        q: "How do I type an ottakshara?",
+        a: 'Type the consonants with no vowel between them. In the editor, choose <b>Baraha</b>: <kbd>akki</kbd> gives <span lang="kn">ಅಕ್ಕಿ</span>, <kbd>pustaka</kbd> gives <span lang="kn">ಪುಸ್ತಕ</span> and <kbd>sUrya</kbd> gives <span lang="kn">ಸೂರ್ಯ</span>. To type whole words the way they sound, see '+TYPING_LINK+'.',
+      },
+      {
+        q: "Where are the full letters?",
+        a: 'The vowels and consonants are on the <a href="/kannada-alphabet/">Kannada alphabet</a> page.',
+      },
+    ],
+    og: { from: "akki amma", to: "ಅಕ್ಕಿ ಅಮ್ಮ" },
+    keywords: "ottakshara and kannada ottakshara 12,300",
   },
   {
     slug: "kannada-numbers",
@@ -1734,7 +1773,7 @@ export function isEditor(page: Page): boolean {
 export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
-  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita", "kannada-numbers"],
+  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

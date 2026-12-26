@@ -1,9 +1,10 @@
 // Loads every built page at 6 widths, light and dark, and fails on horizontal scroll (with and without
-// every answer open), layout shift,
-// Kannada text cut by an ancestor that hides overflow, or an illustration whose animation does not end
-// on its rest frame. Then, on 3 phone screens, it fails when the editor's writing area starts low, its toolbar is
-// out of reach, the home page's paste box is below the first screen, or a converter page's boxes start below it. With --shots DIR it also saves a screenshot of each:
-// node scripts/layout-check.ts [dist] [--shots DIR] [--phones]
+// every answer open), layout shift, Kannada text cut by an ancestor that hides overflow, or an illustration whose
+// animation does not end on its rest frame. On 3 phone screens it fails when the editor's writing area starts low,
+// its toolbar is out of reach, the home page's paste box is below the first screen, or a converter page's boxes start
+// below it. It fails when the header is wider than the narrowest phone or a menu runs off a short window. It prints
+// the pages of words and lessons, and fails when 1 takes too many A4 sheets or a table runs out of its column. With
+// --shots DIR it also saves a screenshot of each: node scripts/layout-check.ts [dist] [--shots DIR] [--phones]
 import { mkdirSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
@@ -12,7 +13,7 @@ import puppeteer from "puppeteer-core";
 import { isLibraryPath, layoutSample } from "../src/content/literature/library.ts";
 import { PAGES } from "../src/content/pages.ts";
 import { pagePath } from "../src/content/site.ts";
-import { PHONES, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
+import { MENU_SCREENS, NARROWEST, PHONES, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems, printProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
 import { chrome, serve } from "./browser.ts";
 
 const args = process.argv.slice(2);
@@ -35,6 +36,7 @@ const pages = readdirSync(dist, { recursive: true, withFileTypes: true })
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
 const problems: string[] = [];
+let printed = 0;
 try {
   for (const path of phonesOnly ? [] : pages) {
     for (const scheme of ["light", "dark"] as const) {
@@ -155,6 +157,46 @@ try {
     }
   }
   await phone.close();
+  // The header is the same on every page, so the home page of each language stands for the rest.
+  const header = await browser.newPage();
+  for (const path of ["/", "/kn/"]) {
+    await header.setViewport({ width: NARROWEST, height: 568 });
+    await header.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: "networkidle0" });
+    const right = await header.evaluate(() => Math.max(...[...document.querySelectorAll(".site-header *")].map((e) => e.getBoundingClientRect().right)));
+    if (right > NARROWEST) problems.push(`${path} ${NARROWEST}px: the header ends at ${Math.round(right)}px`);
+    for (const [width, height, id] of MENU_SCREENS) {
+      await header.setViewport({ width, height });
+      await header.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: "networkidle0" });
+      const bottom = await header.evaluate((menu) => {
+        const pop = document.getElementById(menu)!;
+        pop.showPopover();
+        const last = [...pop.querySelectorAll(".menu-item")].reduce((a, b) => (b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? b : a));
+        pop.scrollTop = pop.scrollHeight;
+        return Math.max(pop.getBoundingClientRect().bottom, last.getBoundingClientRect().bottom);
+      }, id);
+      if (bottom > height) problems.push(`${path} ${width}x${height}: ${id} ends at ${Math.round(bottom)}px, out of reach`);
+    }
+  }
+  await header.close();
+  const paper = await browser.newPage();
+  await paper.emulateMediaType("print");
+  await paper.setViewport({ width: 718, height: 1047 }); // A4 less its margins of 1 cm, at 96 px to the inch
+  for (const path of phonesOnly ? [] : pages) {
+    await paper.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: "networkidle0" });
+    const wide = await paper.evaluate(() => {
+      const tables = [...document.querySelectorAll<HTMLTableElement>("main .numbers")];
+      if (!tables.length) return null;
+      const text = tables[0]!.closest(".prose-kn")!;
+      const column = (text.clientWidth - parseFloat(getComputedStyle(text).columnGap)) / 2;
+      // By the row, since a table that goes on in the next column measures as wide as both.
+      return tables.filter((t) => [...t.rows].some((r) => r.getBoundingClientRect().width > column + 1)).map((t) => t.textContent!.trim().slice(0, 30));
+    });
+    if (!wide) continue;
+    const pdf = Buffer.from(await paper.pdf({ format: "A4", margin: { top: "1cm", bottom: "1cm", left: "1cm", right: "1cm" } })).toString("latin1");
+    printed++;
+    for (const p of printProblems({ sheets: pdf.match(/\/Type \/Page\b/g)?.length ?? Infinity, wide })) problems.push(`${path} on paper: ${p}`);
+  }
+  await paper.close();
 } finally {
   await browser.close();
   server.close();
@@ -163,4 +205,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Layout: ${pages.length} pages at ${WIDTHS.length} widths in light and dark, with no horizontal scroll, layout shift, clipped Kannada or cards out of line, and every illustration ending on its rest frame; on ${PHONES.length} phone screens the editor, the paste box and the converter boxes show on the first screen.`);
+console.log(`Layout: ${pages.length} pages at ${WIDTHS.length} widths in light and dark, with no horizontal scroll, layout shift, clipped Kannada or cards out of line, and every illustration ending on its rest frame; on ${PHONES.length} phone screens the editor, the paste box and the converter boxes show on the first screen; the header fits ${NARROWEST}px and its menus fit short windows; ${printed} pages of words print on ${SHEETS_MAX} A4 sheets or fewer.`);

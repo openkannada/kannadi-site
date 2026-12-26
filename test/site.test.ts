@@ -336,6 +336,7 @@ test("Lighthouse checks only pages that are built", () => {
   const urls = JSON.parse(readFileSync(new URL("../lighthouserc.json", import.meta.url), "utf8")).ci.collect.url;
   const built = new Set(PAGES.map((p) => (p.slug ? `/${p.slug}/` : "/")));
   for (const u of urls) assert.ok(built.has(u), `${u} is not built`);
+  assert.ok(urls.includes("/ottakshara/"), "the longest table of letters");
 });
 
 test("pages that wait for a native reader stay out of the build, and so do links to them", async () => {

@@ -203,3 +203,47 @@
 .lesson-kind {
   @apply mt-8;
 }
+
+/* On paper the tables run in 2 columns, in smaller type, and a row or a short table stays whole. */
+@media print {
+  :root:has(.numbers) {
+    font-size: 12px;
+  }
+  .prose-kn:has(.numbers) {
+    columns: 2;
+    column-gap: 1.5rem;
+    margin-top: 1rem;
+  }
+  .prose-kn:has(.numbers) h2 {
+    @apply mt-6 mb-2;
+  }
+  .prose-kn:has(.numbers) section:first-child h2 {
+    @apply mt-0;
+  }
+  .prose-kn:has(.numbers) :is(h2, h3) {
+    break-after: avoid;
+  }
+  .number-groups {
+    display: block;
+  }
+  .page-hero:has(+ .prose-kn .numbers) {
+    padding-top: 0;
+  }
+  .number-groups > div,
+  .lesson-kind,
+  .words:not(:has(tbody tr:nth-child(9))),
+  .numbers tr {
+    break-inside: avoid;
+  }
+  .number-groups h3,
+  .lesson-kind {
+    @apply mt-4;
+  }
+  .numbers th,
+  .numbers td {
+    @apply py-0.5;
+  }
+  .table-scroll {
+    overflow: visible;
+  }
+}

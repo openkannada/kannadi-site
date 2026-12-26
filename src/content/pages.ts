@@ -55,7 +55,7 @@ export interface ConverterBoxes {
   result: string;
   /** The page that converts the other way. */
   reverse?: string;
-  /** The page converts both ways: the arrow turns its boxes round in place. */
+  /** The page converts both ways: the arrow switches its direction in place. */
   swap?: true;
   /** Other names people search for this converter by, for the structured data. */
   aka: string[];
@@ -487,7 +487,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "How do I convert Tunga to Nudi?",
-        a: "Tunga is the Unicode Kannada font that comes with Windows, so text set in it is already Unicode. Paste it into the <b>Unicode</b> box or upload the Word file, then choose <b>Copy</b>. Text in Nirmala UI and other Unicode fonts converts the same way.",
+        a: "Tunga is a Unicode Kannada font from Microsoft, so text set in it is already Unicode. Paste it into the <b>Unicode</b> box or upload the Word file, then choose <b>Copy</b>. Text in Nirmala UI and other Unicode fonts converts the same way.",
       },
       {
         q: "How do I get Kannada digits?",
@@ -504,7 +504,7 @@ export const ALL_PAGES: Page[] = [
     name: "Nudi 4 to Nudi 6",
     title: "Nudi 4 to Nudi 6 converter: old Nudi text to Unicode",
     description:
-      "Convert Nudi 4 text or Word files to the Unicode Kannada that Nudi 6 types, or turn the boxes round to convert back. It runs in your browser.",
+      "Convert Nudi 4 text or Word files to the Unicode Kannada that Nudi 6 types, or switch direction to convert back. It runs in your browser.",
     h1: "Nudi 4 to Nudi 6 converter",
     intro:
       'Convert Nudi 4 text, saved as symbols such as <code>PÀ£ÀßqÀ</code>, to the Unicode Kannada that Nudi 6 types, such as <span lang="kn">ಕನ್ನಡ</span>. Choose the arrow between the boxes to convert back.',
@@ -523,7 +523,7 @@ export const ALL_PAGES: Page[] = [
     },
     howTitle: "How to convert Nudi 4 to Nudi 6",
     steps: [
-      "Paste the text into the <b>Nudi 4</b> box, or choose <b>Upload</b> for a Word file. In a file, only the text set in an old Nudi or Baraha font is converted.",
+      "Paste the text into the <b>Nudi 4</b> box, or choose <b>Upload</b> for a Word file. In a Word file, only text in old fonts the converter knows, such as Nudi 01 e and BRH Kannada, is converted.",
       "Choose <b>Copy</b> to paste the result into Nudi 6, or <b>Download</b> for a Word file.",
       "Set the pasted text in a Unicode font, such as NudiParijatha or NudiUni01e.",
     ],
@@ -534,7 +534,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "What is the difference between Nudi 4 and Nudi 6?",
-        a: 'Nudi 4 stores each part of a Kannada letter as a Latin symbol, so <span lang="kn">ಕನ್ನಡ</span> is saved as <code>PÀ£ÀßqÀ</code> and only a Nudi or Baraha font shows it as Kannada. Nudi 6.0 and later use only Unicode, the standard that phones, websites and Word share, as the help file that comes with Nudi 6.5 says.',
+        a: 'Nudi 4 stores each part of a Kannada letter as a Latin symbol, so <span lang="kn">ಕನ್ನಡ</span> is saved as <code>PÀ£ÀßqÀ</code> and only a Nudi or Baraha font shows it as Kannada. Nudi 6.0 and later type only Unicode, the standard that phones, websites and Word share, as the help file that comes with Nudi 6.5 says.',
       },
       {
         q: "How can I tell which one my file uses?",
@@ -546,7 +546,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Does the text stay the same if I convert it both ways?",
-        a: 'Yes. We converted the 30,000 commonest words on Kannada Wikipedia to Nudi 4 and back, and all came back the same. Kannada digits turn into 0 to 9, because Nudi 4 stores both the same way. Its fonts whose names end in k, such as Nudi 01 k, draw them as <span lang="kn">೦</span> to <span lang="kn">೯</span>.',
+        a: 'Kannada words do. We converted the 30,000 commonest words on Kannada Wikipedia to Nudi 4 and back, and all came back the same. English words don\'t, because Nudi 4 uses the same codes for English letters and Kannada ones. Kannada digits turn into 0 to 9, because Nudi 4 stores both the same way. Its fonts whose names end in k, such as Nudi 01 k, draw them as <span lang="kn">೦</span> to <span lang="kn">೯</span>.',
       },
       PRIVATE_BOXES,
     ],

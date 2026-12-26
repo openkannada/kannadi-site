@@ -33,6 +33,15 @@ test("the 30,000 commonest words come back the same from Nudi 4", () => {
   assert.deepEqual(changed, []);
 });
 
+test("English words don't come back from Nudi 4, as the page says", () => {
+  const { text } = toNudi("ನಮಸ್ಕಾರ Word ABC");
+  assert.equal(text, "£ÀªÀÄ¸ÁÌgÀ Word ABC");
+  assert.equal(back(text), "ನಮಸ್ಕಾರ ಘಠಡಿಜ ಂಃಅ");
+  const answer = PAGES.find((p) => p.slug === "nudi-4-to-nudi-6")!.faq.find((f) => f.q.includes("both ways"))!.a;
+  assert.match(answer, /^Kannada words do\./);
+  assert.match(answer, /English words don't, because/);
+});
+
 test("Kannada digits are stored as 0 to 9 in Nudi 4, and a k font draws them back", () => {
   assert.equal(toNudi("೦೧೨೩೪೫೬೭೮೯").text, "0123456789");
   assert.equal(convertLegacy("0123456789", { layout: "nudi", kannadaDigits: true }).text, "೦೧೨೩೪೫೬೭೮೯");

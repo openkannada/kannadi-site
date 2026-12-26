@@ -72,7 +72,7 @@ export function convertBox(
 /** Which way the boxes convert, and what they are called. */
 export type Way = Pick<ConverterBoxes, "direction" | "from" | "to">;
 
-/** The other way round, for a page that converts both ways. */
+/** The opposite direction, for a page that converts both ways. */
 export function turned({ direction, from, to }: Way): Way {
   return { direction: direction === "to-nudi" ? "to-unicode" : "to-nudi", from: to, to: from };
 }

@@ -1,6 +1,7 @@
 // What the Worker in front of the static files does to each request: send every other host to the 1 canonical
 // address, send moved pages to their new paths, answer requests that prefer markdown with the page's mirror,
 // and, before launch, keep the site out of search results.
+import libraryMoves from "../../data/literature/moved.json" with { type: "json" };
 import { markdownPathFor, prefersMarkdown } from "./negotiate.ts";
 
 export interface Assets {
@@ -31,8 +32,14 @@ export const REDIRECTS: Record<string, string> = {
   "/kn/names-and-logos/": "/kn/brand/",
 };
 
+/** Library texts whose address changed, old path to new, from scripts/literature/corpus.ts. */
+export const LIBRARY_MOVES = new Map(Object.entries(libraryMoves as Record<string, string>));
+
 /** The new path and query for a page that moved, or null. */
-export function movedTo(url: URL): string | null {
+export function movedTo(url: URL, library: Map<string, string> = LIBRARY_MOVES): string | null {
+  const page = url.pathname.replace(/\/index\.md$/, "/").replace(/(?<=[^/])$/, "/");
+  const text = library.get(page);
+  if (text) return `${text}${url.pathname.endsWith("/index.md") ? "index.md" : ""}${url.search}`;
   for (const [from, to] of Object.entries(REDIRECTS)) {
     if (url.pathname === from.slice(0, -1)) return `${to}${url.search}`;
     if (url.pathname.startsWith(from)) return `${to}${url.pathname.slice(from.length)}${url.search}`;

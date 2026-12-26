@@ -9,9 +9,10 @@ interface Props {
   /** For convert: the text before and after, such as a tool page's own sample. */
   from?: string;
   to?: string;
+  tiles?: string[];
   class?: string;
 }
-const { name, from = "PÀ£ÀßqÀ", to = "ಕನ್ನಡ", class: className } = Astro.props;
+const { name, tiles, from = "PÀ£ÀßqÀ", to = "ಕನ್ನಡ", class: className } = Astro.props;
 const id = `illo-${name}`;
 const kannada = (s: string) => /[ಀ-೿]/.test(s);
 const typed = [
@@ -56,7 +57,7 @@ const typed = [
   )}
   {name === "letters" && (
     <g class="illo-art">
-      {["ಕ", "ಕಾ", "ಕಿ", "ಕೀ"].map((l, i) => (
+      {(tiles ?? ["ಕ", "ಕಾ", "ಕಿ", "ಕೀ"]).map((l, i) => (
         <g transform={`translate(${36 + i * 64} 74)`}>
           <g class={`illo-tile illo-t${i}`}>
             <rect width="56" height="92" rx="14" class="illo-tile-bg" />
@@ -102,6 +103,15 @@ const typed = [
       {[0, 1, 2, 3, 4, 5, 6].map((i) => <rect class={`illo-token illo-kn-token illo-b${i + 3}`} x={44 + i * 33} y="164" width="28" height="26" rx="8" />)}
     </g>
   )}
+  {name === "library" && (
+    <g class="illo-art">
+      {["ಕಳಬೇಡ ಕೊಲಬೇಡ", "ಹುಸಿಯ ನುಡಿಯಲು ಬೇಡ", "ಮುನಿಯಬೇಡ"].map((line, i) => (
+        <text class={`illo-kn illo-verse illo-v${i}`} x="44" y={76 + i * 34} lang="kn">{line}</text>
+      ))}
+      <path class="illo-rule" d="M44 164h120" />
+      <text class="illo-kn illo-poet" x="44" y="190" lang="kn">ಬಸವಣ್ಣ</text>
+    </g>
+  )}
   {name === "scan" && (
     <g class="illo-art">
       {[52, 72, 92, 112].map((y, i) => <rect class="illo-ink" x="48" y={y} width={[224, 190, 210, 140][i]} height="9" rx="4.5" />)}
@@ -133,6 +143,8 @@ const typed = [
   .illo .illo-legacy-big { font-size: 40px; letter-spacing: 0.04em; }
   .illo-convert .illo-from.illo-kn { font-size: 32px; font-weight: 600; fill: var(--muted-foreground); }
   .illo .illo-latin { font-size: 16px; font-weight: 600; fill: var(--muted-foreground); }
+  .illo .illo-verse { font-size: 22px; font-weight: 600; }
+  .illo .illo-poet { font-size: 16px; font-weight: 600; fill: var(--muted-foreground); }
   .illo .illo-key { fill: var(--muted); stroke: var(--border); }
   .illo .illo-tile-bg { fill: var(--accent); }
   .illo .illo-tile .illo-kn { fill: var(--accent-foreground); }
@@ -197,6 +209,12 @@ const typed = [
     .illo-dictionary.is-in .illo-s0 { animation-name: illo-fade-in; animation-delay: 1.2s; }
     .illo-dictionary.is-in .illo-s1 { animation-name: illo-fade-in; animation-delay: 1.4s; }
     .illo-dictionary.is-in .illo-meaning { animation-name: illo-grow; animation-delay: 1.6s; transform-box: fill-box; transform-origin: left; }
+    /* library: a vachana's lines come in 1 at a time, then its poet. */
+    .illo-library.is-in .illo-v0 { animation-name: illo-fade-in; animation-delay: 0.2s; }
+    .illo-library.is-in .illo-v1 { animation-name: illo-fade-in; animation-delay: 0.6s; }
+    .illo-library.is-in .illo-v2 { animation-name: illo-fade-in; animation-delay: 1s; }
+    .illo-library.is-in .illo-rule { animation-name: illo-fade-in; animation-delay: 1.3s; }
+    .illo-library.is-in .illo-poet { animation-name: illo-fade-in; animation-delay: 1.4s; }
     /* benchmark: the same sentence is counted in tokens, English first, then Kannada, which takes more. */
     .illo-benchmark.is-in .illo-token { animation-name: illo-pop; animation-duration: 0.35s; transform-box: fill-box; transform-origin: center; }
     .illo-benchmark.is-in .illo-b1 { animation-delay: 0.1s; }

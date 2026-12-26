@@ -13,6 +13,7 @@ export const TOOL_MARK: Record<string, string> = {
   dictionary: "ನಿ",
   ocr: "ಓ",
   "ai-benchmark": "ಮಾ",
+  literature: "ಸಾ",
 };
 
 /** The English slugs a primary tool stands for in the header, so a converter page lights up Converters. */

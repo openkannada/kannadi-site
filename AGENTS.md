@@ -14,7 +14,7 @@ Read `PRODUCT.md` for who the site is for, and `DESIGN.md` for the visual system
 - A change to any page's text needs `npm run build && npm run page-hashes`, with `data/page-hashes.json` committed in the same pull request, so the sitemap's `lastmod` stays true; `npm run seo-smoke` fails until it is.
 - The page CSP allows no inline style attributes. Put styles in CSS.
 - Library changes go to openkannada/kannadi as pull requests; then update `kannadi.rev`.
-- The literature library (`/literature/` and the shelf pages) stays noindex, out of the sitemap and out of `llms.txt` while `INDEXED` in `src/content/literature/shelves.ts` is `false`. Its texts are in `data/literature/`, with the rights basis for each source in `data/literature/RIGHTS.md`; add a source only if it meets that file's rule.
+- The literature library (`/literature/` and the shelf pages) is in search and the sitemap, since `INDEXED` in `src/content/literature/shelves.ts` is `true`. A shelf marked `held` there stays noindex, out of the sitemap and out of `llms.txt`; only the proverb shelf, `gadegalu`, is held. The library's texts are in `data/literature/`, with the rights basis for each source in `data/literature/RIGHTS.md`; add a source only if it meets that file's rule.
 
 ## Commands
 

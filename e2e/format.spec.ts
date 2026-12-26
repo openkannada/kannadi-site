@@ -84,6 +84,8 @@ test.describe("on the ProseMirror editor", () => {
     await openEditor(page);
     await focusDoc(page);
     await page.keyboard.insertText("ಕ್ಾ");
+    // The problems chip shows when the check ends and moves the toolbar, so the Format button is clicked after it.
+    await expect(page.locator("#problem-count")).toHaveText("1");
     await page.keyboard.press("ControlOrMeta+a");
     await openMenu(page, "format-menu");
     await page.locator("#link-href").fill("https://openkannada.org/");

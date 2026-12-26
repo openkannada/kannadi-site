@@ -77,8 +77,8 @@ test("the sans stack starts with Neha Sans and Noto Sans, the serif stack with N
   assert.equal(base.match(/rel="preload"[^>]*as="font"/g)?.length, 2);
   const library = read("src/layouts/LibraryPage.astro");
   assert.match(library, /import serifFont from "\.\.\/fonts\/neha-serif-kannada-wght\.woff2\?url";/);
-  assert.match(library, /\{serif && <link slot="head" rel="preload" href=\{serifFont\} as="font"/, "a library text, set in Neha Serif, preloads it");
-  assert.match(read("src/layouts/LibraryRoute.astro"), /serif=\{!!text\}/);
+  assert.match(library, /\{text && <link slot="head" rel="preload" href=\{serifFont\} as="font"/, "a library text, set in Neha Serif, preloads it");
+  assert.match(read("src/layouts/LibraryRoute.astro"), /text=\{!!text\}/);
 });
 
 test("the Open Graph cards set Kannada in Neha Sans, from a file that exists", () => {

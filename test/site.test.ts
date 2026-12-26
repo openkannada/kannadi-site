@@ -10,6 +10,7 @@ import { STORY } from "../src/content/story.ts";
 import { ALL_PAGES, EDITOR, HOME, HOMES, NAV, PAGES, inLanguage, isHome, published, type PracticePage } from "../src/content/pages.ts";
 import { pagePath, siteUrl } from "../src/content/site.ts";
 import { llmsFull, llmsIndex, markdownPath, mirror, readPage, robots, sitemap } from "../src/lib/agent-text.ts";
+import { isLibraryText } from "../src/integrations/agent-files.ts";
 import { absolute, graphemes, jsonLd, plainText, scriptJson } from "../src/lib/seo.ts";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -229,6 +230,16 @@ test("llms.txt lists every page with its markdown, and llms-full.txt holds their
   assert.ok(index.includes("(https://example.org/llms-full.txt)"));
   const full = llmsFull(pages, site);
   assert.ok(full.includes("Source: https://example.org/a/\n\n# A\n\nText."));
+});
+
+test("llms.txt lists the library's shelves in their own section, and a page that shows 1 text is told apart", () => {
+  const site = { name: "kannadi", summary: "Summary.", details: [], url: (p: string) => `https://example.org${p}` };
+  const page = (path: string, title: string) => ({ path, title, description: `${title}.`, markdown: title });
+  const index = llmsIndex([page("/", "Home")], site, [page("/literature/", "Kannada literature"), page("/vachanagalu/", "Vachanas")]);
+  assert.ok(index.includes("## Kannada literature\n\n- [Kannada literature](https://example.org/literature/index.md): Kannada literature.\n- [Vachanas]"));
+  assert.ok(!llmsIndex([page("/", "Home")], site).includes("## Kannada literature"));
+  assert.equal(isLibraryText('<main><article class="poem" lang="kn" data-poem><p>ಕಳಬೇಡ</p></article></main>'), true);
+  assert.equal(isLibraryText('<main><ul class="authors"><li>Basavanna</li></ul></main>'), false);
 });
 
 test("robots.txt allows every crawler and names the sitemap once there is one", () => {

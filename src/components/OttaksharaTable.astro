@@ -1,0 +1,46 @@
+---
+import { ALAR_CREDIT } from "../content/pages.ts";
+import { ARKAVATTU_WORDS, ottakshara, OTTAKSHARAS, UNLIKE } from "../content/ottakshara.ts";
+import "../styles/letters.css";
+
+import { SAY_KEY, sayPlain } from "../lib/spell.ts";
+---
+<section aria-labelledby="ottakshara-heading">
+  <h2 id="ottakshara-heading">The ottakshara of every consonant</h2>
+  <p>Most look like a small copy of the letter without its top stroke. These do not, so learn them first: {UNLIKE.map((k, i) => <>{i > 0 && (i === UNLIKE.length - 1 ? " and " : ", ")}<span lang="kn">{k}</span></>)}.</p>
+  <div class="table-scroll">
+    <table class="letters ottakshara">
+      <thead>
+        <tr><th scope="col">Letter</th><th scope="col">Ottakshara</th><th scope="col">Words that use it</th></tr>
+      </thead>
+      <tbody>
+        {OTTAKSHARAS.map((o) => (
+          <tr>
+            <th scope="row"><span class="cell-kn" lang="kn">{o.letter}</span><span class="sr-only">: </span><span class="cell-iso">{sayPlain(o.letter)}</span></th>
+            <td><span class="cell-kn form" lang="kn">{ottakshara(o.letter)}</span></td>
+            <td class="words">
+              {o.words.map((w) => <span><b lang="kn">{w.kn}</b> <i>{sayPlain(w.kn)}</i>, {w.en}</span>)}
+              {o.rare && <span class="rare">{o.words.length ? "Rare" : "No common word"}</span>}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section aria-labelledby="write-heading">
+  <h2 id="write-heading">How to write an ottakshara</h2>
+  <ul class="number-rules">
+    <li>Write the consonant that is said first in full, and the next one small under it, to the right. <span lang="kn">ಕ್</span> and <span lang="kn">ಕ</span> make <span lang="kn">ಕ್ಕ</span>.</li>
+    <li>The 2 consonants can be the same, as in <span lang="kn">ಅಮ್ಮ</span>, or different, as in <span lang="kn">ಆತ್ಮ</span>.</li>
+    <li>The vowel sign goes on the full letter at the top, though its sound comes last. In <span lang="kn">ಅಕ್ಕಿ</span>, said akki, the <span lang="kn">ಿ</span> is on the first <span lang="kn">ಕ</span>.</li>
+    <li>A letter can carry 2 ottaksharas. <span lang="kn">ಸ್ತ್ರೀ</span>, strī, woman, has <span lang="kn">ತ</span> and <span lang="kn">ರ</span> under <span lang="kn">ಸ</span>.</li>
+  </ul>
+</section>
+<section aria-labelledby="arkavattu-heading">
+  <h2 id="arkavattu-heading">When <span lang="kn">ರ್</span> comes first: arkavattu <span lang="kn">ಅರ್ಕಾವತ್ತು</span></h2>
+  <p>When <span lang="kn">ರ್</span> is said before another consonant, that consonant is written in full and <span lang="kn">ರ್</span> becomes a sign after it, called the arkavattu. In <span lang="kn">ಸೂರ್ಯ</span>, sūrya, the r is said before the y but written after it.</p>
+  <ul class="tiles arkavattu" role="list" data-cards="letters">{ARKAVATTU_WORDS.map((w) => <li><span class="tile-kn" lang="kn">{w.kn}</span><span class="sr-only">: </span><span class="tile-iso">{sayPlain(w.kn)}, {w.en}</span></li>)}</ul>
+  <p>When <span lang="kn">ರ</span> is said second, it takes its ottakshara like any other letter, as in <span lang="kn">ಚಕ್ರ</span>, chakra, wheel.</p>
+</section>
+<p class="number-sources">{SAY_KEY} The words and meanings are checked against a dictionary. <Fragment set:html={ALAR_CREDIT} /></p>

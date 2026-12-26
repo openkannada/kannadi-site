@@ -5,7 +5,8 @@ import { join, relative, sep } from "node:path";
 
 import { parseHTML } from "linkedom";
 
-import { HUB, SHELVES, isLibraryPath, isUnlisted, shelfRoutes } from "../src/content/literature/library.ts";
+import { HUB, INDEXED, SHELVES, isLibraryPath, isUnlisted, shelfRoutes } from "../src/content/literature/library.ts";
+import { chartPath } from "../src/content/charts.ts";
 import { PAGES, isDraft, isHome, type Page } from "../src/content/pages.ts";
 import { PRIVATE_PAGES } from "../src/content/review.ts";
 import { AUTHOR, LIVE, pagePath } from "../src/content/site.ts";
@@ -91,10 +92,12 @@ for (const page of PAGES) {
     if (input !== page.converter.sample || result !== page.converter.result) fail(where, "the converter boxes and their sample are not in the page before script runs");
   }
   const faq = graph.find((n: { "@type": string }) => n["@type"] === "FAQPage")?.mainEntity ?? [];
-  const visible = [...document.querySelectorAll(".faq summary")].map((s) => plainText(s.innerHTML));
+  // A lesson's self-test looks the same, and is not marked up as an FAQ.
+  const faqOnPage = "[aria-labelledby=faq-heading] .faq details";
+  const visible = [...document.querySelectorAll(`${faqOnPage} > summary`)].map((s) => plainText(s.innerHTML));
   const marked = faq.map((q: { name: string }) => q.name);
   if (JSON.stringify(visible) !== JSON.stringify(marked)) fail(where, "FAQ questions on the page and in JSON-LD differ");
-  const answers = [...document.querySelectorAll(".faq details > p")].map((p) => plainText(p.innerHTML));
+  const answers = [...document.querySelectorAll(`${faqOnPage} > p`)].map((p) => plainText(p.innerHTML));
   const markedAnswers = faq.map((q: { acceptedAnswer: { text: string } }) => q.acceptedAnswer.text);
   if (JSON.stringify(answers) !== JSON.stringify(markedAnswers)) fail(where, "FAQ answers on the page and in JSON-LD differ");
 
@@ -158,10 +161,10 @@ for (const [path, links] of hreflangs) {
     if (other !== path && !hreflangs.get(other)?.includes(new URL(path.slice(1), site ?? "http://site/").href)) fail(path, `hreflang ${href} does not link back`);
   }
 }
-const recorded: PageHashes = JSON.parse(readFileSync(HASH_FILE, "utf8"));
-for (const path of staleHashes(recorded, hashes)) fail(path, `text changed since ${HASH_FILE}; run npm run build, then npm run page-hashes, and commit it`);
 
 const llms = existsSync(file("/llms.txt")) ? readFileSync(file("/llms.txt"), "utf8") : "";
+const sitemapXml = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
+const libraryPaths = [HUB, ...SHELVES.flatMap((s) => shelfRoutes(s).map((r) => r.path))];
 const full = existsSync(file("/llms-full.txt")) ? readFileSync(file("/llms-full.txt"), "utf8") : "";
 for (const page of PAGES) {
   const mdPath = `${base}${pagePath(page.slug)}index.md`;
@@ -172,14 +175,19 @@ const robots = existsSync(file("/robots.txt")) ? readFileSync(file("/robots.txt"
 if (!robots.includes("Allow: /")) fail("/robots.txt", "does not allow crawling");
 if (site !== null) {
   if (!robots.includes(`Sitemap: ${new URL("sitemap.xml", site).href}`)) fail("/robots.txt", "does not name the sitemap");
-  const map = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
+  const map = sitemapXml;
   for (const page of PAGES) {
     const loc = new URL(pagePath(page.slug).slice(1), site).href;
     if (!new RegExp(`<loc>${loc.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&")}</loc><lastmod>\\d{4}-\\d{2}-\\d{2}T[^<]+</lastmod>`).test(map)) fail("/sitemap.xml", `lacks ${loc} with its lastmod; a lastmod needs ${HASH_FILE} committed with the page's current fingerprint`);
   }
   const locs = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1] ?? "");
   const docsCount = readdirSync(dist, { recursive: true }).filter((n) => /^docs[/\\](.+[/\\])?index\.html$/.test(String(n))).length;
-  if (locs.length !== PAGES.length + docsCount) fail("/sitemap.xml", `${locs.length} URLs for ${PAGES.length + docsCount} pages`);
+  for (const page of PAGES) {
+    const chart = page.kind === "reference" && page.chart ? new URL(chartPath(page.chart, "png").slice(1), site).href : null;
+    if (chart && !map.includes(`<image:loc>${chart}</image:loc>`)) fail("/sitemap.xml", `lacks the chart ${chart}`);
+  }
+  const expected = PAGES.length + docsCount + libraryPaths.filter((p) => !isUnlisted(p)).length;
+  if (locs.length !== expected) fail("/sitemap.xml", `${locs.length} URLs for ${expected} pages`);
   for (const loc of locs) if (/\.md$|\/404/.test(loc)) fail("/sitemap.xml", `lists ${loc}, which is not an indexable page`);
 } else if (existsSync(file("/sitemap.xml"))) {
   fail("/sitemap.xml", "written without a site URL");
@@ -213,8 +221,6 @@ for (const path of PRIVATE_PAGES) {
 for (const path of built) if (!isDocs(path) && !isLibraryPath(path) && !(PRIVATE_PAGES as readonly string[]).includes(path) && !PAGES.some((p) => pagePath(p.slug) === path)) fail(path, "built page with no entry in PAGES");
 
 // The literature library: 1 page per text, its shelves and authors, and the hub; an unlisted page is noindex and in no index.
-const sitemap = existsSync(file("/sitemap.xml")) ? readFileSync(file("/sitemap.xml"), "utf8") : "";
-const libraryPaths = [HUB, ...SHELVES.flatMap((s) => shelfRoutes(s).map((r) => r.path))];
 for (const path of built) if (isLibraryPath(path) && !libraryPaths.includes(path)) fail(path, "a library page the library does not list");
 for (const path of libraryPaths) {
   const htmlFile = file(`${path}index.html`);
@@ -237,11 +243,23 @@ for (const path of libraryPaths) {
   const unlisted = isUnlisted(path);
   if (noindex !== unlisted) fail(path, unlisted ? "an unlisted library page without noindex" : "noindex on a listed library page");
   if (unlisted && document.querySelector('link[rel="canonical"], script[type="application/ld+json"]')) fail(path, "canonical or JSON-LD on an unlisted page");
+  if (!unlisted) {
+    const graph: { "@type": string }[] = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}")["@graph"] ?? [];
+    const types = graph.map((n) => n["@type"]);
+    const text = !!document.querySelector("article[data-poem]");
+    for (const t of [text ? "WebPage" : "CollectionPage", "BreadcrumbList", ...(text ? ["CreativeWork"] : [])]) if (!types.includes(t)) fail(path, `JSON-LD lacks ${t}`);
+  }
   if (unlisted) {
     if (existsSync(file(markdownPath(path)))) fail(path, "a markdown mirror of an unlisted page");
     if (llms.includes(markdownPath(path))) fail("/llms.txt", `lists the unlisted ${path}`);
     if (full.includes(`Source: ${site ? new URL(path.slice(1), site).href : path}\n`)) fail("/llms-full.txt", `holds the unlisted ${path}`);
-    if (sitemap.includes(`${path}</loc>`)) fail("/sitemap.xml", `lists the unlisted ${path}`);
+    if (sitemapXml.includes(`${path}</loc>`)) fail("/sitemap.xml", `lists the unlisted ${path}`);
+  } else {
+    const text = !!document.querySelector("article[data-poem]");
+    // A text is only in the sitemap; the hub, shelves and author lists also have a mirror.
+    if (existsSync(file(markdownPath(path))) === text) fail(path, text ? "a markdown mirror of a library text" : "no markdown mirror");
+    hashes.push({ path, hash: contentHash(readPage(readFileSync(htmlFile, "utf8"), path).markdown) });
+    if (site && !new RegExp(`<loc>${new URL(path.slice(1), site).href.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&")}</loc><lastmod>`).test(sitemapXml)) fail("/sitemap.xml", `lacks ${path} with its lastmod`);
   }
   for (const a of document.querySelectorAll("a[href], link[href], script[src], img[src]")) {
     const ref = a.getAttribute("href") ?? a.getAttribute("src") ?? "";
@@ -252,6 +270,23 @@ for (const path of libraryPaths) {
 }
 const indexVersion = parseHTML(existsSync(file(`${HUB}index.html`)) ? readFileSync(file(`${HUB}index.html`), "utf8") : "").document.querySelector("[data-search]")?.getAttribute("data-index");
 if (!indexVersion || !existsSync(file(`/literature/search/${indexVersion}-meta.json`))) fail(HUB, "the search index the page names is missing");
+for (const path of [HUB, ...SHELVES.map((s) => `/${s.id}/`)].filter((p) => !isUnlisted(p))) if (!llms.includes(`${base}${markdownPath(path)})`)) fail("/llms.txt", `does not list ${path}`);
+// A listed library is linked from the home pages and from every page's header menu and footer.
+if (INDEXED) {
+  const homes = PAGES.filter((p) => p.kind === "home").map((p) => pagePath(p.slug));
+  for (const path of [...homes, "/editor/", HUB, `/${SHELVES[0]!.id}/`]) {
+    const { document } = parseHTML(readFileSync(file(`${path}index.html`), "utf8"));
+    const link = `a[href="${base}${HUB}"]`;
+    if (!document.querySelector(`#nav-more ${link}`) || !document.querySelector(`#nav-all ${link}`)) fail(path, "the header menu does not link the library");
+    if (!document.querySelector(`.footer-nav ${link}`)) fail(path, "the footer does not link the library");
+    if (homes.includes(path) && !document.querySelector(`.tool-band ${link}`)) fail(path, "the home page does not link the library");
+    const expected = path === HUB ? "page" : isLibraryPath(path) ? "true" : null;
+    if (document.querySelector(`#nav-more ${link}`)!.getAttribute("aria-current") !== expected) fail(path, `the header menu's library link is not marked ${expected ?? "unmarked"}`);
+  }
+}
+
+const recorded: PageHashes = JSON.parse(readFileSync(HASH_FILE, "utf8"));
+for (const path of staleHashes(recorded, hashes)) fail(path, `text changed since ${HASH_FILE}; run npm run build, then npm run page-hashes, and commit it`);
 
 // The developer docs are Starlight pages with their own layout, so they get the checks that apply to any page.
 const docsPages = built.filter(isDocs);

@@ -4,6 +4,7 @@ import type { IconName } from "../icons/icons.ts";
 import type { IllustrationName } from "../lib/illustrations.ts";
 import { ABOUT } from "./about.ts";
 import { FONTS } from "./fonts.ts";
+import { SHELVES } from "./literature/shelves.ts";
 import { STORY } from "./story.ts";
 
 /** The story paragraph that opens "How to help". */
@@ -65,6 +66,7 @@ const HOME_EN = {
     failed: "This browser would not pass the text on. Open the editor and paste it there.",
     button: "Convert in the editor",
     open: "Open the Kannada editor",
+    whatsapp: "Type Kannada in WhatsApp",
   },
   tools: {
     heading: "Tools",
@@ -80,6 +82,8 @@ const HOME_EN = {
       { slug: "ai-benchmark", icon: "chart", art: "benchmark", name: "AI benchmark", text: "Kannada costs between 1.1 and 8.3 times as many tokens as English." },
     ] as ToolCard[],
   },
+  /** {count} is the number of texts in the library. */
+  library: { name: "Kannada literature", text: "Read and search {count} Kannada texts: vachanas, Dasa songs, Kumaravyasa's Bharata, poems and proverbs." },
   help: { heading: "How to help", intro: STORY.en[HELP_PICK]!, items: ABOUT.en.help, icons: HELP_ICONS, contribute: "How to contribute" },
 };
 
@@ -108,6 +112,7 @@ const HOME_KN: Home = {
     failed: "ಈ ಬ್ರೌಸರ್ ಪಠ್ಯವನ್ನು ಮುಂದಕ್ಕೆ ಕಳುಹಿಸಲಿಲ್ಲ. ಸಂಪಾದಕವನ್ನು ತೆರೆದು ಅಲ್ಲಿ ಅಂಟಿಸಿ.",
     button: "ಸಂಪಾದಕದಲ್ಲಿ ಪರಿವರ್ತಿಸಿ",
     open: "ಸಂಪಾದಕ ತೆರೆಯಿರಿ",
+    whatsapp: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಿ",
   },
   tools: {
     heading: "ಸಾಧನಗಳು",
@@ -123,6 +128,7 @@ const HOME_KN: Home = {
       { slug: "ai-benchmark", icon: "chart", art: "benchmark", name: "AI ಮಾನದಂಡ", text: "ಕನ್ನಡಕ್ಕೆ ಇಂಗ್ಲಿಷ್‌ಗಿಂತ 1.1 ರಿಂದ 8.3 ಪಟ್ಟು ಟೋಕನ್‌ಗಳು ಬೇಕು." },
     ],
   },
+  library: { name: "ಕನ್ನಡ ಸಾಹಿತ್ಯ", text: `${SHELVES.slice(0, -1).map((s) => s.kn).join(", ")} ಮತ್ತು ${SHELVES.at(-1)!.kn}.` },
   help: { heading: "ನೀವು ಹೇಗೆ ನೆರವಾಗಬಹುದು", intro: STORY.kn[HELP_PICK]!, items: ABOUT.kn.help, icons: HELP_ICONS, contribute: "ಕೊಡುಗೆ ನೀಡುವ ವಿಧಾನ" },
 };
 

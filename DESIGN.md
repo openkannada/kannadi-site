@@ -141,6 +141,7 @@ A pane (`@utility glass` on the site):
 
 ## Components
 
+- **Converter boxes** (`Converter.astro`, on the converter pages in place of the editor): 2 labeled boxes on 1 sheet, side by side from 768px and stacked on phones, with the input's sample and its result in the HTML before any script runs. Paste, Upload and Clear sit over the input; Copy and Download over the result. The text converts as it is typed, a glyph with no Kannada letter gets the rose mark, and Open in the editor carries the text to the editor for fixes and longer work. The arrow between the boxes links to the page that converts the other way.
 - **Toolbar** (`.dock`, `.toolbar`): on desktop it is centered, sticky 12px from the top, and overlaps the sheet's top edge by 1.6rem. Below 768px it is fixed at the bottom, above the home bar and the on-screen keyboard (`--kb`, set from `visualViewport`). It contains, in order:
   - the typing mode as a segmented control (ಕ, English, Baraha, and ISO from 640px; ISO is in the Tools menu below that);
   - Open and Convert (from 640px; in the Tools menu below that);
@@ -189,7 +190,7 @@ A pane (`@utility glass` on the site):
 - Every inner page opens with `PageHero.astro`: the trail and Ask AI across the full column, so Ask AI lines up with the sheet's right edge; then the heading, the answer-first intro, any actions, and the illustration.
 - Home: the heading, intro and a link to the editor beside the paste card; the 6 tools at once; the AI benchmark band; Why as 1 lead line, 4 problem cards and How we work in 3 parts; How to help as 3 cards.
 - Below 768px the counts move from the sheet's foot to its top, because the dock covers the bottom edge.
-- Phones (360x640, 390x664 and 430x740, the height left once the browser's bars show): on a tool page the heading is 1 line at 1.5rem and the intro is clamped to 1 line with More, so the editor's sheet starts in the top 40% of the first screen; on the home page the paste box's input ends on the first screen. `npm run layout-check` measures both, and `--phones` runs only those checks.
+- Phones (360x640, 390x664 and 430x740, the height left once the browser's bars show): on a tool page the heading is 1 line at 1.5rem and the intro is clamped to 1 line with More, so the editor's sheet starts in the top 40% of the first screen; a converter page shows its intro whole, and its input box ends and its result box starts on the first screen; on the home page the paste box's input ends on the first screen. `npm run layout-check` measures both, and `--phones` runs only those checks.
 
 ## Constraints
 

@@ -1,6 +1,7 @@
 // What the Worker in front of the static files does to each request: send every other host to the 1 canonical
 // address, send moved pages to their new paths, answer requests that prefer markdown with the page's mirror,
 // and, before launch, keep the site out of search results.
+import libraryMoves from "../../data/literature/moved.json" with { type: "json" };
 import { markdownPathFor, prefersMarkdown } from "./negotiate.ts";
 
 export interface Assets {
@@ -31,8 +32,14 @@ export const REDIRECTS: Record<string, string> = {
   "/kn/names-and-logos/": "/kn/brand/",
 };
 
+/** Library texts whose address changed, old path to new, from scripts/literature/corpus.ts. */
+export const LIBRARY_MOVES = new Map(Object.entries(libraryMoves as Record<string, string>));
+
 /** The new path and query for a page that moved, or null. */
-export function movedTo(url: URL): string | null {
+export function movedTo(url: URL, library: Map<string, string> = LIBRARY_MOVES): string | null {
+  const page = url.pathname.replace(/\/index\.md$/, "/").replace(/(?<=[^/])$/, "/");
+  const text = library.get(page);
+  if (text) return `${text}${url.pathname.endsWith("/index.md") ? "index.md" : ""}${url.search}`;
   for (const [from, to] of Object.entries(REDIRECTS)) {
     if (url.pathname === from.slice(0, -1)) return `${to}${url.search}`;
     if (url.pathname.startsWith(from)) return `${to}${url.pathname.slice(from.length)}${url.search}`;
@@ -52,7 +59,12 @@ export async function handle(request: Request, assets: Assets, options: EdgeOpti
   const target = options.preview ? null : canonicalRedirect(url, options.host);
   if (target) return new Response(null, { status: 301, headers: { location: target } });
   const moved = movedTo(url);
-  if (moved) return noindex(new Response(null, { status: 301, headers: { location: moved } }), options);
+  if (moved) {
+    // A text held for a reader goes to the list it was on, and may come back at the same address, so browsers must not keep the move.
+    const list = new URL(moved, url).pathname.replace(/index\.md$/, "");
+    const status = url.pathname !== list && url.pathname.startsWith(list) ? 302 : 301;
+    return noindex(new Response(null, { status, headers: { location: moved } }), options);
+  }
 
   let response = await respond(request, url, assets);
   // The asset server adds a page's trailing slash with a 307; a permanent move is what search engines should keep.

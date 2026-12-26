@@ -4,8 +4,11 @@
 import type { TypingMode } from "../editor/text.ts";
 import type { Lang } from "../i18n/core.ts";
 import type { IllustrationName } from "../lib/illustrations.ts";
+import type { PageChart } from "./charts.ts";
 import { TAGLINE } from "./story.ts";
 import { SPELLER_CREDITS } from "./credits.ts";
+import type { LessonTopic } from "./grammar.ts";
+import type { Topic } from "./words.ts";
 import { CONSONANTS, SIGNS, VOWELS, YOGAVAHAS } from "./letters.ts";
 import { FONTQA, FONTQA_DATA, FONTS, LETTER_NAMES, NUDI_ZIP, SHAPING_CASES, STYLE_NAMES, weightText, type Font } from "./fonts.ts";
 
@@ -41,16 +44,41 @@ interface PageBase {
   keywords: string;
 }
 
-/** A page built around the editor. */
-export interface ToolPage extends PageBase {
+/** The 2 boxes a converter page opens with: what is typed or pasted on the left, the result on the right. */
+export interface ConverterBoxes {
+  direction: "to-unicode" | "to-nudi";
+  /** The labels of the input and output boxes. */
+  from: string;
+  to: string;
+  /** The text the input box opens with, and what it converts to; a test converts the one into the other. */
+  sample: string;
+  result: string;
+  /** The page that converts the other way. */
+  reverse?: string;
+  /** Other names people search for this converter by, for the structured data. */
+  aka: string[];
+  /** A result from our own published test on real documents, in plain text, and where its method is written up. */
+  measured: { text: string; method: string };
+}
+
+interface ToolBase extends PageBase {
   kind: "tool";
-  /** The line inside the empty editor; trusted HTML. */
-  welcome: string;
-  mode: TypingMode;
   howTitle: string;
   steps: string[];
   chart?: "letters" | "words";
 }
+
+/** A page built around the editor, or a converter page built around its 2 boxes, which link to the editor. */
+export type ToolPage = ToolBase &
+  (
+    | {
+        /** The line inside the empty editor; trusted HTML. */
+        welcome: string;
+        mode: TypingMode;
+        converter?: never;
+      }
+    | { converter: ConverterBoxes; welcome?: never; mode?: never }
+  );
 
 /** A page built around a typing widget of its own instead of the editor. */
 export interface PracticePage extends PageBase {
@@ -67,7 +95,15 @@ export interface PracticePage extends PageBase {
 /** A page to read and look things up in, with no editor. */
 export interface ReferencePage extends PageBase {
   kind: "reference";
-  table: "alphabet" | "kagunita";
+  table: "alphabet" | "kagunita" | "ottakshara" | "numbers" | Topic | LessonTopic;
+  /** The 4 characters in the illustration, when the page is not about vowel signs. */
+  tiles?: string[];
+  chart?: PageChart;
+}
+
+/** A guide in pictures, whose words are in whatsapp.ts. */
+export interface GuidePage extends PageBase {
+  kind: "guide";
 }
 
 /** A page about Open Kannada itself, with no editor or chart. */
@@ -163,7 +199,7 @@ export interface ScorecardPage extends PageBase {
   quarter: string;
 }
 
-export type Page = ToolPage | PracticePage | ReferencePage | InfoPage | HomePage | ProjectPage | ScorecardPage | FontsPage | FontPage;
+export type Page = ToolPage | PracticePage | ReferencePage | GuidePage | InfoPage | HomePage | ProjectPage | ScorecardPage | FontsPage | FontPage;
 
 const PRIVATE: Faq = {
   q: "Is my text uploaded anywhere?",
@@ -171,7 +207,20 @@ const PRIVATE: Faq = {
 };
 const CHECKED: Faq = {
   q: "How do I know the conversion is right?",
-  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix. Text with no marks converted cleanly.",
+  a: "Every glyph the converter has no Kannada letter for is marked in the text, and so is every sign that cannot form a Kannada syllable. Select a mark to see what it is and pick a fix.",
+};
+/** PRIVATE for a converter page, which keeps nothing in the browser. */
+const PRIVATE_BOXES: Faq = {
+  q: PRIVATE.q,
+  a: "No. The converter is compiled to WebAssembly and runs on your device, so your text and files stay with you. There are no cookies and no analytics.",
+};
+const CHECKED_BOXES: Faq = {
+  q: CHECKED.q,
+  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees an English word longer than 3 letters or written in capitals; paste from Word or upload the Word file to keep English as it is.",
+};
+const BACK_TO_NUDI_BOXES: Faq = {
+  q: "Can it convert Unicode back to Nudi?",
+  a: 'Yes, with the <a href="/unicode-to-nudi/">Unicode to Nudi converter</a>. Set the result in a Nudi or BRH font.',
 };
 const BACK_TO_NUDI: Faq = {
   q: "Can it convert Unicode back to Nudi?",
@@ -186,16 +235,10 @@ const OPEN_SOURCE: Faq = {
   a: 'Prasad Subrahmanya, on <a href="https://github.com/openkannada/kannadi">kannadi</a>, his open-source Rust library for Kannada text, released under MIT OR Apache-2.0. The Kannada fonts are <a href="/fonts/">Neha Sans and Neha Serif</a>, with Noto Sans for Latin, all under the SIL Open Font License.',
 };
 
-const CONVERT_STEPS = [
-  "Choose <b>Open</b> and pick the Word, PDF, text or web page file, or paste the text. Word and web files keep their fonts, so only the text set in a legacy font is converted.",
-  "Look over the marks. Rose is a glyph with no Kannada letter, amber is a sign that cannot form a syllable, and a dashed line is a likely typo, such as <span lang=\"kn\">ರೃ</span> for <span lang=\"kn\">ಋ</span>. Select one, or press <kbd>F8</kbd>, and pick a fix.",
-  "Choose <b>Save</b> for a Word file, plain text or a web page.",
-];
-
 const TYPING_LINK = '<a href="/english-to-kannada-typing/">English to Kannada typing</a>';
 
 /** The credit Alar's ODbL asks for, word for word, on every page and download that uses it. */
-const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
+export const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
 const SPELL_REPO = "https://github.com/openkannada/kannada-spell-rs";
 const SPELLING: Faq = {
   q: "How does spell check work?",
@@ -206,7 +249,7 @@ const SOON_KN = "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ.";
 const MIT = "https://opensource.org/license/mit";
 const APACHE = "https://www.apache.org/licenses/LICENSE-2.0";
 const ODBL = "https://opendatacommons.org/licenses/odbl/1-0/";
-const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
+export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 const OFL = "https://openfontlicense.org/open-font-license-official-text/";
 
 const NEHA_RELEASE = "https://github.com/openkannada/neha-fonts/releases";
@@ -282,7 +325,7 @@ export const ALL_PAGES: Page[] = [
     twin: "kn/home",
     kind: "home",
     name: "Home",
-    title: "Open Kannada: free Kannada typing, Nudi to Unicode converter and fonts",
+    title: "Open Kannada: free Kannada typing, converters and fonts",
     description:
       "Free, open-source Kannada tools: type Kannada in English letters, convert Nudi text to Unicode and Unicode to Nudi, download Kannada fonts and check spelling.",
     h1: TAGLINE.en,
@@ -297,7 +340,7 @@ export const ALL_PAGES: Page[] = [
     twin: "kn",
     kind: "tool",
     name: "Editor",
-    title: "Kannada editor online: type Kannada, convert Nudi to Unicode",
+    title: "Kannada editor online: type, convert and save Kannada as Word",
     description:
       "A free online Kannada editor. Type Kannada in English letters, convert Nudi, Baraha and Akruti text to Unicode, and save Word files. Nothing is uploaded.",
     h1: "Kannada editor and converter",
@@ -336,22 +379,38 @@ export const ALL_PAGES: Page[] = [
   },
   {
     slug: "nudi-to-unicode",
+    twin: "kn/nudi-to-unicode",
     kind: "tool",
     name: "Nudi to Unicode",
-    title: "Nudi to Unicode converter: Nudi Kannada text and Word files",
+    title: "Nudi to Unicode converter: Kannada ASCII to Unicode online",
     description:
-      "Convert Nudi Kannada text and Word files to Unicode in your browser. Anything that did not convert is marked with a fix, and your files stay on your device.",
+      "Convert Nudi and Baraha Kannada ASCII to Unicode as you type, or upload a Word or PDF file. Glyphs with no Kannada letter are marked, and files stay with you.",
     h1: "Nudi to Unicode converter",
     intro:
-      'A Nudi to Unicode converter turns Kannada typed in the Nudi fonts, which store Latin symbols such as <code>PÀ£ÀßqÀ</code>, into Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span> that every phone, website and search engine can read.',
-    welcome: "Paste Nudi text or drop a Word file here to get Unicode.",
-    mode: "kannada",
+      'Convert Nudi text, the Kannada ASCII that shows as <code>PÀ£ÀßqÀ</code>, to Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span>, which reads the same on every phone and website.',
+    converter: {
+      direction: "to-unicode",
+      from: "Nudi",
+      to: "Unicode",
+      sample: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
+      result: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
+      reverse: "unicode-to-nudi",
+      aka: ["Kannada ASCII to Unicode converter", "Nudi converter", "Nudi font to Unicode converter"],
+      measured: {
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and then to Nudi again, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
+    },
     howTitle: "How to convert a Nudi file to Unicode",
-    steps: CONVERT_STEPS,
+    steps: [
+      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a Word, PDF or web page file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
+      "Read the result in the <b>Unicode</b> box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
+      "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
+    ],
     faq: [
       {
         q: "How do I convert a Nudi Word file to Unicode?",
-        a: "Choose <b>Open</b> and pick the file. The editor reads the font of every run of text and converts the parts set in Nudi, Baraha or Akruti fonts. Check the marks, then choose <b>Save</b> and <b>Word document</b>.",
+        a: 'Choose <b>Upload</b> and pick the file. The converter reads the font of every run of text and converts the parts set in Nudi, Baraha or Akruti fonts. Choose <b>Download</b> for the Unicode as a Word file, or open the file in the <a href="/editor/">editor</a> to keep its formatting.',
       },
       {
         q: "How can I tell if my text is Nudi or Unicode?",
@@ -359,7 +418,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "How do I convert a Nudi PDF to Unicode?",
-        a: 'Choose <b>Open</b> and pick the PDF. The text set in Nudi, Baraha, Akruti or Shree-Lipi fonts turns into Unicode, and you can save it as a Word or text file. A scanned PDF has no text to read, so run it through <a href="/ocr/">Kannada OCR</a> first.',
+        a: 'Choose <b>Upload</b> and pick the PDF. The text set in Nudi, Baraha, Akruti or Shree-Lipi fonts turns into Unicode, and <b>Download</b> saves it as a Word file. A scanned PDF has no text to read, so run it through <a href="/ocr/">Kannada OCR</a> first.',
       },
       {
         q: "Why does my Kannada text show as symbols or boxes?",
@@ -373,30 +432,42 @@ export const ALL_PAGES: Page[] = [
         q: "Can it translate Nudi Kannada to English?",
         a: "It changes how the Kannada is stored, and the words stay Kannada. Once the text is Unicode, translation tools and search engines can read it.",
       },
-      BACK_TO_NUDI,
+      BACK_TO_NUDI_BOXES,
       MANY_FILES,
-      CHECKED,
-      PRIVATE,
+      CHECKED_BOXES,
+      PRIVATE_BOXES,
     ],
     og: { from: "PÀ£ÀßqÀ", to: "ಕನ್ನಡ" },
     keywords: "nudi to unicode 27,100; nudi to unicode converter 12,100; nudi converter 3,600",
   },
   {
     slug: "unicode-to-nudi",
+    twin: "kn/unicode-to-nudi",
     kind: "tool",
     name: "Unicode to Nudi",
-    title: "Unicode to Nudi converter: Kannada Unicode to Nudi and Baraha",
+    title: "Unicode to Nudi converter: Kannada Unicode to Nudi ASCII",
     description:
-      "Convert Unicode Kannada to Nudi and Baraha ANSI font codes in your browser, for the forms, templates and offices that still need Nudi.",
+      "Convert Unicode Kannada to Nudi ASCII as you type, for the Word files, forms and office templates still set in Nudi or Baraha fonts. It runs in your browser.",
     h1: "Unicode to Nudi converter",
     intro:
-      'A Unicode to Nudi converter turns Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span> into the glyph codes the Nudi and Baraha ANSI fonts use, such as <code>PÀ£ÀßqÀ</code>, for forms, printer templates and office systems that still expect Nudi.',
-    welcome: "Paste or type Unicode Kannada here, then choose Save and Copy as Nudi.",
-    mode: "kannada",
+      'Convert Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span> to Nudi ASCII such as <code>PÀ£ÀßqÀ</code>, for the forms, templates and offices that still use Nudi or Baraha fonts.',
+    converter: {
+      direction: "to-nudi",
+      from: "Unicode",
+      to: "Nudi",
+      sample: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
+      result: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
+      reverse: "nudi-to-unicode",
+      aka: ["Kannada Unicode to ASCII converter", "Unicode to Nudi font converter", "Unicode to Baraha converter"],
+      measured: {
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and then to Nudi again, 9,029 of them match what was typed, byte for byte.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
+    },
     howTitle: "How to convert Unicode to Nudi",
     steps: [
-      "Paste Unicode Kannada here, open a file, or type it in <b>English</b> letters.",
-      "Choose <b>Save</b>, then <b>Copy as Nudi</b> to paste into Word, or <b>Nudi text</b> for a file.",
+      "Paste or type Unicode Kannada into the <b>Unicode</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file.",
+      "Choose <b>Copy</b> to paste the Nudi into Word, or <b>Download</b> for a Nudi text file.",
       "In Word, select the pasted text and choose a Nudi font, such as Nudi 01 e, or a Baraha font, such as BRH Kannada.",
     ],
     faq: [
@@ -406,11 +477,11 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "What happens to characters Nudi cannot show?",
-        a: "Characters with no glyph in the layout, such as English letters and some Old Kannada signs, stay as they were, and the editor says how many. A Nudi font draws English letters as Kannada shapes, so set English text in another font.",
+        a: "Characters with no glyph in the layout, such as English letters and some Old Kannada signs, stay as they were, and the converter says how many. A Nudi font draws English letters as Kannada shapes, so set English text in another font.",
       },
       {
         q: "Will the Nudi text convert back the same?",
-        a: "Yes. Well-formed Kannada converts to Nudi and back to the same letters, and the encoder stores text the way typists did: of 9,047 words from 35 Karnataka government pages from 2002, 9,029 encode to the exact bytes that were typed.",
+        a: "Yes. Well-formed Kannada converts to Nudi and back to the same letters, and the encoder stores text the way typists did: we set it up with 9,047 words typed on 35 Karnataka government pages in 2002, and 9,029 of them come out in the exact bytes typed.",
       },
       {
         q: "How do I get Kannada digits?",
@@ -430,14 +501,24 @@ export const ALL_PAGES: Page[] = [
       "Convert Kannada typed in Baraha ANSI fonts such as BRH Kannada to Unicode in your browser. Old government pages and Word files convert whole.",
     h1: "Baraha to Unicode converter",
     intro:
-      "A Baraha to Unicode converter turns Kannada typed in Baraha's older ANSI fonts, such as BRH Kannada, into Unicode Kannada that any phone or website can show. Baraha ANSI fonts share the Nudi glyph layout, so 1 converter handles both.",
-    welcome: "Paste Baraha text or drop a saved page here to get Unicode.",
-    mode: "kannada",
+      "Convert Kannada typed in Baraha's ANSI fonts, such as BRH Kannada, to Unicode. Baraha ANSI fonts share the Nudi layout, so old government pages and Word files convert whole.",
+    converter: {
+      direction: "to-unicode",
+      from: "Baraha",
+      to: "Unicode",
+      sample: "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.",
+      result: "ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ಶಿಕ್ಷಕರಿಗೆ ತರಬೇತಿ ನೀಡುವುದು.",
+      aka: ["BRH Kannada to Unicode converter", "Baraha ANSI to Unicode converter"],
+      measured: {
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and then to Baraha again, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
+    },
     howTitle: "How to convert Baraha text to Unicode",
     steps: [
       "Save the old page or document, or copy its text. Karnataka government pages from the early 2000s are often set in BRH Kannada.",
-      "Choose <b>Open</b> and pick the file, or paste the text. Only the text set in a Baraha or Nudi font is converted.",
-      "Fix anything marked, then choose <b>Save</b>.",
+      "Paste the text into the <b>Baraha</b> box, or choose <b>Upload</b> and pick the saved page. Only the text set in a Baraha or Nudi font is converted.",
+      "Choose <b>Copy</b>, or <b>Download</b> for a Word file. Anything marked in rose can be fixed in the editor.",
     ],
     faq: [
       {
@@ -446,14 +527,14 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Old Karnataka government pages look like PÀ£ÀßqÀ. Can I convert them?",
-        a: 'Yes. Open the saved page, or copy its text and paste it here. The editor reads the font names in the page and converts only the Kannada parts. Try the 2002 sample in the <a href="/editor/">editor</a> to see it work.',
+        a: 'Yes. Upload the saved page, or copy its text and paste it here. The converter reads the font names in the page and converts only the Kannada parts. Try the 2002 sample in the <a href="/editor/">editor</a> to see it work.',
       },
       {
         q: "Is this the same as Baraha phonetic typing?",
         a: 'This page converts text that was stored in Baraha fonts. To type new Kannada with English letters the Baraha way, see <a href="/english-to-kannada-typing/">English to Kannada typing</a>.',
       },
-      BACK_TO_NUDI,
-      PRIVATE,
+      BACK_TO_NUDI_BOXES,
+      PRIVATE_BOXES,
     ],
     og: { from: "¸ÀPÁðj", to: "ಸರ್ಕಾರಿ" },
     keywords: "baraha to unicode 170; baraha 2,900",
@@ -467,11 +548,25 @@ export const ALL_PAGES: Page[] = [
       "Convert Kannada typed in Akruti fonts such as AkrutiKndPadma to Unicode in your browser. Word files, web pages and pasted text all work.",
     h1: "Akruti to Unicode converter",
     intro:
-      "An Akruti to Unicode converter turns Kannada typed in the Akruti fonts, such as AkrutiKndPadma, into Unicode Kannada. Akruti stores each glyph as a Latin symbol in a layout different from Nudi's, and the editor tells the 2 apart by itself.",
-    welcome: "Paste Akruti text or drop a Word file here to get Unicode.",
-    mode: "kannada",
+      "Convert Kannada typed in Akruti fonts, such as AkrutiKndPadma, to Unicode. Akruti stores glyphs in a layout different from Nudi's, and the converter tells the 2 apart by itself.",
+    converter: {
+      direction: "to-unicode",
+      from: "Akruti",
+      to: "Unicode",
+      sample: "dâ½¸ Àâ°yâ°K Éâª±ªºyâ Àâ·Ìâ°gâÔâ°",
+      result: "ಕೃಷಿ ಮತ್ತು ಸಂಬಂಧಿತ ವಲಯಗಳು",
+      aka: ["AkrutiKndPadma to Unicode converter", "Akruti font converter"],
+      measured: {
+        text: "Measured on 35 Karnataka Acts and budget papers from 2001 to 2003: 6 of their 908,075 glyphs had no Kannada letter, and 125 lines from 5 of them, read against the page image, all came out the same.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/akruti.md",
+      },
+    },
     howTitle: "How to convert Akruti text to Unicode",
-    steps: CONVERT_STEPS,
+    steps: [
+      "Paste the Akruti text into the <b>Akruti</b> box, or choose <b>Upload</b> for a Word file, PDF or web page set in AkrutiKndPadma.",
+      "Pasted text is converted the way it reads best, as Akruti or as Nudi; in a file, each run of text is converted by its font.",
+      "Choose <b>Copy</b>, or <b>Download</b> for a Word file.",
+    ],
     faq: [
       {
         q: "Which Akruti fonts does it convert?",
@@ -479,14 +574,14 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "How does it know whether text is Akruti or Nudi?",
-        a: "Word and web files name their fonts, so the editor reads the layout from the font. For pasted text with no font, it converts the text both ways and keeps the reading with fewer problems.",
+        a: "Word and web files name their fonts, so the converter reads the layout from the font. For pasted text with no font, it converts the text both ways and keeps the reading with fewer problems.",
       },
       {
         q: "My file mixes Akruti, Nudi and English. Will it work?",
         a: "Yes. Each run of text is converted by the font it is set in, and English text in other fonts is left as it is.",
       },
-      CHECKED,
-      PRIVATE,
+      CHECKED_BOXES,
+      PRIVATE_BOXES,
     ],
     og: { from: "ÉâdÖËpâ", to: "ಸರ್ಕಾರದ" },
     keywords: "akruti to unicode 2,400; akruti to unicode converter 880; akruti font converter 390",
@@ -526,6 +621,10 @@ export const ALL_PAGES: Page[] = [
       {
         q: "How do I type Kannada in Microsoft Word?",
         a: "Type here, then choose <b>Save</b> and <b>Word document</b>, or <b>Copy all</b> and paste into Word. To type straight into Word, add a Kannada keyboard to the computer: on Windows, Settings, Time and language, Language and region, Add a language, Kannada, which includes a phonetic keyboard; on a Mac, System Settings, Keyboard, Input Sources, Kannada. Set the text in a Unicode Kannada font such as <a href=\"/fonts/\">Neha Sans</a>, Nirmala UI or Tunga.",
+      },
+      {
+        q: "How do I type Kannada in WhatsApp?",
+        a: 'Add a Kannada keyboard to your phone, once, and type right in the chat. <a href="/type-kannada-in-whatsapp/">Type Kannada in WhatsApp</a> shows it in pictures for Android and iPhone.',
       },
       {
         q: "Can I type Kannada on my phone here?",
@@ -587,6 +686,33 @@ export const ALL_PAGES: Page[] = [
     keywords: "english to kannada typing 49,500; kannada transliteration 135,000",
   },
   {
+    slug: "type-kannada-in-whatsapp",
+    twin: "kn/type-kannada-in-whatsapp",
+    kind: "guide",
+    name: "Kannada in WhatsApp",
+    title: "How to type Kannada in WhatsApp on Android and iPhone",
+    description:
+      "How to type Kannada in WhatsApp, in pictures. Add the free Kannada keyboard your phone already has, then type in English letters, tap Kannada letters or speak.",
+    h1: "How to type Kannada in WhatsApp",
+    intro: "To type Kannada in WhatsApp, add a Kannada keyboard to your phone. It is free, and you do it once. Follow the pictures and tap where you see the blue ring.",
+    faq: [
+      {
+        q: "How do I go back to English?",
+        a: "On Android, press the space bar, hold it, and tap <b>English</b>. On an iPhone, press the globe, hold it, and tap <b>English</b>.",
+      },
+      {
+        q: "Can the other person read my Kannada?",
+        a: "Yes. They don't need a Kannada keyboard to read it.",
+      },
+      {
+        q: "How do I type Kannada in WhatsApp on a computer?",
+        a: 'Type it on the <a href="/kannada-typing/">Kannada typing</a> page, choose <b>Copy all</b>, and paste it into WhatsApp.',
+      },
+    ],
+    og: { from: "namaskara", to: "ನಮಸ್ಕಾರ" },
+    keywords: "how to type kannada in whatsapp 14,800",
+  },
+  {
     slug: "kannada-keyboard",
     kind: "practice",
     widget: "keyboard",
@@ -624,6 +750,10 @@ export const ALL_PAGES: Page[] = [
       {
         q: "Can I practice for a Kannada typing test here?",
         a: 'Yes. The <a href="/kannada-typing-test/">Kannada typing test</a> times you on a Kannada passage with this layout and gives your words a minute and accuracy.',
+      },
+      {
+        q: "How do I type Kannada in WhatsApp?",
+        a: 'On a phone, add its Kannada keyboard and type right in the chat: <a href="/type-kannada-in-whatsapp/">Type Kannada in WhatsApp</a> shows it in pictures. On a computer, type here, choose <b>Copy</b> and paste it into WhatsApp.',
       },
       {
         q: "I do not know KGP. Can I type Kannada another way?",
@@ -697,14 +827,24 @@ export const ALL_PAGES: Page[] = [
     slug: "kannada-alphabet",
     kind: "reference",
     name: "Kannada alphabet",
-    title: "Kannada alphabet: vowels, consonants and how to type each letter",
+    title: "Kannada alphabet (varnamale): vowels, consonants and a chart to print",
     description:
-      "The Kannada alphabet in 1 page: 13 vowels, 2 yogavahas and 34 consonants, each with its Baraha and ISO 15919 spelling, plus Kannada digits.",
+      "The Kannada alphabet in 1 page: 13 vowels (swaragalu), 2 yogavahas and 34 consonants (vyanjanagalu), with a chart to print as a PDF or image.",
     h1: "Kannada alphabet",
     intro:
-      'The Kannada alphabet, <span lang="kn">ವರ್ಣಮಾಲೆ</span>, has 49 letters in common use: 13 vowels, 2 yogavahas written <span lang="kn">ಅಂ</span> and <span lang="kn">ಅಃ</span>, and 34 consonants. Each letter below shows how to type it in Baraha letters and how it is written in ISO 15919.',
+      'The Kannada alphabet, or varnamale (<span lang="kn">ವರ್ಣಮಾಲೆ</span>), has 49 letters in common use: 13 vowels, 2 yogavahas written <span lang="kn">ಅಂ</span> and <span lang="kn">ಅಃ</span>, and 34 consonants. Each letter below shows how to type it in Baraha letters and how it is written in ISO 15919.',
     table: "alphabet",
+    chart: {
+      file: "kannada-alphabet-chart",
+      heading: "Kannada alphabet chart to print",
+      text: "All 49 letters and the 10 digits on 1 A4 page, each letter with its ISO 15919 spelling. Free to print and share.",
+      alt: "Kannada alphabet chart (varnamale): 13 vowels, 2 yogavahas, 34 consonants in their groups and the digits 0 to 9, each with its spelling in English letters",
+    },
     faq: [
+      {
+        q: "What is the Kannada alphabet called in Kannada?",
+        a: 'Varnamale, written <span lang="kn">ವರ್ಣಮಾಲೆ</span>. The vowels are the swaragalu (<span lang="kn">ಸ್ವರಗಳು</span>) and the consonants are the vyanjanagalu (<span lang="kn">ವ್ಯಂಜನಗಳು</span>).',
+      },
       {
         q: "How many letters are in the Kannada alphabet?",
         a: "49 in common use: 13 vowels (<span lang=\"kn\">ಸ್ವರಗಳು</span>), 2 yogavahas (<span lang=\"kn\">ಯೋಗವಾಹಗಳು</span>) and 34 consonants (<span lang=\"kn\">ವ್ಯಂಜನಗಳು</span>). Older lists add letters that are rare today, such as <span lang=\"kn\">ೠ</span>, <span lang=\"kn\">ಌ</span>, <span lang=\"kn\">ೞ</span> and <span lang=\"kn\">ಱ</span>.",
@@ -733,13 +873,19 @@ export const ALL_PAGES: Page[] = [
     slug: "kagunita",
     kind: "reference",
     name: "Kagunita",
-    title: "Kannada kagunita chart: every consonant with every vowel sign",
+    title: "Kannada kagunita chart: every letter, with a PDF to print",
     description:
-      "The full Kannada kagunita chart: all 34 consonants with every vowel sign, ಂ, ಃ and the virama, each with its Baraha spelling for typing.",
+      "The full Kannada kagunita chart: all 34 consonants with every vowel sign, ಂ, ಃ and the virama. Print it as an A4 PDF or save the image.",
     h1: "Kannada kagunita",
     intro:
       'The Kannada kagunita, <span lang="kn">ಕಾಗುಣಿತ</span>, is the table of every consonant joined with every vowel sign and the yogavahas: <span lang="kn">ಕ</span>, <span lang="kn">ಕಾ</span>, <span lang="kn">ಕಿ</span>, <span lang="kn">ಕೀ</span> and on to <span lang="kn">ಕಃ</span> and <span lang="kn">ಕ್</span>. The chart below has all 34 consonants, each letter with its Baraha spelling for typing.',
     table: "kagunita",
+    chart: {
+      file: "kannada-kagunita-chart",
+      heading: "Kagunita chart to print",
+      text: "All 34 consonants with every vowel sign on 1 A4 page. Read across for 1 consonant and down for 1 vowel. Free to print and share.",
+      alt: "Kannada kagunita chart: every consonant from ಕ to ಳ with each vowel sign, ಂ, ಃ and the virama",
+    },
     faq: [
       {
         q: "What is kagunita?",
@@ -760,6 +906,369 @@ export const ALL_PAGES: Page[] = [
     ],
     og: { from: "ka kā ki kī", to: "ಕ ಕಾ ಕಿ ಕೀ" },
     keywords: "kannada kagunita 27,100; kagunita 8,100",
+  },
+  {
+    slug: "ottakshara",
+    kind: "reference",
+    name: "Ottakshara",
+    title: "Kannada ottakshara chart: all 34, with words that use each",
+    description:
+      "The Kannada ottakshara of all 34 consonants, with everyday words that use each one, how to write them, the arkavattu, and a chart to print as an A4 PDF.",
+    h1: "Kannada ottakshara",
+    intro:
+      'A Kannada ottakshara, <span lang="kn">ಒತ್ತಕ್ಷರ</span>, is the small form a consonant takes under another consonant when no vowel comes between them, like the second <span lang="kn">ಕ</span> in <span lang="kn">ಅಕ್ಕಿ</span>, rice. Each of the 34 consonants has 1.',
+    table: "ottakshara",
+    tiles: ["ಕ್ಕ", "ತ್ತ", "ನ್ನ", "ಲ್ಲ"],
+    chart: {
+      file: "kannada-ottakshara-chart",
+      heading: "Ottakshara chart to print",
+      text: "All 34 ottaksharas and the arkavattu on 1 A4 page, each with a word that uses it. Free to print and share.",
+      alt: "Kannada ottakshara chart: the 34 consonants from ಕ to ಳ, each with its subscript form and a word that uses it, and the arkavattu for ರ್",
+    },
+    faq: [
+      {
+        q: "What is the difference between an ottakshara and a kagunita letter?",
+        a: 'An ottakshara joins 2 consonants: <span lang="kn">ಕ್</span> and <span lang="kn">ಕ</span> make <span lang="kn">ಕ್ಕ</span>. A <a href="/kagunita/">kagunita</a> letter joins a consonant and a vowel: <span lang="kn">ಕ್</span> and <span lang="kn">ಇ</span> make <span lang="kn">ಕಿ</span>. <span lang="kn">ಕ್ಕಿ</span> has both.',
+      },
+      {
+        q: "Which ottaksharas are rare?",
+        a: 'Those of <span lang="kn">ಝ</span>, <span lang="kn">ಢ</span> and <span lang="kn">ಹ</span> are in only a few words, and we found no word with that of <span lang="kn">ಙ</span>. The others are in everyday words.',
+      },
+      {
+        q: "Why do 2 consonants meet when words join?",
+        a: 'Often a letter changes to match the next one: <span lang="kn">ಸತ್ + ಜನ</span> gives <span lang="kn">ಸಜ್ಜನ</span>, a good person. This is called sandhi, and the <a href="/kannada-sandhi/">Kannada sandhi</a> page has the rules.',
+      },
+      {
+        q: "How do I type an ottakshara?",
+        a: 'Type the consonants with no vowel between them. In the editor, choose <b>Baraha</b>: <kbd>akki</kbd> gives <span lang="kn">ಅಕ್ಕಿ</span>, <kbd>pustaka</kbd> gives <span lang="kn">ಪುಸ್ತಕ</span> and <kbd>sUrya</kbd> gives <span lang="kn">ಸೂರ್ಯ</span>. To type whole words the way they sound, see '+TYPING_LINK+'.',
+      },
+      {
+        q: "Where are the full letters?",
+        a: 'The vowels and consonants are on the <a href="/kannada-alphabet/">Kannada alphabet</a> page.',
+      },
+    ],
+    og: { from: "akki amma", to: "ಅಕ್ಕಿ ಅಮ್ಮ" },
+    keywords: "ottakshara and kannada ottakshara 12,300",
+  },
+  {
+    slug: "kannada-numbers",
+    kind: "reference",
+    name: "Kannada numbers",
+    title: "Kannada numbers 1 to 100: digits, words and how to say them",
+    description:
+      "Kannada numbers from 1 to 100, each in Kannada digits, in words and in English letters to say it, then how the numbers above 100 are formed, up to 1 crore.",
+    h1: "Kannada numbers 1 to 100",
+    intro:
+      'Here are the Kannada numbers from 1 to 100, each with its digits, its word and how to say it. 1 is <span lang="kn">೧</span>, <span lang="kn">ಒಂದು</span>, said ondu, and 100 is <span lang="kn">೧೦೦</span>, <span lang="kn">ನೂರು</span>, said nūru.',
+    table: "numbers",
+    tiles: ["೧", "೨", "೩", "೪"],
+    faq: [
+      {
+        q: "What is 0 in Kannada?",
+        a: '0 is <span lang="kn">೦</span>, and its word is <span lang="kn">ಸೊನ್ನೆ</span>, said sonne.',
+      },
+      {
+        q: "How do I count people in Kannada?",
+        a: 'People have number words of a different form: <span lang="kn">ಒಬ್ಬ</span> for 1 person, <span lang="kn">ಇಬ್ಬರು</span> for 2, <span lang="kn">ಮೂವರು</span> for 3, <span lang="kn">ನಾಲ್ವರು</span> for 4 and <span lang="kn">ಐವರು</span> for 5. For a larger number, put <span lang="kn">ಜನ</span>, people, after it: <span lang="kn">ಹತ್ತು ಜನ</span> is 10 people.',
+      },
+      {
+        q: "How do I say 1st, 2nd and 3rd?",
+        a: 'Replace the final <span lang="kn">ು</span> with <span lang="kn">ನೇ</span>: <span lang="kn">ಎರಡು</span> becomes <span lang="kn">ಎರಡನೇ</span>, 2nd, and <span lang="kn">ಮೂರು</span> becomes <span lang="kn">ಮೂರನೇ</span>, 3rd. 1st is usually <span lang="kn">ಮೊದಲನೇ</span>, and <span lang="kn">ಒಂದನೇ</span> is also used.',
+      },
+      {
+        q: "Where are the Kannada letters?",
+        a: 'The vowels and consonants are on the <a href="/kannada-alphabet/">Kannada alphabet</a> page, and every consonant with every vowel sign is on the <a href="/kagunita/">kagunita</a> page.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/days-in-kannada/">days</a>, <a href="/months-in-kannada/">months</a>, <a href="/colors-in-kannada/">colors</a>, <a href="/fruits-in-kannada/">fruits</a>, <a href="/vegetables-in-kannada/">vegetables</a> and <a href="/animals-in-kannada/">animals</a>.',
+      },
+    ],
+    og: { from: "1 2 3 100", to: "೧ ೨ ೩ ೧೦೦" },
+    keywords: "kannada numbers 22,200; kannada numbers 1 to 100 5,400",
+  },
+  {
+    slug: "months-in-kannada",
+    kind: "reference",
+    name: "Months",
+    title: "Months in Kannada: January to December and the Hindu months",
+    description:
+      "The 12 months in Kannada, January to December, and the 12 months of the Hindu calendar from Chaitra to Phalguna, each in Kannada script with how to say it.",
+    h1: "Months in Kannada",
+    intro:
+      'The months in Kannada are the English names written in Kannada script, from <span lang="kn">ಜನವರಿ</span>, January, to <span lang="kn">ಡಿಸೆಂಬರ್</span>, December. Below them are the months of the Hindu calendar, from <span lang="kn">ಚೈತ್ರ</span> to <span lang="kn">ಫಾಲ್ಗುಣ</span>. A month is <span lang="kn">ತಿಂಗಳು</span>, said tiṅgaḷu.',
+    table: "months",
+    tiles: ["ಚೈತ್ರ", "ವೈಶಾಖ", "ಶ್ರಾವಣ", "ಕಾರ್ತಿಕ"],
+    faq: [
+      {
+        q: "How do I say this month in Kannada?",
+        a: 'Say <span lang="kn">ಈ ತಿಂಗಳು</span>, ī tiṅgaḷu.',
+      },
+      {
+        q: "Which Hindu month is Ugadi in?",
+        a: 'Ugadi is the first day of <span lang="kn">ಚೈತ್ರ</span>, the first month, in March or April.',
+      },
+      {
+        q: "What are the days of the week?",
+        a: 'They are on the <a href="/days-in-kannada/">days in Kannada</a> page, from Sunday to Saturday.',
+      },
+    ],
+    og: { from: "January", to: "ಜನವರಿ" },
+    keywords: "months in kannada 4,400",
+  },
+  {
+    slug: "days-in-kannada",
+    kind: "reference",
+    name: "Days of the week",
+    title: "Days of the week in Kannada, Sunday to Saturday",
+    description:
+      "The 7 days of the week in Kannada, from ಭಾನುವಾರ, Sunday, to ಶನಿವಾರ, Saturday, with how to say each one, what it is named after, and today, tomorrow and yesterday.",
+    h1: "Days of the week in Kannada",
+    intro:
+      'The days of the week in Kannada all end in <span lang="kn">ವಾರ</span>, from <span lang="kn">ಭಾನುವಾರ</span>, Sunday, to <span lang="kn">ಶನಿವಾರ</span>, Saturday. <span lang="kn">ವಾರ</span> by itself also means a week.',
+    table: "days",
+    tiles: ["ಭಾನು", "ಸೋಮ", "ಬುಧ", "ಶನಿ"],
+    faq: [
+      {
+        q: "What is the first day of the week?",
+        a: 'Sunday, <span lang="kn">ಭಾನುವಾರ</span>. Saturday, <span lang="kn">ಶನಿವಾರ</span>, is the 7th.',
+      },
+      {
+        q: "Why does Sunday have 2 names?",
+        a: 'Both begin with a word for the sun: <span lang="kn">ಭಾನು</span> and <span lang="kn">ಆದಿತ್ಯ</span>. <span lang="kn">ಭಾನುವಾರ</span> is the one phones and calendars show.',
+      },
+      {
+        q: "What are the months?",
+        a: 'January to December and the 12 Hindu months are on the <a href="/months-in-kannada/">months in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Sunday", to: "ಭಾನುವಾರ" },
+    keywords: "days in kannada 1,900",
+  },
+  {
+    slug: "fruits-in-kannada",
+    kind: "reference",
+    name: "Fruits",
+    title: "Fruit names in Kannada and English, with how to say them",
+    description:
+      "Fruit names in Kannada and English: mango is ಮಾವು, apple is ಸೇಬು and watermelon is ಕಲ್ಲಂಗಡಿ. 19 fruits in Kannada script, each with how to say it.",
+    h1: "Fruit names in Kannada",
+    intro:
+      'Here are 19 fruit names in Kannada, with how to say each one. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
+    table: "fruits",
+    tiles: ["ಮಾವು", "ಸೇಬು", "ಹಲಸು", "ನಿಂಬೆ"],
+    faq: [
+      {
+        q: "When do I add ಹಣ್ಣು to a name?",
+        a: 'To speak of the fruit rather than the tree: <span lang="kn">ಬಾಳೆ</span> is the banana plant or its fruit, and <span lang="kn">ಬಾಳೆಹಣ್ಣು</span> is the fruit. Mango becomes <span lang="kn">ಮಾವಿನ ಹಣ್ಣು</span>, māvina haṇṇu.',
+      },
+      {
+        q: "What is a raw fruit called?",
+        a: '<span lang="kn">ಕಾಯಿ</span>, said kāyi. The same word ends many vegetable names, such as <span lang="kn">ಸೌತೆಕಾಯಿ</span>, cucumber.',
+      },
+      {
+        q: "Where are the vegetables?",
+        a: 'On the <a href="/vegetables-in-kannada/">vegetable names in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Mango", to: "ಮಾವು" },
+    keywords: "fruits name in kannada 2,900",
+  },
+  {
+    slug: "vegetables-in-kannada",
+    kind: "reference",
+    name: "Vegetables",
+    title: "Vegetable names in Kannada and English, with how to say them",
+    description:
+      "Vegetable names in Kannada and English: onion is ಈರುಳ್ಳಿ, potato is ಆಲೂಗಡ್ಡೆ and okra is ಬೆಂಡೆಕಾಯಿ. 27 vegetables in Kannada script, each with how to say it.",
+    h1: "Vegetable names in Kannada",
+    intro:
+      'Here are 27 vegetable names in Kannada, with how to say each one. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
+    table: "vegetables",
+    tiles: ["ಕೋಸು", "ಬದನೆ", "ಬೆಂಡೆ", "ಶುಂಠಿ"],
+    faq: [
+      {
+        q: "Why do so many names end in ಕಾಯಿ?",
+        a: '<span lang="kn">ಕಾಯಿ</span> is an unripe fruit or a pod. Vegetables that grow as one have it at the end: <span lang="kn">ಬದನೆಕಾಯಿ</span>, eggplant, and <span lang="kn">ನುಗ್ಗೆಕಾಯಿ</span>, drumstick. Many people also say the short name, such as <span lang="kn">ಬದನೆ</span>.',
+      },
+      {
+        q: "Where are the fruits?",
+        a: 'On the <a href="/fruits-in-kannada/">fruit names in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Onion", to: "ಈರುಳ್ಳಿ" },
+    keywords: "vegetables name in kannada 2,400",
+  },
+  {
+    slug: "colors-in-kannada",
+    kind: "reference",
+    name: "Colors",
+    title: "Colors in Kannada and English, with how to say them",
+    description:
+      "Colors in Kannada and English: red is ಕೆಂಪು, blue is ನೀಲಿ and green is ಹಸಿರು. 12 color names in Kannada script, each with how to say it and use it.",
+    h1: "Colors in Kannada",
+    intro:
+      'Here are 12 colors in Kannada, with how to say each one. A color is <span lang="kn">ಬಣ್ಣ</span>, said baṇṇa.',
+    table: "colors",
+    tiles: ["ಕೆಂಪು", "ನೀಲಿ", "ಬಿಳಿ", "ಕಪ್ಪು"],
+    faq: [
+      {
+        q: "How do I use a color with a noun?",
+        a: 'Put it before the noun, as in English: <span lang="kn">ಕೆಂಪು ಹೂವು</span>, kempu hūvu, is a red flower.',
+      },
+      {
+        q: "Which colors take the word ಬಣ್ಣ?",
+        a: 'The ones named after a fruit or a flower. <span lang="kn">ಕಿತ್ತಳೆ</span> is also the orange, <span lang="kn">ನೇರಳೆ</span> the jamun and <span lang="kn">ಗುಲಾಬಿ</span> the rose, so <span lang="kn">ಕಿತ್ತಳೆ ಬಣ್ಣ</span>, kittaḷe baṇṇa, makes it clear you mean the color.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/fruits-in-kannada/">fruits</a>, <a href="/animals-in-kannada/">animals</a>, <a href="/days-in-kannada/">days</a> and <a href="/kannada-numbers/">numbers</a>.',
+      },
+    ],
+    og: { from: "Red", to: "ಕೆಂಪು" },
+    keywords: "colours in kannada 1,300",
+  },
+  {
+    slug: "animals-in-kannada",
+    kind: "reference",
+    name: "Animals",
+    title: "Animal names in Kannada and English, with how to say them",
+    description:
+      "Animal names in Kannada and English: dog is ನಾಯಿ, cat is ಬೆಕ್ಕು and elephant is ಆನೆ. 38 animals and birds in Kannada script, each with how to say it.",
+    h1: "Animal names in Kannada",
+    intro:
+      'Here are 38 animal names in Kannada, birds and fish included, with how to say each one. An animal is <span lang="kn">ಪ್ರಾಣಿ</span>, said prāṇi.',
+    table: "animals",
+    tiles: ["ಆನೆ", "ಹುಲಿ", "ನಾಯಿ", "ಹಸು"],
+    faq: [
+      {
+        q: "How do I say more than 1 animal?",
+        a: 'Add <span lang="kn">ಗಳು</span>: <span lang="kn">ಆನೆ</span> is an elephant and <span lang="kn">ಆನೆಗಳು</span>, ānegaḷu, are elephants.',
+      },
+      {
+        q: "What is a young animal called?",
+        a: '<span lang="kn">ಮರಿ</span>, said mari, for most animals: <span lang="kn">ಆನೆ ಮರಿ</span> is a baby elephant. A calf is <span lang="kn">ಕರು</span>, karu.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/colors-in-kannada/">colors</a>, <a href="/fruits-in-kannada/">fruits</a>, <a href="/vegetables-in-kannada/">vegetables</a> and <a href="/kannada-numbers/">numbers</a>.',
+      },
+    ],
+    og: { from: "Elephant", to: "ಆನೆ" },
+    keywords: "animals name in kannada 1,000",
+  },
+  {
+    slug: "opposite-words-in-kannada",
+    held: true,
+    kind: "reference",
+    name: "Opposite words",
+    title: "Opposite words in Kannada, with English meanings",
+    description:
+      "Opposite words in Kannada with English meanings: ದೊಡ್ಡ and ಚಿಕ್ಕ, ಹಗಲು and ರಾತ್ರಿ, ನ್ಯಾಯ and ಅನ್ಯಾಯ. 51 pairs, the prefixes that make opposites, and a short test.",
+    h1: "Opposite words in Kannada",
+    intro:
+      'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>.',
+    table: "opposites",
+    tiles: ["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"],
+    faq: [
+      {
+        q: "Can a word have more than 1 opposite?",
+        a: 'Yes. <span lang="kn">ಆದಿ</span>, beginning, has <span lang="kn">ಅಂತ್ಯ</span>, end, and also <span lang="kn">ಅನಾದಿ</span>, without a beginning. The class 5 textbook gives <span lang="kn">ಅನಾದಿ</span>.',
+      },
+      {
+        q: "Does every word starting with ಅ mean the opposite of something?",
+        a: 'No. In <span lang="kn">ಅರಮನೆ</span>, palace, and <span lang="kn">ಅಡವಿ</span>, forest, the <span lang="kn">ಅ</span> is part of the word.',
+      },
+      {
+        q: "Where are words with the same meaning?",
+        a: 'On the <a href="/synonyms-in-kannada/">synonyms in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Big, small", to: "ದೊಡ್ಡ, ಚಿಕ್ಕ" },
+    keywords: "opposite words in kannada 5,400",
+  },
+  {
+    slug: "synonyms-in-kannada",
+    kind: "reference",
+    name: "Synonyms",
+    title: "Synonyms in Kannada: words with the same meaning",
+    description:
+      "Synonyms in Kannada for 37 everyday words: the sun is ಸೂರ್ಯ, ರವಿ and ನೇಸರು, and a flower is ಹೂವು, ಪುಷ್ಪ and ಕುಸುಮ. With how to say each word and a short test.",
+    h1: "Synonyms in Kannada",
+    intro:
+      'These synonyms in Kannada are for everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The everyday word comes first in each group.',
+    table: "synonyms",
+    tiles: ["ರವಿ", "ಶಶಿ", "ಜಲ", "ವನ"],
+    faq: [
+      {
+        q: "Why does Kannada have so many words for 1 thing?",
+        a: 'Many came from Sanskrit and are used next to the Kannada word: <span lang="kn">ಮರ</span> is Kannada and <span lang="kn">ವೃಕ್ಷ</span> is Sanskrit, and both are a tree.',
+      },
+      {
+        q: "Can I swap one for another in a sentence?",
+        a: 'Often, but the tone changes. <span lang="kn">ನೀರು</span> is the water you drink. <span lang="kn">ಜಲ</span> and <span lang="kn">ಉದಕ</span> are for poems, prayers and formal writing.',
+      },
+    ],
+    og: { from: "Flower", to: "ಹೂವು, ಪುಷ್ಪ" },
+    keywords: "synonyms in kannada 1,000",
+  },
+  {
+    slug: "kannada-sandhi",
+    kind: "reference",
+    name: "Sandhi",
+    title: "Kannada sandhi: the 10 kinds, with rules and examples",
+    description:
+      "Kannada sandhi explained in plain English: ಲೋಪ, ಆಗಮ and ಆದೇಶ, and the 7 Sanskrit sandhis, each with its rule, worked examples and a short test.",
+    h1: "Kannada sandhi",
+    intro:
+      'Kannada sandhi is the change in sound when 2 words or parts of words join: <span lang="kn">ಮಳೆ</span>, rain, and <span lang="kn">ಕಾಲ</span>, season, make <span lang="kn">ಮಳೆಗಾಲ</span>. School grammar has 10 kinds, 3 Kannada and 7 Sanskrit.',
+    table: "sandhi",
+    tiles: ["ಲೋಪ", "ಗುಣ", "ಯಣ್", "+"],
+    faq: [
+      {
+        q: "Which sandhis are vowel sandhis?",
+        a: '6 of them: <span lang="kn">ಲೋಪ, ಆಗಮ, ಸವರ್ಣದೀರ್ಘ, ಗುಣ, ವೃದ್ಧಿ</span> and <span lang="kn">ಯಣ್</span>. They are called <span lang="kn">ಸ್ವರಸಂಧಿ</span>. The other 4, <span lang="kn">ಆದೇಶ, ಜಶ್ತ್ವ, ಶ್ಚುತ್ವ</span> and <span lang="kn">ಅನುನಾಸಿಕ</span>, are consonant sandhis, <span lang="kn">ವ್ಯಂಜನಸಂಧಿ</span>.',
+      },
+      {
+        q: "What is the difference between ಆದೇಶ and ಜಶ್ತ್ವ?",
+        a: 'Look at which word changes. In <span lang="kn">ಆದೇಶ</span> it is the start of the second word: <span lang="kn">ಮಳೆ + ಕಾಲ = ಮಳೆಗಾಲ</span>. In <span lang="kn">ಜಶ್ತ್ವ</span> it is the end of the first: <span lang="kn">ವಾಕ್ + ದೇವಿ = ವಾಗ್ದೇವಿ</span>.',
+      },
+      {
+        q: "What is the difference between sandhi and samasa?",
+        a: 'Sandhi is about the sounds where 2 words meet. <a href="/kannada-samasa/">Samasa</a> is about the meaning of the new word. 1 word can show both: <span lang="kn">ಮಳೆಗಾಲ</span> is an <span lang="kn">ಆದೇಶಸಂಧಿ</span> and a <span lang="kn">ತತ್ಪುರುಷ ಸಮಾಸ</span>.',
+      },
+    ],
+    og: { from: "ಮಳೆ + ಕಾಲ", to: "ಮಳೆಗಾಲ" },
+    keywords: "kannada sandhi 1,900",
+  },
+  {
+    slug: "kannada-samasa",
+    kind: "reference",
+    name: "Samasa",
+    title: "Kannada samasa: the 8 kinds, with rules and examples",
+    description:
+      "Kannada samasa explained in plain English: the 8 kinds from ತತ್ಪುರುಷ to ಗಮಕ, how to split a compound word, worked examples and a short test.",
+    h1: "Kannada samasa",
+    intro:
+      'A Kannada samasa is 2 or more words joined into 1 by their meaning: <span lang="kn">ಅರಸನ ಮನೆ</span>, the king\'s house, becomes <span lang="kn">ಅರಮನೆ</span>, a palace. School grammar has 8 kinds.',
+    table: "samasa",
+    tiles: ["ಅರ", "ಮನೆ", "ಅಂ", "ಗೈ"],
+    faq: [
+      {
+        q: "How do I tell ದ್ವಿಗು from ಬಹುವ್ರೀಹಿ when both start with a number?",
+        a: 'Ask what the word names. <span lang="kn">ಮುಕ್ಕಣ್ಣು</span>, 3 eyes, names the eyes, so it is <span lang="kn">ದ್ವಿಗು</span>. <span lang="kn">ಮುಕ್ಕಣ್ಣ</span>, the one with 3 eyes, names Shiva, so it is <span lang="kn">ಬಹುವ್ರೀಹಿ</span>.',
+      },
+      {
+        q: "How do I tell ತತ್ಪುರುಷ from ಕರ್ಮಧಾರಯ?",
+        a: 'Split the word. If the first part is a noun with a case ending, such as <span lang="kn">ಅರಸನ</span>, it is <span lang="kn">ತತ್ಪುರುಷ</span>. If it describes the second part, such as <span lang="kn">ಹಿರಿದು</span>, big, it is <span lang="kn">ಕರ್ಮಧಾರಯ</span>.',
+      },
+      {
+        q: "Why do the letters change when the words join?",
+        a: 'That is <a href="/kannada-sandhi/">sandhi</a>. In <span lang="kn">ಹೊಸಗನ್ನಡ</span> the <span lang="kn">ಕ</span> of <span lang="kn">ಕನ್ನಡ</span> becomes <span lang="kn">ಗ</span>.',
+      },
+    ],
+    og: { from: "ಅರಸನ + ಮನೆ", to: "ಅರಮನೆ" },
+    keywords: "samasa in kannada 1,000",
   },
   {
     slug: "fonts",
@@ -1174,6 +1683,112 @@ export const ALL_PAGES: Page[] = [
   },
   // Kannada pages, each the twin of an English page.
   {
+    slug: "kn/nudi-to-unicode",
+    lang: "kn",
+    twin: "nudi-to-unicode",
+    needsReview: true,
+    kind: "tool",
+    name: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್",
+    title: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ: ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ",
+    description:
+      "ನುಡಿ ಮತ್ತು ಬರಹ ಫಾಂಟ್‌ಗಳ ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ, ಇಲ್ಲವೇ Word ಅಥವಾ PDF ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ.",
+    h1: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ",
+    intro:
+      'ನುಡಿ ಪಠ್ಯವನ್ನು, ಅಂದರೆ <code>PÀ£ÀßqÀ</code> ಎಂದು ಕಾಣುವ ಕನ್ನಡ ಆಸ್ಕಿಯನ್ನು, ಕನ್ನಡ ಎಂಬಂತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ. ಯೂನಿಕೋಡ್ ಪಠ್ಯ ಎಲ್ಲ ಫೋನ್ ಮತ್ತು ವೆಬ್‌ಸೈಟ್‌ಗಳಲ್ಲಿ ಸರಿಯಾಗಿ ಕಾಣುತ್ತದೆ.',
+    converter: {
+      direction: "to-unicode",
+      from: "ನುಡಿ",
+      to: "ಯೂನಿಕೋಡ್",
+      sample: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
+      result: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
+      reverse: "kn/unicode-to-nudi",
+      aka: ["ಆಸ್ಕಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ", "ನುಡಿ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ", "Nudi to Unicode converter"],
+      measured: {
+        text: "2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳನ್ನು ಬಳಸಿ ಈ ಪರಿವರ್ತಕವನ್ನು ಸಿದ್ಧಪಡಿಸಿದ್ದೇವೆ. ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿ ಮತ್ತೆ ಹಿಂದಕ್ಕೆ ತಂದಾಗ, ಅವುಗಳಲ್ಲಿ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ, ಬೈಟ್‌ಗೆ ಬೈಟ್ ಹೊಂದುತ್ತವೆ. ಯೂನಿಕೋಡ್‌ನ ಪ್ರತಿ ಅಕ್ಷರ ಸರಿಯಿದೆಯೇ ಎಂಬುದನ್ನು ಇದು ಪರೀಕ್ಷಿಸುವುದಿಲ್ಲ.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
+    },
+    howTitle: "ನುಡಿ ಫೈಲ್ ಅನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುವ ವಿಧಾನ",
+    steps: [
+      "ನುಡಿ ಪಠ್ಯವನ್ನು <b>ನುಡಿ</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ. Word, PDF ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ನಲ್ಲಿ ನುಡಿ, ಬರಹ ಅಥವಾ ಆಕೃತಿ ಫಾಂಟ್‌ನಲ್ಲಿರುವ ಪಠ್ಯ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ, ಇಂಗ್ಲಿಷ್ ಇಂಗ್ಲಿಷಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
+      "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ <b>ಯೂನಿಕೋಡ್</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಫಲಿತಾಂಶ ಕಾಣುತ್ತದೆ. ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಗ್ಲಿಫ್ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಾಗುತ್ತದೆ; ಅದನ್ನು ಸರಿಪಡಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ.",
+      "ಯೂನಿಕೋಡ್ ಅನ್ನು ಎಲ್ಲಿ ಬೇಕಾದರೂ ಅಂಟಿಸಲು <b>ನಕಲಿಸು</b>, ಅಥವಾ Word ಫೈಲ್‌ಗಾಗಿ <b>ಡೌನ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
+    ],
+    faq: [
+      {
+        q: "ಇದು ಯಾವ ಫಾಂಟ್‌ಗಳನ್ನು ಪರಿವರ್ತಿಸುತ್ತದೆ?",
+        a: "ನುಡಿ 1 ರಿಂದ 5, BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು, ಮತ್ತು AkrutiKndPadma ಮುಂತಾದ ಆಕೃತಿ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳು. ಈಗಾಗಲೇ ಕನ್ನಡ ಅಕ್ಷರಗಳಾಗಿ ಕಾಣುವ ಪಠ್ಯ ಯೂನಿಕೋಡ್‌ನಲ್ಲೇ ಇದೆ, ಅದಕ್ಕೆ ಪರಿವರ್ತನೆ ಬೇಕಿಲ್ಲ.",
+      },
+      {
+        q: "ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು ಮತ್ತೆ ನುಡಿಗೆ ಬದಲಿಸಬಹುದೇ?",
+        a: 'ಹೌದು, <a href="/kn/unicode-to-nudi/">ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ</a>ದಲ್ಲಿ. ಫಲಿತಾಂಶವನ್ನು ನುಡಿ ಅಥವಾ BRH ಫಾಂಟ್‌ನಲ್ಲಿ ಹಾಕಿ.',
+      },
+      {
+        q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
+        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ ಫಲಿತಾಂಶದಲ್ಲಿ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಗುರುತು ಏನು ಎಂದು ನೋಡಿ ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ. ಸಾದಾ ಪಠ್ಯದಲ್ಲಿರುವ ಇಂಗ್ಲಿಷ್ ಕೂಡ ನುಡಿಯಾಗಿಯೇ ಪರಿವರ್ತನೆಯಾಗುತ್ತದೆ, ಹಾಗಾಗಿ 3 ಅಕ್ಷರಕ್ಕಿಂತ ಉದ್ದದ ಅಥವಾ ದೊಡ್ಡಕ್ಷರಗಳಲ್ಲಿರುವ ಇಂಗ್ಲಿಷ್ ಪದ ಕಂಡರೆ ಪುಟ ತಿಳಿಸುತ್ತದೆ; ಇಂಗ್ಲಿಷ್ ಹಾಗೆಯೇ ಉಳಿಯಲು Word ಫೈಲ್‌ನಿಂದ ಅಂಟಿಸಿ ಅಥವಾ Word ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+      },
+      {
+        q: "ನನ್ನ ಪಠ್ಯ ಎಲ್ಲಿಗಾದರೂ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆಯೇ?",
+        a: "ಇಲ್ಲ. ಪರಿವರ್ತಕ WebAssembly ಆಗಿ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಹೀಗಾಗಿ ನಿಮ್ಮ ಪಠ್ಯ ಮತ್ತು ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ. ಕುಕೀಗಳಿಲ್ಲ, ಅನಾಲಿಟಿಕ್ಸ್ ಇಲ್ಲ.",
+      },
+    ],
+    og: { from: "PÀ£ÀßqÀ", to: "ಕನ್ನಡ" },
+    keywords: "",
+  },
+  {
+    slug: "kn/unicode-to-nudi",
+    lang: "kn",
+    twin: "unicode-to-nudi",
+    needsReview: true,
+    kind: "tool",
+    name: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ",
+    title: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ: ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು ನುಡಿ ಆಸ್ಕಿಗೆ",
+    description:
+      "ಇನ್ನೂ ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ Word ಫೈಲ್, ಅರ್ಜಿ ನಮೂನೆ ಮತ್ತು ಕಚೇರಿ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿಗಾಗಿ, ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.",
+    h1: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ",
+    intro:
+      'ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ ಅರ್ಜಿ ನಮೂನೆ, ಟೆಂಪ್ಲೇಟ್ ಮತ್ತು ಕಚೇರಿಗಳಿಗಾಗಿ, ಕನ್ನಡ ಎಂಬಂತಹ ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು <code>PÀ£ÀßqÀ</code> ಎಂಬಂತಹ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.',
+    converter: {
+      direction: "to-nudi",
+      from: "ಯೂನಿಕೋಡ್",
+      to: "ನುಡಿ",
+      sample: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
+      result: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
+      reverse: "kn/nudi-to-unicode",
+      aka: ["ಯೂನಿಕೋಡ್‌ನಿಂದ ಆಸ್ಕಿ ಪರಿವರ್ತಕ", "Unicode to Nudi converter"],
+      measured: {
+        text: "2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳನ್ನು ಬಳಸಿ ಈ ಪರಿವರ್ತಕವನ್ನು ಸಿದ್ಧಪಡಿಸಿದ್ದೇವೆ. ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿ ಮತ್ತೆ ಹಿಂದಕ್ಕೆ ತಂದಾಗ, ಅವುಗಳಲ್ಲಿ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದಂತೆಯೇ, ಬೈಟ್‌ಗೆ ಬೈಟ್ ಹೊಂದುತ್ತವೆ.",
+        method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
+      },
+    },
+    howTitle: "ಯೂನಿಕೋಡ್ ಅನ್ನು ನುಡಿಗೆ ಬದಲಿಸುವ ವಿಧಾನ",
+    steps: [
+      "ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು <b>ಯೂನಿಕೋಡ್</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
+      "ನುಡಿ ಪಠ್ಯವನ್ನು Word ನಲ್ಲಿ ಅಂಟಿಸಲು <b>ನಕಲಿಸು</b>, ಅಥವಾ ನುಡಿ ಪಠ್ಯ ಫೈಲ್‌ಗಾಗಿ <b>ಡೌನ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
+      "Word ನಲ್ಲಿ ಅಂಟಿಸಿದ ಪಠ್ಯವನ್ನು ಆರಿಸಿ, Nudi 01 e ಅಂತಹ ನುಡಿ ಫಾಂಟ್ ಅಥವಾ BRH Kannada ಅಂತಹ ಬರಹ ಫಾಂಟ್ ಆರಿಸಿ.",
+    ],
+    faq: [
+      {
+        q: "ಫಲಿತಾಂಶವನ್ನು ಯಾವ ಫಾಂಟ್‌ಗಳು ತೋರಿಸುತ್ತವೆ?",
+        a: "ಆವೃತ್ತಿ 5 ರವರೆಗಿನ ನುಡಿ ಫಾಂಟ್‌ಗಳು, ಮತ್ತು BRH Kannada ಮುಂತಾದ ಬರಹ ANSI ಫಾಂಟ್‌ಗಳು. ಇವೆಲ್ಲವೂ ಒಂದೇ ಗ್ಲಿಫ್ ವಿನ್ಯಾಸ ಬಳಸುತ್ತವೆ. ಬೇರೆ ಯಾವುದೇ ಫಾಂಟ್‌ನಲ್ಲಿ ಪಠ್ಯ ಲ್ಯಾಟಿನ್ ಅಕ್ಷರ ಮತ್ತು ಚಿಹ್ನೆಗಳಾಗಿ ಕಾಣುತ್ತದೆ.",
+      },
+      {
+        q: "ನುಡಿಯಲ್ಲಿ ತೋರಿಸಲಾಗದ ಅಕ್ಷರಗಳಿಗೆ ಏನಾಗುತ್ತದೆ?",
+        a: "ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳು ಮತ್ತು ಕೆಲವು ಹಳಗನ್ನಡ ಚಿಹ್ನೆಗಳಂತೆ ವಿನ್ಯಾಸದಲ್ಲಿ ಗ್ಲಿಫ್ ಇಲ್ಲದ ಅಕ್ಷರಗಳು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ, ಮತ್ತು ಅವು ಎಷ್ಟು ಎಂದು ಪರಿವರ್ತಕ ಹೇಳುತ್ತದೆ. ನುಡಿ ಫಾಂಟ್ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳನ್ನು ಕನ್ನಡ ಆಕಾರಗಳಾಗಿ ತೋರಿಸುತ್ತದೆ, ಹೀಗಾಗಿ ಇಂಗ್ಲಿಷ್ ಪಠ್ಯವನ್ನು ಬೇರೆ ಫಾಂಟ್‌ನಲ್ಲಿ ಹಾಕಿ.",
+      },
+      {
+        q: "ನುಡಿ ಪಠ್ಯವನ್ನು ಮತ್ತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಬಹುದೇ?",
+        a: 'ಹೌದು, <a href="/kn/nudi-to-unicode/">ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ</a>ದಲ್ಲಿ. ಸರಿಯಾಗಿ ರೂಪುಗೊಂಡ ಕನ್ನಡ ನುಡಿಗೆ ಹೋಗಿ ಮತ್ತೆ ಅದೇ ಅಕ್ಷರಗಳಾಗಿ ಹಿಂತಿರುಗುತ್ತದೆ.',
+      },
+      {
+        q: "ನನ್ನ ಪಠ್ಯ ಎಲ್ಲಿಗಾದರೂ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆಯೇ?",
+        a: "ಇಲ್ಲ. ಪರಿವರ್ತಕ WebAssembly ಆಗಿ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಹೀಗಾಗಿ ನಿಮ್ಮ ಪಠ್ಯ ಮತ್ತು ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ. ಕುಕೀಗಳಿಲ್ಲ, ಅನಾಲಿಟಿಕ್ಸ್ ಇಲ್ಲ.",
+      },
+    ],
+    og: { from: "ಕನ್ನಡ", to: "PÀ£ÀßqÀ" },
+    keywords: "",
+  },
+  {
     slug: "kn",
     lang: "kn",
     twin: "editor",
@@ -1216,7 +1831,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
-        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ, ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರದ ಪ್ರತಿ ಚಿಹ್ನೆಯನ್ನೂ ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಗುರುತನ್ನು ಆರಿಸಿದರೆ ಅದು ಏನು ಎಂದು ಕಾಣುತ್ತದೆ, ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಬಹುದು. ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ ಪರಿವರ್ತನೆಯಾಗಿದೆ.",
+        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ, ಕನ್ನಡ ಅಕ್ಷರವಾಗಲಾರದ ಪ್ರತಿ ಚಿಹ್ನೆಯನ್ನೂ ಪಠ್ಯದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಗುರುತನ್ನು ಆರಿಸಿದರೆ ಅದು ಏನು ಎಂದು ಕಾಣುತ್ತದೆ, ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಬಹುದು.",
       },
       // Spell check, not yet read by a native reader.
       {
@@ -1615,6 +2230,35 @@ export const ALL_PAGES: Page[] = [
     keywords: "",
   },
   {
+    slug: "kn/type-kannada-in-whatsapp",
+    lang: "kn",
+    twin: "type-kannada-in-whatsapp",
+    needsReview: true,
+    kind: "guide",
+    name: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ",
+    title: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ: Android ಮತ್ತು iPhone",
+    description:
+      "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ ಎಂದು ಚಿತ್ರಗಳಲ್ಲಿ ನೋಡಿ. ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಉಚಿತ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ನಂತರ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ, ಕನ್ನಡ ಅಕ್ಷರಗಳನ್ನು ಒತ್ತಿ, ಅಥವಾ ಮಾತನಾಡಿ.",
+    h1: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ",
+    intro: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಲು ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ಇದು ಉಚಿತ, ಒಮ್ಮೆ ಮಾಡಿದರೆ ಸಾಕು. ಚಿತ್ರಗಳನ್ನು ನೋಡಿ, ನೀಲಿ ಗೆರೆ ಇರುವ ಕಡೆ ಒತ್ತಿ.",
+    faq: [
+      {
+        q: "ಮತ್ತೆ ಇಂಗ್ಲಿಷ್‌ಗೆ ಹೋಗುವುದು ಹೇಗೆ?",
+        a: 'Androidನಲ್ಲಿ ಸ್ಪೇಸ್ ಬಾರ್ ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ. iPhoneನಲ್ಲಿ ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ.',
+      },
+      {
+        q: "ನಾನು ಕಳುಹಿಸಿದ ಕನ್ನಡವನ್ನು ಬೇರೆಯವರು ಓದಬಹುದೇ?",
+        a: "ಹೌದು. ಓದಲು ಅವರ ಫೋನ್‌ನಲ್ಲಿ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಇರಬೇಕಾಗಿಲ್ಲ.",
+      },
+      {
+        q: "ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ?",
+        a: '<a href="/kn/">ಸಂಪಾದಕದಲ್ಲಿ</a> ಟೈಪ್ ಮಾಡಿ, ಎಲ್ಲವನ್ನೂ ನಕಲಿಸಿ, WhatsAppನಲ್ಲಿ ಅಂಟಿಸಿ.',
+      },
+    ],
+    og: { from: "namaskara", to: "ನಮಸ್ಕಾರ" },
+    keywords: "",
+  },
+  {
     slug: "kn/contribute",
     lang: "kn",
     twin: "contribute",
@@ -1681,7 +2325,8 @@ export function isEditor(page: Page): boolean {
 export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
-  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita"],
+  typing: ["type-kannada-in-whatsapp", "kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test"],
+  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

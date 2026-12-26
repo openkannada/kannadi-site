@@ -14,6 +14,7 @@ import { fmt } from "../src/i18n/core.ts";
 import { SITE_STRINGS } from "../src/i18n/site.ts";
 import { ASSISTANTS } from "../src/lib/ask-ai.ts";
 import { markdownPath, readPage } from "../src/lib/agent-text.ts";
+import { matchesGlobs } from "../src/lib/edge.ts";
 import { withInlineScriptHashes } from "../src/lib/docs-csp.ts";
 import { contentHash, HASH_FILE, type PageHashes, staleHashes } from "../src/lib/freshness.ts";
 import { graphemes, plainText, twinProblems } from "../src/lib/seo.ts";
@@ -189,6 +190,9 @@ if (site !== null) {
   const expected = PAGES.length + docsCount + libraryPaths.filter((p) => !isUnlisted(p)).length;
   if (locs.length !== expected) fail("/sitemap.xml", `${locs.length} URLs for ${expected} pages`);
   for (const loc of locs) if (/\.md$|\/404/.test(loc)) fail("/sitemap.xml", `lists ${loc}, which is not an indexable page`);
+  // Over the daily Worker limit, a path that runs the Worker answers an error instead of the page.
+  const workerFirst: string[] = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "")).assets.run_worker_first;
+  for (const loc of locs) if (matchesGlobs(new URL(loc).pathname, workerFirst)) fail("/sitemap.xml", `lists ${loc}, which runs the Worker first`);
 } else if (existsSync(file("/sitemap.xml"))) {
   fail("/sitemap.xml", "written without a site URL");
 }

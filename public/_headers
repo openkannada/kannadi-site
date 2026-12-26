@@ -7,6 +7,12 @@
   Permissions-Policy: camera=(), geolocation=(), microphone=(self), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
+/
+  Vary: Accept
+
+/*/
+  Vary: Accept
+
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
   X-Robots-Tag: noindex
@@ -31,6 +37,7 @@
 /*.md
   Content-Type: text/markdown; charset=utf-8
   X-Robots-Tag: noindex
+  Vary: Accept
 
 /llms.txt
   Content-Type: text/plain; charset=utf-8

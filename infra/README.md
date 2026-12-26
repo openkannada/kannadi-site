@@ -7,9 +7,11 @@ openkannada.org runs on Cloudflare Workers with static assets, in my personal Cl
 | The Worker, its account, its static files and its 404 page | `wrangler.jsonc` |
 | The 4 domains, as custom domains: openkannada.org, www.openkannada.org, openkannada.com, www.openkannada.com | `wrangler.jsonc`, `routes` |
 | No `*.workers.dev` address for production | `wrangler.jsonc`, `workers_dev` |
-| Branch Previews on workers.dev, served as themselves and noindex | `wrangler.jsonc`, `preview_urls` and `previews`; `PREVIEW` in `src/lib/edge.ts` |
-| A 301 from every other host, and from http, to https://openkannada.org, with the path and query kept | Cloudflare, before the Worker runs, as listed under "In the dashboard only"; also `worker/index.ts` and `src/lib/edge.ts`, for pages that run the Worker |
-| Markdown on request (`Accept: text/markdown`) | `src/lib/edge.ts` |
+| Branch Previews on workers.dev, served as themselves and noindex | `wrangler.jsonc`, `preview_urls` and `previews`; Cloudflare marks every Preview response noindex, and `PREVIEW` in `src/lib/edge.ts` does too on the Worker's paths |
+| A 301 from every other host, and from http, to https://openkannada.org, with the path and query kept | Cloudflare, before the Worker runs, as listed under "In the dashboard only"; also `src/lib/edge.ts`, for the paths that run the Worker |
+| Which paths run the Worker | `wrangler.jsonc`, `assets.run_worker_first`: only `/api/*`, `/review` and `/review/*` |
+| Moved pages, and a 301 for a page's missing slash | `dist/_redirects`, written by the build from `redirectsFile` in `src/lib/edge.ts` |
+| Markdown on request (`Accept: text/markdown`) | A URL Rewrite Rule on the openkannada.org zone, under "The markdown rule" below; `MARKDOWN_REWRITE` in `src/lib/edge.ts` |
 | Indexable pages since launch; `X-Robots-Tag: noindex` before it | `LIVE.launched` in `src/content/site.ts` |
 | Security, cache and content-type headers | `public/_headers` |
 | Deploys | Cloudflare Workers Builds, on every push to `main`: `scripts/cf-build.sh`, then `node scripts/deploy.ts publish` |
@@ -29,7 +31,7 @@ Workers Builds, Cloudflare's CI for Workers, is connected to this repository thr
 
 The build image has Node.js but no Rust, so `scripts/cf-build.sh` installs the stable toolchain with rustup and the wasm-bindgen release that kannadi's `Cargo.lock` names, checked against the SHA-256 in `scripts/wasm-bindgen.sha256`. kannada-spell-rs must use the same wasm-bindgen version, or `npm run wasm` stops and says so. A `kannadi.rev` bump that moves wasm-bindgen adds its line there, from the release's `.sha256sum` file; the pull request's Preview build fails until it does. The build also fetches the full git history, since the sitemap dates each page from it, and fails on a shallow clone. It then runs the build phase of `scripts/deploy.ts`: the WebAssembly packages from kannadi at `kannadi.rev` and kannada-spell-rs at `kannada-spell.rev`, with the speller file built from the data at that commit, the type check, the unit tests, the build for https://openkannada.org, the page check, the writing check and, after launch, the placeholder check. A failing step fails the build, and nothing is published.
 
-On `main` the deploy command then runs the publish phase, below under "Build files across a deploy", and the live check; after launch it also sends the changed pages to IndexNow. It refuses any other branch. On other branches the Preview command publishes a branch Preview at `<branch>-openkannada.prasad-personal.workers.dev`, and Workers Builds posts its address on the pull request. A Preview runs with `PREVIEW=1`, so the Worker serves it on its own host instead of redirecting to openkannada.org, and marks every response noindex.
+On `main` the deploy command then runs the publish phase, below under "Build files across a deploy", and the live check; after launch it also sends the changed pages to IndexNow. It refuses any other branch. On other branches the Preview command publishes a branch Preview at `<branch>-openkannada.prasad-personal.workers.dev`, and Workers Builds posts its address on the pull request. A Preview runs with `PREVIEW=1`, so the Worker answers its own paths on the Preview's host instead of redirecting to openkannada.org. Cloudflare marks every response on a Preview noindex.
 
 GitHub Actions still runs every check on pull requests and on `main`, including the browser tests, layout, typing and Lighthouse. Merge only on green CI: Workers Builds does not wait for it.
 
@@ -47,15 +49,44 @@ These are not in code and change rarely:
 - The registrar, the domain registrations and auto-renew for openkannada.org and openkannada.com.
 - The zones themselves, on Cloudflare nameservers. The zones, their TLS settings and the 4 custom domains are also in OpenTofu, in the private repository openkannada/infra.
 - Zone settings: AI Crawl Control and the managed robots.txt, which stays off so the site's own `robots.txt` is served.
-- The redirects to https://openkannada.org: "Always Use HTTPS" on the openkannada.org zone, and 1 Redirect Rule on each zone, "www to openkannada.org" and "openkannada.com to openkannada.org". They also cover the files and library pages that skip the Worker, and cost no Worker requests.
+- The redirects to https://openkannada.org: "Always Use HTTPS" on the openkannada.org zone, and 1 Redirect Rule on each zone, "www to openkannada.org" and "openkannada.com to openkannada.org". They cover every page and file, and cost no Worker requests.
+- The URL Rewrite Rule for markdown, under "The markdown rule" below.
 - Email routing, when the project gets its own address.
 - The Workers Builds connection and its settings, listed under "Deploys" above.
 
 ## Requests
 
-Pages run the Worker first, so it can redirect and answer markdown requests. Hashed scripts, styles and fonts under `/_astro/`, icons, share cards, chart previews and search files go straight to the asset server, which does not count as a Worker request, so a visit to most pages costs 1; `_headers` marks the hashed files noindex, as it does the markdown mirrors at their own `index.md` addresses and `/fonts/OFL.txt`. The Workers free plan allows 100,000 Worker requests a day, counted over every Worker in the account and reset at 00:00 UTC; over it, pages can answer 429. Check pages in bulk against a local build, never against the live site.
+Only `/api/*`, `/review` and `/review/*` run the Worker first: the interest form, reader review and the review page. Every other page and file, every redirect and the 404 page come straight from the asset server, which bills no Worker request. The Workers free plan allows 100,000 Worker requests a day, counted over every Worker in the account and reset at 00:00 UTC. Over it, the paths that run the Worker answer Cloudflare's error 1027 and the rest of the site keeps working. `npm test` fails if a page or a file in `public/` would run the Worker, and `npm run seo-smoke` fails if a page in the sitemap would. Check pages in bulk against a local build, never against the live site.
 
-The library's text pages skip the Worker as well, since crawlers read thousands of them a day, and so do its list pages after the first. The hub, each shelf and each author's first page still run it, as do addresses without the trailing slash or ending in `index.md`. A text page that moved is redirected by `dist/_redirects`, which the build writes from `data/literature/moved.json`; Cloudflare reads at most 2,000 of its lines. The Redirect Rules on the 2 zones send www and openkannada.com to openkannada.org for these pages too. A new shelf needs its pattern in `wrangler.jsonc`.
+What the asset server does without the Worker:
+
+- **Moved pages.** The build writes `dist/_redirects`. Each library text in `data/literature/moved.json` redirects from its path, its path without the slash and its `index.md`: a 301, or a 302 for a text held for a reader, which goes to its list and may come back. `/names-and-logos/` and `/kn/names-and-logos/` redirect with a 301 from their path without the slash and from every path under them. The query is kept. Cloudflare reads at most 2,000 static and 100 dynamic lines, and the build fails past that.
+- **A missing slash.** `_redirects` also has a 301 from each page's path without the slash. The library's text pages are too many for the file, so for them the asset server answers its own 307. Links, canonical tags and the sitemap all use the slash, so search engines keep the same addresses.
+- **Other hosts and http.** The Redirect Rules and "Always Use HTTPS" under "In the dashboard only".
+- **Markdown on request.** The URL Rewrite Rule below answers a page's address with its `index.md` when the request names `text/markdown`, and `_headers` marks pages and mirrors `Vary: Accept`. The mirror's headers come with it, `X-Robots-Tag: noindex` among them, which no search engine sees, since none asks for markdown. Unlike the old Worker, the rule does not weigh q-values: a request that names `text/markdown` below `text/html` gets markdown too. The library's text pages have no mirror and are left out, as are each list's pages after the first. Without the rule a page's address always answers HTML, and `index.md` still works.
+- **Previews.** Cloudflare marks every response on a workers.dev Preview `X-Robots-Tag: noindex`.
+- **Not found.** The 404 page, with status 404.
+
+### The markdown rule
+
+On the openkannada.org zone, under Rules, Transform Rules, URL Rewrite Rules, 1 rule with a custom filter expression:
+
+```
+any(lower(http.request.headers["accept"][*])[*] contains "text/markdown") and ends_with(http.request.uri.path, "/") and not starts_with(http.request.uri.path, "/api/") and not starts_with(http.request.uri.path, "/review/") and not http.request.uri.path wildcard "/vachanagalu/*/*/" and not http.request.uri.path wildcard "/dasara-padagalu/*/*/" and not http.request.uri.path wildcard "/tatvapadagalu/*/*/" and not http.request.uri.path wildcard "/kumaravyasa-bharata/*/" and not http.request.uri.path wildcard "/kavanagalu/*/*/" and not http.request.uri.path wildcard "/gadegalu/*/"
+```
+
+Path: Rewrite to, Dynamic, `concat(http.request.uri.path, "index.md")`. Query: Preserve. The free plan allows 10 Transform Rules but no regular expressions, which this rule does not need. `MARKDOWN_REWRITE` in `src/lib/edge.ts` builds the same expression from the shelves, and a test fails if this file differs from it, so a new shelf means changing the rule here and in the dashboard. To check it: `curl -sI -H 'Accept: text/markdown' https://openkannada.org/brand/` answers `text/markdown`, and the same request without the header answers `text/html`.
+
+### Changing which paths run the Worker by hand
+
+A deploy from `main` sets `run_worker_first` from `wrangler.jsonc`. To change it on the live site before then, for example to bring back pages that answer error 1027, use the API with the token in the keychain:
+
+1. Read the Worker's id: `GET https://api.cloudflare.com/client/v4/accounts/47ac3abdfba61feac39847f19ee678b1/workers/workers/openkannada`, field `result.id`.
+2. `PATCH .../accounts/47ac3abdfba61feac39847f19ee678b1/workers/workers/<worker id>/versions/latest` with `Content-Type: application/merge-patch+json` and only the change, such as `{"assets":{"config":{"run_worker_first":["/api/*","/review","/review/*"]}}}`. This makes a new version with the latest version's code, files and every other setting, and does not deploy it; `result.id` is its id. An upload with `keep_assets` would keep the old asset settings, so use this call.
+3. Check the new version at its own address, `https://<first 8 characters of the version id>-openkannada.prasad-personal.workers.dev/`: a page, a moved address, `/api/interest` and `/review/`. Cloudflare marks that address noindex.
+4. Deploy it: `POST .../accounts/47ac3abdfba61feac39847f19ee678b1/workers/scripts/openkannada/deployments` with `{"strategy":"percentage","versions":[{"version_id":"<version id>","percentage":100}]}`. Then check https://openkannada.org/ itself.
+
+The next deploy from `main` replaces that version, so put the lasting change in `wrangler.jsonc`.
 
 A deploy needs the live HTML of every page. Each publish therefore puts all of it in 1 compressed file, `/_deploy/live-html.zst` (`scripts/live-html.ts`, about 6 MB for 9,000 pages), which also skips the Worker, and the next deploy reads that file. Without it, as on a first deploy, the deploy asks for each page once, and stops if any answers something other than the page or a 404. A launched site that does not answer stops the deploy too; `--first` is for a site that is not live yet.
 

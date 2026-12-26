@@ -11,6 +11,9 @@ import { ALL_PAGES, EDITOR, HOME, HOMES, NAV, PAGES, inLanguage, isHome, publish
 import { pagePath, siteUrl } from "../src/content/site.ts";
 import { llmsFull, llmsIndex, markdownPath, mirror, readPage, robots, sitemap } from "../src/lib/agent-text.ts";
 import { isLibraryText } from "../src/integrations/agent-files.ts";
+import { HUB, SHELVES } from "../src/content/literature/shelves.ts";
+import { TEXTS } from "../src/content/literature/library.ts";
+import { LIBRARY_TEXT_GLOBS, MARKDOWN_REWRITE, matchesGlobs } from "../src/lib/edge.ts";
 import { absolute, graphemes, jsonLd, plainText, scriptJson } from "../src/lib/seo.ts";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -434,26 +437,34 @@ test("the site names kannadi's license as MIT OR Apache-2.0, and never as the MI
   assert.match(read("src/content/pages.ts"), /library for Kannada text, released under MIT OR Apache-2\.0/);
 });
 
-test("every page outside the library runs the Worker first and none is marked noindex by path, so redirects and launch reach every page", () => {
-  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
-  const skips = config.assets.run_worker_first.filter((r) => r.startsWith("!")).map((r) => r.slice(1));
-  const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
-  const noindex = headers.split(/\n(?=\S)/).filter((b) => /X-Robots-Tag: noindex/.test(b)).map((b) => b.split("\n")[0]);
-  const matches = (glob, path) => new RegExp(`^${glob.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`).test(path);
-  for (const page of PAGES) {
-    const path = page.slug ? `/${page.slug}/` : "/";
-    for (const glob of skips) assert.ok(!matches(glob, path), `${path} skips the Worker through ${glob}`);
-    for (const glob of noindex) assert.ok(!matches(glob, path), `${path} is noindex through ${glob}`);
-  }
+const workerFirst: string[] = JSON.parse(read("wrangler.jsonc").replace(/^\s*\/\/.*$/gm, "")).assets.run_worker_first;
+
+test("only the form and review endpoints and the review page run the Worker, so no page or file costs a Worker request", () => {
+  assert.deepEqual(workerFirst, ["/api/*", "/review", "/review/*"]);
+  for (const path of ["/api/interest", "/api/review/items", "/review", "/review/"]) assert.ok(matchesGlobs(path, workerFirst), `${path} skips the Worker`);
+  const files = readdirSync(new URL("../public", import.meta.url), { recursive: true }).map((f) => `/${String(f).replace(/\\/g, "/")}`);
+  assert.ok(files.length >= 20);
+  const pages = [...ALL_PAGES.map((p) => pagePath(p.slug)), HUB, ...SHELVES.map((s) => `/${s.id}/`), ...TEXTS.map((t) => `/${t.id}/`), "/404.html", "/reviewers/", "/apis/"];
+  for (const path of [...pages, ...files]) assert.ok(!matchesGlobs(path, workerFirst), `${path} runs the Worker`);
 });
 
-test("build files, icons, share cards, chart previews and search files skip the Worker, so a visit costs 1 Worker request", () => {
-  const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
-  const skips = [...config.matchAll(/"!(\/[^"]+)"/g)].map((m) => m[1]);
-  const skipped = (path) => skips.some((g) => new RegExp(`^${g.replace(/[.]/g, "\\.").replace(/\*/g, ".*")}$`).test(path));
-  const files = readdirSync(new URL("../public", import.meta.url)).filter((f) => /^(favicon|apple-touch-icon|icon-)/.test(f)).map((f) => `/${f}`);
-  assert.ok(files.length >= 5);
-  for (const path of [...files, "/site.webmanifest", "/og/home.png", "/pagefind/pagefind.js", "/_astro/app.js", "/literature/search/index.json", "/charts/kagunita.webp"]) assert.ok(skipped(path), `${path} runs the Worker`);
+test("no page is marked noindex by path", () => {
+  const headers = read("public/_headers");
+  const noindex = headers.split(/\n(?=\S)/).filter((b) => /X-Robots-Tag: noindex/.test(b)).map((b) => b.split("\n")[0]);
+  for (const page of PAGES) for (const glob of noindex) assert.ok(!matchesGlobs(pagePath(page.slug), [glob]), `${pagePath(page.slug)} is noindex through ${glob}`);
+});
+
+test("pages and their markdown vary by Accept, since the URL Rewrite Rule answers a page's address with its mirror", () => {
+  const blocks = new Map(read("public/_headers").split(/\n(?=\S)/).map((b) => [b.split("\n")[0]!.trim(), b] as const));
+  for (const glob of ["/", "/*/", "/*.md"]) assert.match(blocks.get(glob) ?? "", /\n  Vary: Accept\n/, glob);
+  const readme = read("infra/README.md");
+  assert.ok(readme.includes(MARKDOWN_REWRITE.expression), "infra/README.md gives the rule's expression as the code has it");
+  assert.ok(readme.includes(MARKDOWN_REWRITE.path), "infra/README.md gives the rule's rewritten path");
+  for (const t of TEXTS) assert.ok(matchesGlobs(`/${t.id}/`, LIBRARY_TEXT_GLOBS), `/${t.id}/ has no mirror but would be rewritten to one`);
+  const authors = SHELVES.filter((s) => s.byAuthor).flatMap((s) => TEXTS.filter((t) => t.id.startsWith(`${s.id}/`)).map((t) => `/${t.id.split("/").slice(0, 2).join("/")}/`));
+  for (const path of [...ALL_PAGES.map((p) => pagePath(p.slug)), HUB, ...SHELVES.map((s) => `/${s.id}/`), ...new Set(authors)]) {
+    assert.ok(!matchesGlobs(path, LIBRARY_TEXT_GLOBS), `${path} has a mirror but would not be rewritten to it`);
+  }
 });
 
 test("Open Graph cards exist only for published pages, so no draft Kannada is served", () => {

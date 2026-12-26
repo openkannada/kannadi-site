@@ -92,7 +92,7 @@ export function agentFiles(): AstroIntegration {
         // The library's list pages after the first add nothing an index needs.
         await writeFile(join(dist, "llms.txt"), llmsIndex(rest, info, library.filter((p) => !/\/\d+\/$/.test(p.path))));
         await writeFile(join(dist, "llms-full.txt"), llmsFull(rest, info));
-        await writeFile(join(dist, "_redirects"), redirectsFile());
+        await writeFile(join(dist, "_redirects"), redirectsFile(pages.map((p) => p.path)));
         const map = site ? url("/sitemap.xml") : null;
         await writeFile(join(dist, "robots.txt"), robots(map));
         if (site) {

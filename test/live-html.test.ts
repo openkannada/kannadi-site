@@ -9,6 +9,7 @@ import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { deploySteps } from "../src/lib/deploy.ts";
+import { matchesGlobs } from "../src/lib/edge.ts";
 import { fetchPages, LIVE_HTML_FILE, NOT_FOUND, PACK_PATH, packPages, unpackPages } from "../src/lib/live-html.ts";
 
 const bytes = (s: string) => new Uint8Array(Buffer.from(s));
@@ -192,9 +193,9 @@ test("step 1 stops when a build file the live HTML names does not answer, and go
 });
 
 test("the file with the live HTML skips the Worker, and is read, then packed, before anything is published", () => {
-  const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
-  assert.match(config, /"run_worker_first": \[[^\]]*"!\/_deploy\/\*"/);
+  const workerFirst = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "")).assets.run_worker_first;
   assert.ok(PACK_PATH.startsWith("_deploy/"));
+  assert.ok(!matchesGlobs(`/${PACK_PATH}`, workerFirst));
   const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
   assert.match(headers, /^\/_deploy\/\*\n  Content-Type: application\/zstd\n  X-Robots-Tag: noindex$/m);
   const reads = (launched: boolean) => deploySteps(new URL("https://openkannada.org/"), launched).some((s) => s.args.includes("--first"));

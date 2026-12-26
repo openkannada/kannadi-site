@@ -17,7 +17,7 @@ import { markRanges, search } from "../src/literature/search.ts";
 import { CHUNK, buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
 import { type Kannadi, keptRepairs, headingFits, slashes, wordList, assertPublicDomain, assertWellFormed, dedupe, repairTexts, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
 import { agentFiles } from "../src/integrations/agent-files.ts";
-import { handle, redirectsFile } from "../src/lib/edge.ts";
+import { redirectsFile } from "../src/lib/edge.ts";
 import type { RawPage } from "../scripts/literature/fetch.ts";
 import { proverbLines } from "../scripts/literature/proverb-lines.ts";
 import { moves } from "../scripts/literature/moves.ts";
@@ -789,31 +789,6 @@ test("every moved address points at a page that exists, and no page that exists 
     assert.ok(ids.has(to) || lists.has(to), `${from} points at ${to}, which is not a page`);
   }
   assert.ok(Object.keys(moved).length > 0);
-});
-
-const workerRules: string[] = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "")).assets.run_worker_first;
-const skipsWorker = (path: string) => workerRules.some((r) => r.startsWith("!") && new RegExp(`^${r.slice(1).split("*").map(RegExp.escape).join(".*")}$`).test(path));
-
-test("every library text skips the Worker, and the hub, the shelves and each author's first page run it", () => {
-  for (const t of TEXTS) {
-    assert.ok(skipsWorker(`/${t.id}/`), `/${t.id}/ runs the Worker`);
-    for (const path of [`/${t.id}`, `/${t.id}/index.md`]) assert.ok(!skipsWorker(path), `${path} skips the Worker`);
-  }
-  const lists = SHELVES.flatMap((s) => [`/${s.id}/`, ...(s.byAuthor ? TEXTS.filter((t) => t.id.startsWith(`${s.id}/`)).map((t) => `/${t.id.split("/").slice(0, 2).join("/")}/`) : [])]);
-  for (const path of [HUB, ...new Set(lists)]) assert.ok(!skipsWorker(path), `${path} skips the Worker`);
-});
-
-test("a moved text redirects the same way from _redirects, which its own address needs, as from the Worker", async () => {
-  const rules = redirectsFile().trimEnd().split("\n").map((line) => line.split(" "));
-  assert.ok(rules.length <= 2000, "Cloudflare reads at most 2,000 static redirects");
-  assert.deepEqual(rules.map(([from]) => from), Object.keys(moved));
-  assert.deepEqual(new Set(rules.map(([, , status]) => status)), new Set(["301", "302"]));
-  const none = { fetch: async () => new Response(null, { status: 404 }) };
-  for (const [from, to, status] of rules) {
-    assert.ok(skipsWorker(from!) && !skipsWorker(from!.slice(0, -1)) && !skipsWorker(`${from}index.md`), from);
-    const worker = await handle(new Request(`https://openkannada.org${from}`), none, { host: "openkannada.org", launched: true });
-    assert.deepEqual([worker.headers.get("location"), String(worker.status)], [to, status], from);
-  }
 });
 
 test("the build writes _redirects next to the pages", async () => {

@@ -122,3 +122,17 @@ test("moved pages answer 301 to their new path, with the query kept, before laun
   const other = await get("https://www.openkannada.org/names-and-logos/?q=1");
   assert.equal(other.headers.get("location"), "https://openkannada.org/names-and-logos/?q=1", "the host is fixed first, then the path");
 });
+
+test("a library text that moved answers 301, and a text held for a reader answers 302 to its author's list", async () => {
+  const moved = await get("https://openkannada.org/vachanagalu/basavanna/adiyalagali/");
+  assert.equal(moved.status, 301);
+  assert.equal(moved.headers.get("location"), "/vachanagalu/basavanna/aratavadagittenna/");
+  for (const [from, to] of [
+    ["https://openkannada.org/vachanagalu/basavanna/tanuva-nosi-manava/", "/vachanagalu/basavanna/"],
+    ["https://openkannada.org/vachanagalu/basavanna/tanuva-nosi-manava/index.md", "/vachanagalu/basavanna/index.md"],
+  ]) {
+    const held = await get(from);
+    assert.equal(held.status, 302, from);
+    assert.equal(held.headers.get("location"), to, from);
+  }
+});

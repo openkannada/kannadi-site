@@ -59,7 +59,12 @@ export async function handle(request: Request, assets: Assets, options: EdgeOpti
   const target = options.preview ? null : canonicalRedirect(url, options.host);
   if (target) return new Response(null, { status: 301, headers: { location: target } });
   const moved = movedTo(url);
-  if (moved) return noindex(new Response(null, { status: 301, headers: { location: moved } }), options);
+  if (moved) {
+    // A text held for a reader goes to the list it was on, and may come back at the same address, so browsers must not keep the move.
+    const list = new URL(moved, url).pathname.replace(/index\.md$/, "");
+    const status = url.pathname !== list && url.pathname.startsWith(list) ? 302 : 301;
+    return noindex(new Response(null, { status, headers: { location: moved } }), options);
+  }
 
   let response = await respond(request, url, assets);
   // The asset server adds a page's trailing slash with a 307; a permanent move is what search engines should keep.

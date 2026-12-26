@@ -325,6 +325,10 @@ test("once indexed, a held shelf stays unlisted, lists and all, and a lists-only
   assert.equal(isUnlisted("/gadegalu/3/", true, reviewed), false);
   assert.equal(isUnlisted("/gadegalu/kalla-bamdu/", true, reviewed), true);
   assert.equal(isUnlisted("/editor/", true, reviewed), false);
+  assert.equal(isUnlisted("/gadegalu", false), true, "a path without its last slash");
+  assert.equal(isUnlisted("/gadegalu/kalla-bamdu", true, reviewed), true);
+  for (const { path, route } of shelfRoutes(proverbs)) assert.equal(isUnlisted(path, true, reviewed), route.type === "text", path);
+  for (const { path } of shelfRoutes(SHELVES.find((s) => s.id === "kumaravyasa-bharata")!)) assert.equal(isUnlisted(path, true), false, path);
 });
 
 test("the layout sample covers the hub, every shelf, a long author list and each kind of text page, in at most 30 pages", () => {

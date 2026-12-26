@@ -105,7 +105,7 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
     <section class="group">
       <h2 lang="kn">{g.name}</h2>
       <ol class="texts" role="list">
-        {g.items.map((t, i) => <li><span class="n" data-md-skip>{i + 1}</span><a href={href(`/${t.id}/`)} lang="kn">{heading(t).replace(`${g.name}, `, "")}</a></li>)}
+        {g.items.map((t) => <li><span class="n" data-md-skip>{t.id.split("/").at(-1)}</span><a href={href(`/${t.id}/`)} lang="kn">{heading(t).replace(`${g.name}, `, "")}</a></li>)}
       </ol>
     </section>
   ))}
@@ -314,9 +314,12 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
   .texts a {
     min-width: 0;
     overflow-wrap: anywhere;
-  }
-  .texts a {
     text-decoration: none;
+  }
+  @supports not (grid-template-columns: subgrid) {
+    .texts li {
+      grid-template-columns: 2.5rem 1fr;
+    }
   }
   .texts a:hover {
     text-decoration: underline;

@@ -87,6 +87,8 @@ export const SHELVES: Shelf[] = [
   },
 ];
 
+for (const s of SHELVES) if (s.listsOnly && s.byAuthor) throw new Error(`${s.id}: a lists-only shelf must list its texts, not authors`);
+
 /** Whether a site path is a library page. */
 export function isLibraryPath(path: string): boolean {
   return path === HUB || SHELVES.some((s) => path.startsWith(`/${s.id}/`));
@@ -97,6 +99,7 @@ export function isLibraryPath(path: string): boolean {
  * every library page until the library is indexed, and after that a held shelf's pages and a lists-only shelf's text pages.
  */
 export function isUnlisted(path: string, indexed: boolean = INDEXED, shelves: Shelf[] = SHELVES): boolean {
+  if (!path.endsWith("/")) path += "/";
   const shelf = shelves.find((s) => path.startsWith(`/${s.id}/`));
   if (path !== HUB && !shelf) return false;
   if (!indexed) return true;

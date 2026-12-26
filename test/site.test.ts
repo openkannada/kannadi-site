@@ -488,6 +488,8 @@ test("the copy says where our fixes go, with no 'where they belong' or 'upstream
   const copy = JSON.stringify([ALL_PAGES, ABOUT, HOME_COPY, STORY]) + read("src/integrations/agent-files.ts");
   assert.doesNotMatch(copy, /where (?:they|it) belongs?|upstream/i);
   assert.match(STORY.en.join(" "), /send our fixes back to the fonts and programs/);
+  assert.doesNotMatch(STORY.en.join(" "), /one at a time/, "the About page says what Open Kannada does, not its pace");
+  assert.doesNotMatch(STORY.kn.join(" "), /ಒಂದೊಂದಾಗಿ/, "the Kannada About page says what Open Kannada does, not its pace");
   assert.doesNotMatch(read("src/integrations/agent-files.ts"), /Fonts[^.]*coming soon/, "llms.txt says the fonts are released");
 });
 

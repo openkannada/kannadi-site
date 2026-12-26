@@ -10,7 +10,7 @@ import { bestLayout, convertLegacy, toNudi } from "../src/editor/kannadi.ts";
 import { nudiNotes } from "../src/editor/text.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { CONVERTER_EN } from "../src/i18n/converter.ts";
-import { type BoxConverter, convertBox, downloadName, markedHtml } from "../src/lib/convert-box.ts";
+import { type BoxConverter, convertBox, convertedEnglish, downloadName, markedHtml } from "../src/lib/convert-box.ts";
 
 globalThis.Node ??= { TEXT_NODE: 3, ELEMENT_NODE: 1 } as typeof Node;
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
@@ -39,7 +39,7 @@ test("a glyph with no Kannada letter is marked and counted, and Unicode text is 
   const unicode = box("to-unicode", "ಕನ್ನಡ ನಾಡು");
   assert.equal(unicode.text, "ಕನ್ನಡ ನಾಡು");
   assert.equal(unicode.status, CONVERTER_EN.unicode);
-  assert.equal(box("to-unicode", "Hello").status, "", "English text gets no note");
+  assert.equal(box("to-unicode", "Hello").status, "", "English left as it is gets no note");
 });
 
 test("text pasted from Word converts by its fonts, so English in another font stays English", async () => {
@@ -48,8 +48,14 @@ test("text pasted from Word converts by its fonts, so English in another font st
   globalThis.DOMParser = DOMParser as unknown as typeof globalThis.DOMParser;
   try {
     const html = '<html><body><!--StartFragment--><p><span style="font-family:Nudi 01 e">PÀ£ÀßqÀ</span> <span style="font-family:Arial">Karnataka</span></p><!--EndFragment--></body></html>';
-    assert.equal(box("to-unicode", "PÀ£ÀßqÀ Karnataka", html).text, "ಕನ್ನಡ Karnataka");
-    assert.notEqual(box("to-unicode", "PÀ£ÀßqÀ Karnataka").text, "ಕನ್ನಡ Karnataka", "without the fonts, the English converts too");
+    const byFonts = box("to-unicode", "PÀ£ÀßqÀ Karnataka", html);
+    assert.deepEqual([byFonts.text, byFonts.status, byFonts.fonts], ["ಕನ್ನಡ Karnataka", "", true]);
+    const plain = box("to-unicode", "PÀ£ÀßqÀ £ÁqÀÄ £ÀÄr PÀ£ÀßqÀ Karnataka");
+    assert.equal(plain.text, "ಕನ್ನಡ ನಾಡು ನುಡಿ ಕನ್ನಡ ಏಚಿಡಿಟಿಚಿಣಚಿಞಚಿ", "without the fonts, the English converts too");
+    assert.equal(plain.status, CONVERTER_EN.english.replace("{word}", "Karnataka"));
+    assert.equal(plain.fonts, false);
+    const lost = box("to-unicode", "PÀ£ÀßqÀ Karnataka State");
+    assert.deepEqual([lost.text, lost.status], ["PÀ£ÀßqÀ Karnataka State", CONVERTER_EN.mixed], "Nudi among more English is left as it is, with a note");
   } finally {
     globalThis.DOMParser = saved;
   }
@@ -73,4 +79,15 @@ test("downloads are named after the file they came from", () => {
   assert.equal(downloadName("to-unicode", null), "kannada-unicode.docx");
   assert.equal(downloadName("to-nudi", "letter.txt"), "letter-nudi.txt");
   assert.equal(downloadName("to-unicode", 'a:b?"c.pdf'), "a-b-c-unicode.docx");
+});
+
+test("English shows as a word of 4 or more plain letters that did not come through the conversion", () => {
+  assert.equal(convertedEnglish("PÀ£ÀßqÀ Karnataka", "ಕನ್ನಡ ಏಚಿಡಿಟಿಚಿಣಚಿಞಚಿ"), "Karnataka");
+  assert.equal(convertedEnglish("PÀ£ÀßqÀ Karnataka", "ಕನ್ನಡ Karnataka"), null, "kept by its font");
+  // Nudi words that happen to be plain letters, such as ಕಿರಿಕಿರಿ in QjQj, have capitals inside them.
+  assert.equal(convertedEnglish("QjQj EAr Cwy MAn", "ಕಿರಿಕಿರಿ ಇಂಡಿ ಅತಿಥಿ ಒಂಟಿ"), null);
+});
+
+test("no page promises that text with no marks converted cleanly, since English in plain text converts unmarked", () => {
+  assert.doesNotMatch(JSON.stringify(PAGES), /no marks converted cleanly/);
 });

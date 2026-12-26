@@ -839,7 +839,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "How do I count people in Kannada?",
-        a: 'People have number words of a different form up to 3: <span lang="kn">ಒಬ್ಬ</span> for 1 person, <span lang="kn">ಇಬ್ಬರು</span> for 2 and <span lang="kn">ಮೂವರು</span> for 3. From 4 on, put <span lang="kn">ಜನ</span>, people, after the number: <span lang="kn">ಹತ್ತು ಜನ</span> is 10 people.',
+        a: 'People have number words of a different form: <span lang="kn">ಒಬ್ಬ</span> for 1 person, <span lang="kn">ಇಬ್ಬರು</span> for 2, <span lang="kn">ಮೂವರು</span> for 3, <span lang="kn">ನಾಲ್ವರು</span> for 4 and <span lang="kn">ಐವರು</span> for 5. For a larger number, put <span lang="kn">ಜನ</span>, people, after it: <span lang="kn">ಹತ್ತು ಜನ</span> is 10 people.',
       },
       {
         q: "How do I say 1st, 2nd and 3rd?",

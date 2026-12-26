@@ -33,9 +33,10 @@ test.describe("paste", () => {
   }
 
   test("rich text in Baraha Kan, which has other codes than BRH Kannada, stays and its font is named", async ({ page }) => {
-    await paste(page, { plain: `Report\n${NUDI}`, html: `<p>Report</p><p style="font-family:'Baraha Kan'">${NUDI}</p>` });
+    // The page's CSP empties a style attribute that Firefox copies from the test's own element.
+    await paste(page, { plain: NUDI, html: `<p><font face="Baraha Kan">${NUDI}</font></p>` });
     await expect(page.locator("#toast-text")).toContainText("Some text in Baraha Kan could not be read");
-    expect(await docText(page)).toBe(`Report\n${NUDI}`);
+    expect(await docText(page)).toBe(NUDI);
   });
 
   test("mixed English and Unicode Kannada is left alone", async ({ page }) => {

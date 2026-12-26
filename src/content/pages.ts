@@ -373,7 +373,7 @@ export const ALL_PAGES: Page[] = [
     name: "Nudi to Unicode",
     title: "Nudi to Unicode converter: Kannada ASCII to Unicode online",
     description:
-      "Convert Nudi and Baraha Kannada ASCII text to Unicode as you type, or upload a Word or PDF file. Anything left unconverted is marked, and files stay with you.",
+      "Convert Nudi and Baraha Kannada ASCII text to Unicode as you type, or upload a Word or PDF file. Glyphs with no Kannada letter are marked, and files stay with you.",
     h1: "Nudi to Unicode converter",
     intro:
       'Convert Nudi text, the Kannada ASCII that shows as <code>PÀ£ÀßqÀ</code>, to Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span>, which reads the same on every phone and website.',
@@ -392,7 +392,7 @@ export const ALL_PAGES: Page[] = [
     },
     howTitle: "How to convert a Nudi file to Unicode",
     steps: [
-      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
+      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a Word, PDF or web page file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
       "Read the result in the <b>Unicode</b> box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
       "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
     ],
@@ -1285,7 +1285,7 @@ export const ALL_PAGES: Page[] = [
     },
     howTitle: "ನುಡಿ ಫೈಲ್ ಅನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುವ ವಿಧಾನ",
     steps: [
-      "ನುಡಿ ಪಠ್ಯವನ್ನು <b>ನುಡಿ</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ. ಫೈಲ್‌ನಲ್ಲಿ ನುಡಿ, ಬರಹ ಅಥವಾ ಆಕೃತಿ ಫಾಂಟ್‌ನಲ್ಲಿರುವ ಪಠ್ಯ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ, ಇಂಗ್ಲಿಷ್ ಇಂಗ್ಲಿಷಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
+      "ನುಡಿ ಪಠ್ಯವನ್ನು <b>ನುಡಿ</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಅಂಟಿಸಿ, ಇಲ್ಲವೇ Word, PDF, ಪಠ್ಯ ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ಗಾಗಿ <b>ಅಪ್‌ಲೋಡ್</b> ಆರಿಸಿ. Word, PDF ಅಥವಾ ವೆಬ್ ಪುಟದ ಫೈಲ್‌ನಲ್ಲಿ ನುಡಿ, ಬರಹ ಅಥವಾ ಆಕೃತಿ ಫಾಂಟ್‌ನಲ್ಲಿರುವ ಪಠ್ಯ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ, ಇಂಗ್ಲಿಷ್ ಇಂಗ್ಲಿಷಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.",
       "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ <b>ಯೂನಿಕೋಡ್</b> ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಫಲಿತಾಂಶ ಕಾಣುತ್ತದೆ. ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಗ್ಲಿಫ್ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಾಗುತ್ತದೆ; ಅದನ್ನು ಸರಿಪಡಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ.",
       "ಯೂನಿಕೋಡ್ ಅನ್ನು ಎಲ್ಲಿ ಬೇಕಾದರೂ ಅಂಟಿಸಲು <b>ನಕಲಿಸು</b>, ಅಥವಾ Word ಫೈಲ್‌ಗಾಗಿ <b>ಡೌನ್‌ಲೋಡ್</b> ಆರಿಸಿ.",
     ],
@@ -1300,7 +1300,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "ಪರಿವರ್ತನೆ ಸರಿಯಾಗಿದೆ ಎಂದು ತಿಳಿಯುವುದು ಹೇಗೆ?",
-        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ ಫಲಿತಾಂಶದಲ್ಲಿ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಗುರುತು ಏನು ಎಂದು ನೋಡಿ ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ. ಸಾದಾ ಪಠ್ಯದಲ್ಲಿರುವ ಇಂಗ್ಲಿಷ್ ಕೂಡ ನುಡಿಯಾಗಿಯೇ ಪರಿವರ್ತನೆಯಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಇಂಗ್ಲಿಷ್ ಪದಗಳು ಕಂಡರೆ ಪುಟ ತಿಳಿಸುತ್ತದೆ; ಇಂಗ್ಲಿಷ್ ಹಾಗೆಯೇ ಉಳಿಯಲು Word ಫೈಲ್‌ನಿಂದ ಅಂಟಿಸಿ ಅಥವಾ ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+        a: "ಪರಿವರ್ತಕಕ್ಕೆ ಕನ್ನಡ ಅಕ್ಷರ ಸಿಗದ ಪ್ರತಿ ಗ್ಲಿಫ್ ಅನ್ನೂ ಫಲಿತಾಂಶದಲ್ಲಿ ಗುಲಾಬಿ ಬಣ್ಣದಲ್ಲಿ ಗುರುತಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿ ಗುರುತು ಏನು ಎಂದು ನೋಡಿ ಸರಿಪಡಿಕೆಯನ್ನು ಆರಿಸಲು <b>ಸಂಪಾದಕದಲ್ಲಿ ತೆರೆ</b> ಆರಿಸಿ. ಸಾದಾ ಪಠ್ಯದಲ್ಲಿರುವ ಇಂಗ್ಲಿಷ್ ಕೂಡ ನುಡಿಯಾಗಿಯೇ ಪರಿವರ್ತನೆಯಾಗುತ್ತದೆ, ಹಾಗಾಗಿ 3 ಅಕ್ಷರಕ್ಕಿಂತ ಉದ್ದದ ಅಥವಾ ದೊಡ್ಡಕ್ಷರಗಳಲ್ಲಿರುವ ಇಂಗ್ಲಿಷ್ ಪದ ಕಂಡರೆ ಪುಟ ತಿಳಿಸುತ್ತದೆ; ಇಂಗ್ಲಿಷ್ ಹಾಗೆಯೇ ಉಳಿಯಲು Word ಫೈಲ್‌ನಿಂದ ಅಂಟಿಸಿ ಅಥವಾ Word ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
       },
       {
         q: "ನನ್ನ ಪಠ್ಯ ಎಲ್ಲಿಗಾದರೂ ಅಪ್‌ಲೋಡ್ ಆಗುತ್ತದೆಯೇ?",
@@ -1322,7 +1322,7 @@ export const ALL_PAGES: Page[] = [
       "ಇನ್ನೂ ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ Word ಫೈಲ್, ಅರ್ಜಿ ನಮೂನೆ ಮತ್ತು ಕಚೇರಿ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿಗಾಗಿ, ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.",
     h1: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ",
     intro:
-      'ಕನ್ನಡ ಎಂಬಂತಹ ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು <code>PÀ£ÀßqÀ</code> ಎಂಬಂತಹ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ. ಇನ್ನೂ ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ ಅರ್ಜಿ ನಮೂನೆ, ಟೆಂಪ್ಲೇಟ್ ಮತ್ತು ಕಚೇರಿಗಳಿಗೆ ಇದು ಬೇಕಾಗುತ್ತದೆ.',
+      'ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ ಅರ್ಜಿ ನಮೂನೆ, ಟೆಂಪ್ಲೇಟ್ ಮತ್ತು ಕಚೇರಿಗಳಿಗಾಗಿ, ಕನ್ನಡ ಎಂಬಂತಹ ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು <code>PÀ£ÀßqÀ</code> ಎಂಬಂತಹ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.',
     converter: {
       direction: "to-nudi",
       from: "ಯೂನಿಕೋಡ್",

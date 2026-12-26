@@ -142,7 +142,7 @@ test("project pages say what each tool does, its license and where to get it, wi
   ]);
   assert.match(text("ai-benchmark"), /between 1\.1 and 8\.3 times/);
   assert.match(text("ai-benchmark"), /Claude and Gemini are not measured/);
-  assert.match(text("spell-check"), /88\.9%[^"]*65\.7%/);
+  assert.match(text("spell-check"), /90\.0%[^"]*65\.7%/);
   assert.equal(jsonLd(bench, null, HOME)["@graph"].find((n) => n["@type"] === "Dataset").license, "https://creativecommons.org/licenses/by/4.0/");
 });
 

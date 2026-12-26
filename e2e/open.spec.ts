@@ -267,3 +267,11 @@ async function expectUsable(page: Page, before: string): Promise<void> {
   await page.keyboard.type("d");
   await expect.poll(() => docText(page)).toBe(`${before}d`);
 }
+
+test("a link the pointer rests on is not prefetched, since the page's CSP refuses it", async ({ page }) => {
+  test.skip(isPhone(page), "Phones have no pointer to rest on a link.");
+  await openEditor(page);
+  await page.locator('a[href^="/"]:visible').first().hover();
+  await page.waitForTimeout(300);
+  await expect(page.locator('link[rel="prefetch"]')).toHaveCount(0);
+});

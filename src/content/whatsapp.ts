@@ -32,6 +32,8 @@ export interface Phone {
   id: "android" | "iphone";
   name: string;
   setup: Way;
+  /** Between the setup and the ways to write, with the name of the send section. Trusted HTML. */
+  choose: (send: string) => string;
   ways: Way[];
 }
 
@@ -88,7 +90,7 @@ const EN: Guide = {
             shot: "android-gear",
             help: [
               "<b>No gear?</b> Tap the 4 small squares above the letters. If the gear isn't there either, tap <b>More</b>, then <b>Settings</b>.",
-              `<b>A different keyboard?</b> Install <a href="${GBOARD}">Gboard</a>, Google's free keyboard, from the Play Store. Open it, do what it asks, and start again from picture 1.`,
+              `<b>A different keyboard?</b> Install <a href="${GBOARD}">Gboard</a>, Google's free keyboard, from the Play Store. Open it, do what it asks, and start again from step 1.`,
             ],
           },
           { text: "Tap <b>Languages</b>.", shot: "android-languages" },
@@ -96,12 +98,13 @@ const EN: Guide = {
           { text: "Tap the magnifying glass.", shot: "android-search" },
           { text: "Type <kbd>Kannada</kbd>.", shot: "android-search-typed" },
           { text: `Tap <b>${kn("ಕನ್ನಡ (ಭಾರತ)")}</b>. Skip Kannada (Latin).`, shot: "android-kannada" },
-          { text: "Both need a tick. Tap any that doesn't have one.", shot: "android-layouts" },
+          { text: "The 2 with the blue ring need a tick. Tap one only if its tick is missing.", shot: "android-layouts" },
           { text: "Tap <b>Done</b>.", shot: "android-done" },
-          { text: "Go back to your chat in WhatsApp.", chat: {} },
+          { text: "Open WhatsApp again and open your chat.", chat: {} },
           { text: "Tap the message box.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `Now write your message. Pick 1 way, then go to ${send}.`,
       ways: [
         {
           id: "android-english",
@@ -162,6 +165,7 @@ const EN: Guide = {
           { text: "Tap the message box.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `Now write your message. Pick 1 way. If you type, go to ${send} next.`,
       ways: [
         {
           id: "iphone-english",
@@ -226,7 +230,7 @@ const KN: Guide = {
             shot: "android-gear",
             help: [
               '<b>ಚಕ್ರದ ಗುರುತು ಕಾಣುತ್ತಿಲ್ಲವೇ?</b> ಅಕ್ಷರಗಳ ಮೇಲಿರುವ 4 ಚಿಕ್ಕ ಚೌಕಗಳನ್ನು ಒತ್ತಿ. ಅಲ್ಲಿಯೂ ಇಲ್ಲದಿದ್ದರೆ <b lang="en">More</b>, ನಂತರ <b lang="en">Settings</b> ಒತ್ತಿ.',
-              `<b>ಕೀಬೋರ್ಡ್ ಬೇರೆ ರೀತಿ ಇದೆಯೇ?</b> Google ನೀಡುವ ಉಚಿತ ಕೀಬೋರ್ಡ್ <a href="${GBOARD}">Gboard</a> ಅನ್ನು Play Storeನಿಂದ ಹಾಕಿಕೊಳ್ಳಿ. ಅದನ್ನು ತೆರೆದು, ಅದು ಕೇಳಿದಂತೆ ಮಾಡಿ, ಮತ್ತೆ 1ನೇ ಚಿತ್ರದಿಂದ ಆರಂಭಿಸಿ.`,
+              `<b>ಕೀಬೋರ್ಡ್ ಬೇರೆ ರೀತಿ ಇದೆಯೇ?</b> Google ನೀಡುವ ಉಚಿತ ಕೀಬೋರ್ಡ್ <a href="${GBOARD}">Gboard</a> ಅನ್ನು Play Storeನಿಂದ ಹಾಕಿಕೊಳ್ಳಿ. ಅದನ್ನು ತೆರೆದು, ಅದು ಕೇಳಿದಂತೆ ಮಾಡಿ, ಮತ್ತೆ 1ನೇ ಹಂತದಿಂದ ಆರಂಭಿಸಿ.`,
             ],
           },
           { text: '<b lang="en">Languages</b> ಒತ್ತಿ.', shot: "android-languages" },
@@ -234,12 +238,13 @@ const KN: Guide = {
           { text: "ಭೂತಗನ್ನಡಿಯ ಗುರುತನ್ನು ಒತ್ತಿ.", shot: "android-search" },
           { text: "<kbd>Kannada</kbd> ಎಂದು ಟೈಪ್ ಮಾಡಿ.", shot: "android-search-typed" },
           { text: '<b>ಕನ್ನಡ (ಭಾರತ)</b> ಒತ್ತಿ. <span lang="en">Kannada (Latin)</span> ಬೇಡ.', shot: "android-kannada" },
-          { text: "ಎರಡರಲ್ಲೂ ಸರಿ ಗುರುತು ಇರಬೇಕು. ಗುರುತು ಇಲ್ಲದ್ದನ್ನು ಒತ್ತಿ.", shot: "android-layouts" },
+          { text: "ನೀಲಿ ಗೆರೆ ಇರುವ ಎರಡರಲ್ಲೂ ಸರಿ ಗುರುತು ಇರಬೇಕು. ಗುರುತು ಇಲ್ಲದಿದ್ದರೆ ಮಾತ್ರ ಅದನ್ನು ಒತ್ತಿ.", shot: "android-layouts" },
           { text: '<b lang="en">Done</b> ಒತ್ತಿ.', shot: "android-done" },
-          { text: "WhatsAppನಲ್ಲಿ ನಿಮ್ಮ ಚಾಟ್‌ಗೆ ಹಿಂದಿರುಗಿ.", chat: {} },
+          { text: "ಮತ್ತೆ WhatsApp ತೆರೆದು ನಿಮ್ಮ ಚಾಟ್ ತೆರೆಯಿರಿ.", chat: {} },
           { text: "ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `ಈಗ ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯಿರಿ. ಒಂದು ವಿಧಾನವನ್ನು ಆರಿಸಿ, ನಂತರ ${send} ಭಾಗಕ್ಕೆ ಹೋಗಿ.`,
       ways: [
         {
           id: "android-english",
@@ -300,6 +305,7 @@ const KN: Guide = {
           { text: "ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
         ],
       },
+      choose: (send) => `ಈಗ ನಿಮ್ಮ ಸಂದೇಶ ಬರೆಯಿರಿ. ಒಂದು ವಿಧಾನವನ್ನು ಆರಿಸಿ. ಟೈಪ್ ಮಾಡಿದರೆ, ನಂತರ ${send} ಭಾಗಕ್ಕೆ ಹೋಗಿ.`,
       ways: [
         {
           id: "iphone-english",

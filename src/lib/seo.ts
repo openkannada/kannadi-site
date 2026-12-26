@@ -1,6 +1,9 @@
-import { ALL_PAGES, isEditor, isHome, type FontPage, type Page, type ProjectPage, type ScorecardPage } from "../content/pages.ts";
+import { CHART_SIZE, chartPath } from "../content/charts.ts";
+import { ALL_PAGES, CC_BY, isEditor, isHome, type FontPage, type Page, type ProjectPage, type ScorecardPage } from "../content/pages.ts";
 import { FONTS, NUDI_ZIP } from "../content/fonts.ts";
 import { SCORECARD } from "../content/scorecard.ts";
+import { CONVERTER_STRINGS } from "../i18n/converter.ts";
+import { fmt } from "../i18n/core.ts";
 import { SITE_STRINGS } from "../i18n/site.ts";
 import { AUTHOR, ORG, SITE, pagePath } from "../content/site.ts";
 import { WHATSAPP } from "../content/whatsapp.ts";
@@ -152,6 +155,20 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
         isAccessibleForFree: true,
         author,
         isBasedOn: { "@id": library },
+        ...(page.chart && {
+          image: {
+            "@type": "ImageObject",
+            contentUrl: `${root}${chartPath(page.chart, "png").slice(1)}`,
+            caption: page.chart.alt,
+            ...CHART_SIZE,
+            license: CC_BY,
+            acquireLicensePage: url,
+            creditText: ORG.name,
+            creator: author,
+            copyrightNotice: `${ORG.name}, CC BY 4.0`,
+          },
+          encoding: { "@type": "MediaObject", contentUrl: `${root}${chartPath(page.chart, "pdf").slice(1)}`, encodingFormat: "application/pdf", license: CC_BY },
+        }),
       },
     ];
   }
@@ -176,11 +193,18 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
     ];
   }
   const practice = page.kind === "practice";
+  const boxes = page.kind === "tool" ? page.converter : undefined;
+  const features = practice
+    ? page.features
+    : boxes
+      ? CONVERTER_STRINGS[page.lang ?? "en"].features[boxes.direction].map((f) => fmt(f, { from: boxes.from }))
+      : SITE_STRINGS[page.lang ?? "en"].features;
   return [
     {
       "@type": "WebApplication",
       "@id": id("app"),
       name: isEditor(page) ? SITE_STRINGS[page.lang ?? "en"].appName : `${page.h1} by ${SITE.name}`,
+      ...(boxes ? { alternateName: boxes.aka } : {}),
       url,
       description: plainText(page.intro),
       applicationCategory: practice ? "EducationalApplication" : "UtilitiesApplication",
@@ -189,7 +213,7 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
       inLanguage: ["kn", "en"],
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-      featureList: practice ? page.features : SITE_STRINGS[page.lang ?? "en"].features,
+      featureList: features,
       author,
       // The practice widgets run on their own code, not on the kannadi library.
       ...(practice ? {} : { isBasedOn: { "@id": library } }),
@@ -264,7 +288,7 @@ function scorecard(page: ScorecardPage, url: string, id: (name: string, base?: s
     url,
     description: plainText(page.description),
     inLanguage: SITE.language,
-    license: "https://creativecommons.org/licenses/by/4.0/",
+    license: CC_BY,
     isAccessibleForFree: true,
     temporalCoverage: page.quarter,
     dateModified: SCORECARD.generated_at,

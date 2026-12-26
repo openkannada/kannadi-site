@@ -1,4 +1,5 @@
 ---
+import Converter from "../components/Converter.astro";
 import Editor from "../components/Editor.astro";
 import { EDITOR_STRINGS } from "../i18n/editor.ts";
 import { illustrationFor } from "../lib/illustrations.ts";
@@ -22,9 +23,13 @@ const illo = illustrationFor(page);
 const converter = CONVERTERS.slugs.indexOf(page.slug);
 ---
 <Base page={page}>
-  <PageHero page={page} illo={illo} art="tool" tagline={isHome(page) ? TAGLINE[page.lang ?? "en"] : undefined} />
+  <PageHero page={page} illo={illo} art="tool" clamp={!page.converter} tagline={isHome(page) ? TAGLINE[page.lang ?? "en"] : undefined} />
   <div class="editor-gap"></div>
-  <Editor mode={page.mode} welcome={page.welcome} strings={EDITOR_STRINGS[page.lang ?? "en"]} lang={page.lang ?? "en"} />
+  {page.converter ? (
+    <Converter boxes={page.converter} lang={page.lang ?? "en"} />
+  ) : (
+    <Editor mode={page.mode} welcome={page.welcome} strings={EDITOR_STRINGS[page.lang ?? "en"]} lang={page.lang ?? "en"} />
+  )}
   <div class="wrap-column prose-kn">
     <HowSteps title={page.howTitle} steps={page.steps} />
     {page.chart === "letters" && <LetterChart />}

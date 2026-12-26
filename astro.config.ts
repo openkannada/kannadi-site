@@ -44,6 +44,8 @@ const docs = buildsDocs()
 export default defineConfig({
   ...(site ? { site: site.href, base: site.pathname } : {}),
   trailingSlash: "always",
+  // Starlight turns on hover prefetch for every link, which a default-src 'none' page refuses and Firefox logs as an error.
+  prefetch: false,
   build: { format: "directory" },
   integrations: [...docs, agentFiles()],
   markdown: { syntaxHighlight: false, remarkPlugins: [remarkBaseLinks(site?.pathname ?? "/")] },

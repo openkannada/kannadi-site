@@ -17,20 +17,22 @@ interface Props {
   width?: "column" | "wide" | "prose";
   /** The brand line, on a page that is also a home. */
   tagline?: string | undefined;
+  /** Whether a tool page clamps its intro to 1 line with More on phones; a converter page shows it whole. */
+  clamp?: boolean;
 }
-const { page, illo = null, art = "reference", width = "column", tagline } = Astro.props;
+const { page, illo = null, art = "reference", width = "column", tagline, clamp = art === "tool" } = Astro.props;
 const compact = art === "tool";
 const moreId = `intro-more-${page.slug.replace(/\W/g, "-") || "home"}`;
 ---
-<div class:list={["page-hero", `wrap-${width}`, compact && "page-hero-tool"]}>
+<div class:list={["page-hero", `wrap-${width}`, compact && "page-hero-tool", clamp && "page-hero-clamp"]}>
   <PageTop page={page} />
   <div class:list={["hero", art === "reference" && "hero-reference"]}>
     <div class="hero-text">
       <h1 class="page-title">{page.h1}</h1>
-      {compact && <input type="checkbox" id={moreId} class="intro-toggle sr-only" data-md-skip />}
+      {clamp && <input type="checkbox" id={moreId} class="intro-toggle sr-only" data-md-skip />}
       <div class="intro-row">
         <p class="page-intro" set:html={withBase(page.intro)} />
-        {compact && (
+        {clamp && (
           <label for={moreId} class="intro-more" data-md-skip>
             <span class="intro-more-open">{SITE_STRINGS[page.lang ?? "en"].nav.more}</span>
             <span class="intro-more-close">{SITE_STRINGS[page.lang ?? "en"].nav.less}</span>
@@ -118,13 +120,13 @@ const moreId = `intro-more-${page.slug.replace(/\W/g, "-") || "home"}`;
     .page-hero-tool .page-title:lang(kn) {
       line-height: 1.6;
     }
-    .page-hero-tool .intro-row {
+    .page-hero-clamp .intro-row {
       display: flex;
       align-items: baseline;
       gap: 0.5rem;
       margin-top: 0.25rem;
     }
-    .page-hero-tool .page-intro {
+    .page-hero-clamp .page-intro {
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 1;
@@ -133,7 +135,7 @@ const moreId = `intro-more-${page.slug.replace(/\W/g, "-") || "home"}`;
       margin-top: 0;
       font-size: 0.9375rem;
     }
-    .page-hero-tool .intro-more {
+    .page-hero-clamp .intro-more {
       display: inline;
       flex: none;
       color: var(--primary);
@@ -149,10 +151,10 @@ const moreId = `intro-more-${page.slug.replace(/\W/g, "-") || "home"}`;
       outline-offset: 2px;
       border-radius: 4px;
     }
-    .page-hero-tool .intro-toggle {
+    .page-hero-clamp .intro-toggle {
       display: block;
     }
-    .page-hero-tool .intro-more:lang(kn) {
+    .page-hero-clamp .intro-more:lang(kn) {
       text-underline-offset: 0.5em;
     }
     .intro-more-close {
@@ -171,6 +173,11 @@ const moreId = `intro-more-${page.slug.replace(/\W/g, "-") || "home"}`;
     }
     .intro-toggle:checked ~ .intro-row .intro-more-close {
       display: inline;
+    }
+    .page-hero-tool:not(.page-hero-clamp) .page-intro {
+      margin-top: 0.25rem;
+      font-size: 1rem;
+      line-height: 1.55;
     }
     .page-hero-tool .page-tagline {
       margin-top: 0.25rem;

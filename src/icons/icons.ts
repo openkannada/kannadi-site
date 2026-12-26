@@ -15,6 +15,12 @@ export const ICONS = {
     use: "Open a file",
   },
   save: { d: "M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 19.5h15", use: "Save, download" },
+  upload: { d: "M12 15.5v-11M7.5 9 12 4.5 16.5 9M4.5 19.5h15", use: "Upload a file to convert" },
+  paste: {
+    d: "M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16M9.5 3h5a1 1 0 0 1 1 1v1.5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",
+    fill: "M6.5 5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5z",
+    use: "Paste",
+  },
   convert: { d: "M4 8.5h13.5L14 5M20 15.5H6.5l3.5 3.5", use: "Convert" },
   tools: { d: "M4 7h9m4 0h3M4 17h3m4 0h9M15 4.5v5M9 14.5v5", use: "More tools" },
   format: { d: "M6.5 16 12 4l5.5 12M8.3 12h7.4M5 20h14", use: "Format: headings, lists, bold" },

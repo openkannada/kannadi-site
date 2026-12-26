@@ -7,11 +7,15 @@ import { withBase } from "../lib/paths.ts";
 interface Props {
   faq: Faq[];
   lang?: Lang;
+  id?: string;
+  heading?: string;
+  lead?: string;
 }
-const { faq, lang = "en" } = Astro.props;
+const { faq, lang = "en", id = "faq-heading", heading = SITE_STRINGS[lang].faq, lead } = Astro.props;
 ---
-<section aria-labelledby="faq-heading">
-  <h2 id="faq-heading">{SITE_STRINGS[lang].faq}</h2>
+<section aria-labelledby={id}>
+  <h2 id={id}>{heading}</h2>
+  {lead && <p>{lead}</p>}
   <div class="faq">
     {faq.map((f) => (
       <details>

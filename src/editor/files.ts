@@ -41,7 +41,7 @@ export interface Converter {
 }
 
 /** What converts text already read, such as a paste. */
-type TextConverter = Pick<Converter, "convert" | "bestLayout" | "drawsKannadaDigits" | "syllableStarts">;
+export type TextConverter = Pick<Converter, "convert" | "bestLayout" | "drawsKannadaDigits" | "syllableStarts">;
 
 /** Segments ready to convert: each legacy one in a layout, and none that ends inside a syllable. */
 const ready = (segments: Segment[], { bestLayout, syllableStarts }: Pick<Converter, "bestLayout" | "syllableStarts">) =>
@@ -234,25 +234,34 @@ async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Pr
  * anything else. `unread` is set when a PDF had text the reader could not read.
  */
 export async function openFile(file: File, io: Converter): Promise<Joined & { unread?: boolean }> {
-  const { convert, decodeWindows1252, drawsKannadaDigits, readWord, readPdf } = io;
-  const join = (segments: Segment[]) => joinSegments(ready(fits(segments), io), convert);
+  const { segments, unread } = await fileSegments(file, io);
+  return { ...joinSegments(segments, io.convert), ...(unread ? { unread } : {}) };
+}
+
+/**
+ * A TXT, HTML, DOCX, DOC, RTF or PDF file as segments, each legacy one in the layout it reads best in, before any is
+ * converted. Throws NotText for anything else.
+ */
+export async function fileSegments(file: File, io: Omit<Converter, "convert">): Promise<{ segments: Segment[]; unread?: boolean }> {
+  const { decodeWindows1252, drawsKannadaDigits, readWord, readPdf } = io;
+  const read = (segments: Segment[]) => ready(fits(segments), io);
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
-  if (isWord(bytes, name)) return join(await readDocx(bytes, drawsKannadaDigits));
+  if (isWord(bytes, name)) return { segments: read(await readDocx(bytes, drawsKannadaDigits)) };
   const kind = notText(bytes);
-  if (kind === "doc" || kind === "rtf") return join(wordSegments(bytes, readWord));
+  if (kind === "doc" || kind === "rtf") return { segments: read(wordSegments(bytes, readWord)) };
   if (kind === "pdf") {
     const { segments, unread } = await pdfSegments(bytes, readPdf);
-    return { ...join(segments), ...(unread ? { unread } : {}) };
+    return { segments: read(segments), ...(unread ? { unread } : {}) };
   }
   if (kind) throw new NotText(kind);
   const text = unixLines(decodeBytes(bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;
-  if (own !== null) return join([{ text: own, legacy: false }]);
+  if (own !== null) return { segments: read([{ text: own, legacy: false }]) };
   if (name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
-    return join(htmlSegments(parseHtml(text), drawsKannadaDigits));
+    return { segments: read(htmlSegments(parseHtml(text), drawsKannadaDigits)) };
   }
-  return join(plainSegments(text));
+  return { segments: read(plainSegments(text)) };
 }
 
 /**

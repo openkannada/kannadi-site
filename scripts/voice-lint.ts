@@ -23,7 +23,8 @@ function visibleText(path: string): string {
   // A link's target is an address, not prose; markdown and llms.txt keep only the link text.
   if (!path.endsWith(".html")) return raw.replace(/\]\([^)\s]*\)/g, "]").replace(/https?:\/\/\S+/g, "");
   const { document } = parseHTML(raw);
-  for (const el of document.querySelectorAll("script, style, kbd, code")) el.remove();
+  // Text marked data-voice-skip is sample text in a legacy font's glyph codes, not prose.
+  for (const el of document.querySelectorAll("script, style, kbd, code, [data-voice-skip]")) el.remove();
   const attrs = [...document.querySelectorAll("[title], [aria-label], [placeholder], meta[name='description']")]
     .flatMap((el) => ["title", "aria-label", "placeholder", "content"].map((a) => el.getAttribute(a) ?? ""));
   return [document.body?.textContent ?? "", document.title, ...attrs].join("\n");

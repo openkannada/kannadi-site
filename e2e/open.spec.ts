@@ -41,6 +41,18 @@ test.describe("real formats", () => {
     await expect.poll(() => docText(page)).toBe(expected);
   });
 
+  test("a Word file in a font that cannot be read says which, and never that nothing needed converting", async ({ page }) => {
+    const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+    const note = "Some text in AkrutiOfficeKannada could not be read and was left as it was.";
+    await openFile(page, "order.docx", Buffer.from(await docx(`<w:p>${run(codes, "AkrutiOfficeKannada")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(codes);
+    await expect(page.locator("#toast-text")).toHaveText(`Opened order.docx. ${note}`);
+    await newDocument(page);
+    await openFile(page, "mixed.docx", Buffer.from(await docx(`<w:p>${run(NUDI, "Nudi 01 e")}${run(` ${codes}`, "AkrutiOfficeKannada")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(`${KANNADA} ${codes}`);
+    await expect(page.locator("#toast-text")).toContainText(note);
+  });
+
   for (const { font, typed, codes, kannada } of FONT_LINES) {
     test(`a Word file and a web page in ${font} open converted, with English kept`, async ({ page }) => {
       test.skip(isPhone(page), "The same code opens them on phones.");
@@ -156,17 +168,17 @@ test.describe("real formats", () => {
     const pdf = pdfFile(pageObjects(`BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (${shree}) Tj ET`));
     await openFile(page, "mixed.pdf", Buffer.from(pdf), "application/pdf");
     await expect.poll(() => docText(page)).toBe("ಕನ್ನಡ");
-    await expect(page.locator("#toast-text")).toHaveText(/mixed\.pdf.* The text in Shree-Kan-0851 could not be read and was left out\.$/);
+    await expect(page.locator("#toast-text")).toHaveText(/mixed\.pdf.* Some text in Shree-Kan-0851 could not be read and was left out\.$/);
   });
 
   test("a Word file marks a symbol it cannot show, and names a font it cannot read", async ({ page }) => {
     const symbols = `<w:r><w:sym w:font="Nudi 01 e" w:char="F050"/><w:sym w:font="Nudi 01 e" w:char="F0C0"/><w:sym w:font="Wingdings" w:char="F0FC"/></w:r>`;
     await openFile(page, "form.docx", Buffer.from(await docx(`<w:p>${run(NUDI, "Nudi 01 e")}${symbols}${run(" PÜ®Ü°vÜ", "Shree-Kan-0851")}</w:p>`)));
     await expect.poll(() => docText(page)).toBe(`${KANNADA}ಕ\uFFFD PÜ®Ü°vÜ`);
-    await expect(page.locator("#toast-text")).toHaveText(/form\.docx.* 1 glyph to check\. The text in Shree-Kan-0851 could not be read and was left as it was\.$/);
+    await expect(page.locator("#toast-text")).toHaveText(/form\.docx.* 1 glyph to check\. Some text in Shree-Kan-0851 could not be read and was left as it was\.$/);
     await newDocument(page);
     await openFile(page, "old.docx", Buffer.from(await docx(`<w:p>${run("PÜ®Ü°vÜ", "Shree-Kan-0851")}</w:p>`)));
-    await expect(page.locator("#toast-text")).toHaveText("Opened old.docx. The text in Shree-Kan-0851 could not be read and was left as it was.");
+    await expect(page.locator("#toast-text")).toHaveText("Opened old.docx. Some text in Shree-Kan-0851 could not be read and was left as it was.");
   });
 
   test("a web archive and a LibreOffice file open converted", async ({ page }) => {

@@ -19,6 +19,7 @@ import {
   PDF_READER_LOAD,
   unixLines,
   escapeMarkup,
+  isOldFont,
   type Joined,
   joinSegments,
   type Layout,
@@ -67,9 +68,9 @@ export function unreadNote({ unread, keptFonts = [], skippedFonts = [] }: Unread
     .join(" ");
 }
 
-/** The fonts of the segments' kept text that the converter has no table for. */
-function kept(segments: Segment[], { isLegacyFont }: FontNames): Unread {
-  const fonts = unreadFonts(segments, isLegacyFont);
+/** What of the segments' kept text the converter could not read. */
+function kept(segments: Segment[], names: FontNames): Unread {
+  const fonts = unreadFonts(segments, names);
   const keptFonts = fonts.filter(Boolean);
   return { ...(keptFonts.length ? { keptFonts } : {}), ...(keptFonts.length < fonts.length ? { unread: true } : {}) };
 }
@@ -290,7 +291,7 @@ export async function fileSegments(file: File, io: Omit<Converter, "convert">): 
   if (kind === "doc" || kind === "rtf") return read(wordSegments(bytes, readWord));
   if (kind === "pdf") {
     const { segments, unread, skippedFonts } = await pdfSegments(bytes, readPdf);
-    return { segments: ready(fits(segments), io), ...(unread ? { unread } : {}), ...(skippedFonts?.length ? { skippedFonts } : {}) };
+    return { ...read(segments), ...(unread ? { unread } : {}), ...(skippedFonts?.length ? { skippedFonts } : {}) };
   }
   if (kind) throw new NotText(kind);
   const pages = mhtPages(bytes);
@@ -327,12 +328,27 @@ export async function readText(file: File, decodeWindows1252: (bytes: Uint8Array
 }
 
 /** Pasted clipboard data as editor text, converting its legacy font text. */
-export function pasted(html: string, rawPlain: string, io: TextConverter): Joined {
-  const join = (segments: Segment[]) => joinSegments(ready(segments, io), io.convert);
+export function pasted(html: string, rawPlain: string, io: TextConverter): Joined & Unread {
+  const join = (segments: Segment[]) => ({ ...joinSegments(ready(segments, io), io.convert), ...kept(segments, io) });
   const plain = unixLines(rawPlain);
   if (html) {
     const segments = htmlSegments(parseHtml(html), io);
     if (segments.some((s) => s.legacy)) return join(segments);
+    const unread = kept(segments, io);
+    const old = (name = "") => isOldFont(name, io);
+    if (unread.keptFonts?.some(old)) {
+      // Old text is often left in an ordinary font such as Times, so it converts by its looks, a word split into runs as 1.
+      const texts: Segment[] = [];
+      for (const s of segments) {
+        const before = texts.at(-1);
+        if (old(s.font)) texts.push(s);
+        else if (before && !old(before.font) && !/\s$/.test(before.text) && !/^\s/.test(s.text)) before.text += s.text;
+        else texts.push({ text: s.text, legacy: false });
+      }
+      return join(texts.flatMap((s) => (old(s.font) ? [s] : lineSegments(s.text))));
+    }
+    const guessed = join(plainSegments(plain));
+    return guessed.converted ? guessed : { ...guessed, ...unread };
   }
   return join(plainSegments(plain));
 }

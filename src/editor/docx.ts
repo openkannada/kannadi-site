@@ -103,7 +103,7 @@ function readRels(xml: string): Map<string, string> {
 /** A w:b, w:i or w:u that is on: present, and not set to off. */
 const on = (attrs: Record<string, string>) => !/^(0|false|off|none)$/i.test(attrs["w:val"] ?? "");
 
-/** Reads the paragraphs of a DOCX file as segments, each marked with the layout of its run's legacy font, or false. */
+/** Reads the paragraphs of a DOCX file as segments, each with the layout or the name of its run's font. */
 export async function readDocx(bytes: Uint8Array, names: FontNames): Promise<Segment[]> {
   return (await readDocxRich(bytes, names)).segments;
 }

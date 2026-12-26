@@ -129,7 +129,7 @@ test("the fonts of each layout are the ones the converter knows", () => {
     assert.ok(fontLayout(name), name);
     assert.equal(legacyLayout(name), fontLayout(name), name);
   }
-  for (const name of ["Shree-Kan-0851", "Shree-Kan-08501", "SHREE-KAN7-0851", "SHREE-DEV7-0850", "Kannada MN", "NudiUni01e", "Shree-Kan-0850 Unicode", "Kan-Eng Unicode"]) {
+  for (const name of ["Shree-Kan-0851", "Shree-Kan-08501", "SHREE-KAN7-0851", "SHREE-KAN7-08501", "SHREE-KAN7-Shreenidhi-08501", "SHREE-DEV7-0850", "Kannada MN", "NudiUni01e", "Shree-Kan-0850 Unicode", "Kan-Eng Unicode"]) {
     assert.equal(legacyLayout(name), fontLayout(name), name);
   }
   assert.equal(legacyLayout("Arial, 'SHREE-KAN7-0850', serif"), "shree-lipi-7");
@@ -150,6 +150,34 @@ test("a Word file in each legacy font layout opens converted, whether a run or a
     assert.deepEqual([opened.layouts, opened.unknown], [[layout], []], font);
   }
 });
+
+test("a file names the fonts it could not read, and keeps their text as it was", async () => {
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const fonts = (font: string) => `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
+  const run = (text: string, font = "") => `<w:r>${font && fonts(font)}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const docx = async (body: string, style = "Old") =>
+    file(await writeZip([
+      ["word/document.xml", `<w:document ${w}><w:body>${body}</w:body></w:document>`],
+      ["word/styles.xml", `<w:styles ${w}><w:style w:type="paragraph" w:styleId="Old"><w:name w:val="Old"/>${fonts(style)}</w:style></w:styles>`],
+    ]), "paper.docx");
+  const codes = FONT_LINES.find((l) => l.layout === "shree-lipi-7")!.typed;
+  const styled = `<w:p><w:pPr><w:pStyle w:val="Old"/></w:pPr>${run(codes)}</w:p>`;
+  for (const font of ["SHREE-KAN7-0851", "AkrutiOfficeKannada"]) {
+    for (const body of [`<w:p>${run(codes, font)}</w:p>`, styled]) {
+      const opened = await openFile(await docx(body, font), io);
+      assert.deepEqual([opened.text, opened.converted, opened.keptFonts], [codes, 0, [font]], font);
+    }
+    const mixed = await docx(`<w:p>${run(NUDI, "Nudi 01 e")}${run(` ${codes}`, font)}</w:p>`);
+    for (const opened of [await openFile(mixed, io), await openRich(mixed, io)]) {
+      assert.deepEqual([opened!.text, opened!.keptFonts], [`ಕನ್ನಡ ನಾಡು ${codes}`, [font]], font);
+    }
+  }
+  const french = await openFile(await docx(`<w:p>${run("Où êtes-vous né ? À Orléans.", "Garamond")}${run(NUDI, "Nudi 01 e")}</w:p>`), io);
+  assert.deepEqual([french.keptFonts, french.unread], [undefined, undefined]);
+  const rtf = rtfFile(["Arial", "AkrutiOfficeKannada"], [[{ font: 1, text: "PÜ®Ü°vÜ ®ÜävÜá" }]]);
+  assert.equal((await openFile(file(rtf, "letter.rtf"), io)).unread, true, "the RTF reader does not give the name");
+});
+
 
 /** Text typed in 3 fonts, 2 of which draw Kannada digits at the ASCII digit codes, and what each converts to. */
 const DIGITS: [string, string, string][] = [
@@ -243,6 +271,10 @@ test("a PDF with text in a font that cannot be read opens the rest and says some
   const opened = await openFile(file(both, "mixed.pdf"), io);
   assert.equal(opened.text, "ಕನ್ನಡ");
   assert.deepEqual([opened.skippedFonts, opened.unread], [["Shree-Kan-0851"], undefined]);
+  const codes = "ÀÁÂÃ ÄÅÆÇ ÈÉÊË ÌÍÎÏ";
+  const other = pdfFile(pageObjects(`BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (${codes}) Tj ET`).map((o) => o.replace("Shree-Kan-0851", "OldKannada")));
+  const kept = await openFile(file(other, "other.pdf"), io);
+  assert.deepEqual([kept.text, kept.unread], [`ಕನ್ನಡ\n${codes}`, true], "codes that fit no layout, in a font the converter does not know");
   const lost = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F3 12 Tf 0 -14 Td (abc) Tj ET"));
   assert.equal((await openFile(file(lost, "lost.pdf"), io)).unread, true, "strings in a font the page does not define");
 });

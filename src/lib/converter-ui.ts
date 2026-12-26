@@ -1,6 +1,7 @@
 // The 2 boxes on a converter page: converts as you type or paste, opens files, copies, downloads, and hands the
 // text to the editor. The converter loads on the first touch of the boxes; the sample is in the page already.
 import type { ConverterBoxes } from "../content/pages.ts";
+import type { Unread } from "../editor/files.ts";
 import type { Convert, Joined, Segment } from "../editor/text.ts";
 import { fmt, type Lang, pageLang } from "../i18n/core.ts";
 import type { ConverterStrings } from "../i18n/converter.ts";
@@ -33,7 +34,7 @@ function load(): Promise<Loaded> {
 const LONG = 20_000;
 
 /** A file as opened, with what is said of it. */
-type Opened = { line: string; joined: Joined };
+type Opened = { line: string; joined: Joined & Unread };
 
 function wire(root: HTMLElement): void {
   let direction = root.dataset.direction as ConverterBoxes["direction"];
@@ -88,7 +89,7 @@ function wire(root: HTMLElement): void {
       say(S.loadFailed);
       return false;
     }
-    const k: BoxConverter = { ...m.k, pasted: m.files.pasted, nudiNotes: m.text.nudiNotes };
+    const k: BoxConverter = { ...m.k, pasted: m.files.pasted, unreadNote: (unread) => m.files.unreadNote(unread, m.S.files), nudiNotes: m.text.nudiNotes };
     const html = htmlFor(input.value, clip);
     const r = convertBox(direction, input.value, k, S, lang, { html, ...(opened ? { opened: opened.joined } : {}) });
     result = r.text;
@@ -296,16 +297,17 @@ function wire(root: HTMLElement): void {
     }
     try {
       const { segments, ...unread } = await m.files.fileSegments(file, m.k);
-      const line = [fmt(S.opened, { name: file.name }), m.files.unreadNote(unread, m.S.files)].filter(Boolean).join(" ");
+      const line = fmt(S.opened, { name: file.name });
       const raw = segments.map((s: Segment) => s.text).join("");
       const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
       take(raw, {
         clip: { html: "", plain: "" },
-        opened: direction === "to-unicode" ? { line, joined: m.text.joinSegments(segments, convert) } : null,
+        opened: direction === "to-unicode" ? { line, joined: { ...m.text.joinSegments(segments, convert), ...unread } } : null,
         source: file.name,
       });
       clearTimeout(timer);
-      await run(line);
+      // The converter's own line names the fonts of a file it converts.
+      await run(opened ? line : [line, m.files.unreadNote(unread, m.S.files)].filter(Boolean).join(" "));
     } catch (e) {
       const notText = e instanceof m.files.NotText ? m.S.files.notText[e.kind] : undefined;
       say(notText ? fmt(notText, { name: file.name }) : fmt(m.S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : String(e) }));

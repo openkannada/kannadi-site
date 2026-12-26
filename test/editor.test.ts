@@ -11,21 +11,22 @@ import {
   convertPlan,
   countWords,
   diff,
-  escapeMarkup,
-  joinSegments,
   docFont,
+  escapeMarkup,
   fontSegment,
-  unreadFonts,
+  joinSegments,
   LAYOUTS,
-  resolveAuto,
   looksLegacy,
   notText,
   nudiNotes,
+  resolveAuto,
   shiftAnchors,
   shiftRanges,
+  unreadFonts,
 } from "../src/editor/text.ts";
 import { readZip, writeZip } from "../src/editor/zip.ts";
 import { EDITOR_EN } from "../src/i18n/editor.en.ts";
+import { FONT_LINES } from "./font-lines.ts";
 
 // Karnataka RDPR page, Dec 2002, BRH Kannada:
 // https://web.archive.org/web/20021227171554/http://www.kar.nic.in:80/rdpr/kan-www/Schemes/Chapter-1/Matter/1_2(M).htm
@@ -44,7 +45,7 @@ test("legacy text is told apart from English and Unicode Kannada", () => {
 // A font list small enough to read here; test/open.test.ts checks the site against the converter's own.
 const names = {
   fontLayout: (name) => (/^(BRH Kannada|Nudi 01 [ek])$/.test(name) ? "nudi" : /^AkrutiKndPadma(Demi)?$/.test(name) ? "akruti" : undefined),
-  isLegacyFont: (name) => name.startsWith("Shree-Kan"),
+  isLegacyFont: (name) => /^Shree-Kan-\d/.test(name),
   drawsKannadaDigits: (name) => name.endsWith("k"),
 };
 
@@ -52,7 +53,7 @@ test("a font-family list stands for its first font the converter reads, or its f
   assert.deepEqual(docFont("Arial, 'Nudi 01 k'", names), { name: "Nudi 01 k", layout: "nudi", legacy: true, kannadaDigits: true });
   assert.deepEqual(docFont('Arial, "Shree-Kan-0851"', names), { name: "Shree-Kan-0851", layout: null, legacy: true, kannadaDigits: false });
   assert.deepEqual(docFont("Arial, serif", names), { name: "Arial", layout: null, legacy: false, kannadaDigits: false });
-  for (const none of ["", " , ", "inherit", null, undefined]) assert.equal(docFont(none, names), null);
+  for (const none of ["", " , ", "inherit", "revert-layer", "unset !important", null, undefined]) assert.equal(docFont(none, names), null);
 });
 
 test("symbol codes read as their glyphs in a legacy font, and are marked in any other", () => {
@@ -64,21 +65,59 @@ test("symbol codes read as their glyphs in a legacy font, and are marked in any 
 
 test("fonts the converter cannot read are named, most text first, and other fonts are not", () => {
   const segment = (font, text) => ({ text, legacy: false, font });
-  const isLegacy = names.isLegacyFont;
-  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ")], isLegacy), ["Shree-Kan-0851"], "a known legacy font, however short its text");
-  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "12 - .")], isLegacy), [], "digits and stops read as they are");
-  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ"), segment("BAkshara1", NUDI)], isLegacy), ["BAkshara1", "Shree-Kan-0851"]);
-  assert.deepEqual(unreadFonts([segment("Arial", "Señor Müller’s “naïve” résumé — déjà vu"), segment("Webdings", "ÀÀÀÀÀÀÀÀÀÀÀÀ")], isLegacy), []);
-  assert.deepEqual(unreadFonts([{ text: NUDI, legacy: false }, { text: "Plain English with no font.", legacy: false }], isLegacy), [""]);
-  assert.deepEqual(unreadFonts([{ text: NUDI, legacy: "nudi" }], isLegacy), [], "converted text is not unread");
+  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ")], names), ["Shree-Kan-0851"], "a known legacy font, however short its text");
+  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "12 - .")], names), [], "digits and stops read as they are");
+  assert.deepEqual(unreadFonts([segment("Shree-Kan-0851", "PÜ"), segment("BAkshara1", NUDI)], names), ["BAkshara1", "Shree-Kan-0851"]);
+  assert.deepEqual(unreadFonts([segment("Arial", "Señor Müller’s “naïve” résumé — déjà vu"), segment("Webdings", "ÀÀÀÀÀÀÀÀÀÀÀÀ")], names), []);
+  assert.deepEqual(unreadFonts([{ text: NUDI, legacy: false }, { text: "Plain English with no font.", legacy: false }], names), [""]);
+  assert.deepEqual(unreadFonts([{ text: NUDI, legacy: "nudi" }], names), [], "converted text is not unread");
 });
 
 test("the note on unread text says what became of it, and names 3 fonts at most", () => {
   const note = (unread) => unreadNote(unread, EDITOR_EN.files);
   assert.equal(note({}), "");
-  assert.equal(note({ keptFonts: ["Shree-Kan-0851"] }), "The text in Shree-Kan-0851 could not be read and was left as it was.");
-  assert.equal(note({ skippedFonts: ["A", "B"], unread: true }), "The text in A, B could not be read and was left out. Some text in the file could not be read.");
-  assert.equal(note({ keptFonts: ["A", "B", "C", "D"] }), "The text in A, B, C, ... could not be read and was left as it was.");
+  assert.equal(note({ keptFonts: ["Shree-Kan-0851"] }), "Some text in Shree-Kan-0851 could not be read and was left as it was.");
+  assert.equal(note({ skippedFonts: ["A", "B"], unread: true }), "Some text in A, B could not be read and was left out. Some text in the file could not be read.");
+  assert.equal(note({ keptFonts: ["A", "B", "C", "D"] }), "Some text in A, B, C, ... could not be read and was left as it was.");
+});
+
+test("a font list that starts with no font's name gives none to show", () => {
+  const name = (family: string) => docFont(family, names)?.name;
+  for (const f of ["initial", "var(--body), Arial", "sans-serif", "Serif !important", "-apple-system, Arial"]) assert.equal(name(f), "", f);
+  assert.equal(name('"AkrutiOfficeKannada" !important'), "AkrutiOfficeKannada");
+  assert.equal(name(" , "), undefined);
+});
+
+test("a font with no table is named when its text reads as glyph codes, and never for accents", () => {
+  const kept = (font: string, text: string) => ({ text, legacy: false as const, font });
+  const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+  assert.deepEqual(unreadFonts([kept("Times", codes), kept("AkrutiOfficeKannada", codes.repeat(2)), kept("Arial", "Class 10")], names), ["AkrutiOfficeKannada", "Times"], "most text first");
+  assert.deepEqual(unreadFonts([{ text: `Government of Karnataka, Education Department\n${codes}`, legacy: false }], names), [""], "a line in a font the document does not name");
+  assert.deepEqual(unreadFonts([{ ...kept("Nudi 01 e", codes), legacy: "nudi" }], names), [], "text that converts");
+  const ordinary = [
+    "Où êtes-vous né ? À Orléans, l'été dernier, l'élève a été reçue à l'école.",
+    "Die Größe der Straße überraschte Jürgen Müßig; schöne Grüße aus Österreich!",
+    "Þórður á Ísafirði á ærið æðisgengið ævintýri að baki.",
+    "Người Việt Nam đã đến Đà Nẵng để gặp gỡ bạn bè.",
+    "São João é a mais bela canção; não há coração são.",
+    "Året då Åsa åkte över Öresund, åäö ÅÄÖ.",
+    "£100 – 25°C ± 2° • «oui» © 2026 ® ½ ¼ ¾",
+    "±×÷¼½¾ ¹²³",
+    "«Là…»\n«Où…»\n«Ré…»\n«Dès…»",
+    "ಕನ್ನಡ ನಾಡು",
+  ];
+  for (const text of ordinary) assert.deepEqual(unreadFonts([kept("Arial", text)], names), [], text);
+  // A PDF saved as a Word file can put the accented letters of French text in a font of their own.
+  const accents = ["é", "è", "à", "ê", "ç", "ù", "î", "éé", "ëî", "été"].flatMap((a) => [kept("Garamond-Accents", a), kept("Garamond", " mot ")]);
+  assert.deepEqual(unreadFonts([...accents, ...accents], names), []);
+  const labels = ["ação", "Küçük", "KÜÇÜK", "Üçüncü", "à ré", "Größe"].map((l) => kept("Arial", `${l}\n`));
+  assert.deepEqual(unreadFonts(labels, names), [], "short labels, such as a table's");
+  assert.deepEqual(unreadFonts([kept("Times", `Vowel signs: ${codes.slice(0, 5)} and other letters`)], names), [], "a few codes in a line of English");
+  assert.deepEqual(unreadFonts([kept("AkrutiOfficeKannada", "PÜ®Ü°vÜ"), kept("Akruti Office", "Class 10\n“…”")], names), ["AkrutiOfficeKannada"], "a short heading in a font of a known maker");
+  assert.deepEqual(unreadFonts([kept("Shree-Kan-Uni", "PÜ®Ü°vÜ"), kept("Shree Devanagari 714", "PÜ®Ü°vÜ")], names), [], "Unicode fonts of theirs");
+  for (const { typed, font } of FONT_LINES) assert.deepEqual(unreadFonts([kept("Old", typed)], names), ["Old"], font);
+  // Word can split a line at any letter.
+  assert.deepEqual(unreadFonts([..."ÃæçñÜÃÜá"].map((c) => kept("Times", c)), names), ["Times"], "a run for each letter");
 });
 
 test("diff finds the single edit", () => {
@@ -109,16 +148,16 @@ test("plain text that needs no conversion is kept exactly", () => {
   const convert = () => assert.fail("nothing to convert");
   const bestLayout = () => assert.fail("nothing to judge");
   for (const text of ["    indented code\n\n\n\nend ", "ಕನ್ನಡ  ನಾಡು\n\t", " "]) {
-    assert.deepEqual(pasted("", text, { convert, bestLayout }), { text, unknown: [], converted: 0, layouts: [] });
+    assert.deepEqual(pasted("", text, { ...names, convert, bestLayout }), { text, unknown: [], converted: 0, layouts: [] });
   }
 });
 
 test("Windows and old Mac line endings become the editor's 1 line break, in pastes and files", async () => {
   const convert = () => assert.fail("nothing to convert");
   const bestLayout = () => assert.fail("nothing to judge");
-  assert.equal(pasted("", "ಒಂದು\r\nಎರಡು\rಮೂರು\n", { convert, bestLayout }).text, "ಒಂದು\nಎರಡು\nಮೂರು\n");
+  assert.equal(pasted("", "ಒಂದು\r\nಎರಡು\rಮೂರು\n", { ...names, convert, bestLayout }).text, "ಒಂದು\nಎರಡು\nಮೂರು\n");
   const file = new File([new TextEncoder().encode("ಒಂದು\r\nಎರಡು\r\n")], "crlf.txt");
-  const opened = await openFile(file, { convert, bestLayout, decodeWindows1252: () => assert.fail("UTF-8") });
+  const opened = await openFile(file, { ...names, convert, bestLayout, decodeWindows1252: () => assert.fail("UTF-8") });
   assert.equal(opened.text, "ಒಂದು\nಎರಡು\n");
 });
 
@@ -147,7 +186,7 @@ test("HTML saved by the editor opens with every line, blank line and space as ty
   try {
     const text = "ಮೊದಲ ಸಾಲು\n\n\nಎರಡು  ಸ್ಪೇಸ್   ಇಲ್ಲಿ\n  ಮುಂದೆ ಸ್ಪೇಸ್\n<a & b>\n";
     const blob = await exportBlob(text, "html", "t");
-    const io = { convert: () => assert.fail("nothing to convert"), bestLayout: () => assert.fail("nothing to judge"), decodeWindows1252: () => assert.fail("UTF-8") };
+    const io = { ...names, convert: () => assert.fail("nothing to convert"), bestLayout: () => assert.fail("nothing to judge"), decodeWindows1252: () => assert.fail("UTF-8") };
     const opened = await openFile(new File([await blob.arrayBuffer()], "t.html"), io);
     assert.equal(opened.text, text);
   } finally {
@@ -305,6 +344,13 @@ test("docx runs carry the layout of their font", async () => {
     { text: "dâ}â", legacy: "akruti" },
     { text: "Hi", legacy: false, font: "Arial" },
   ]);
+});
+
+test("a docx run whose 2 Latin fonts differ converts by the one with a layout", async () => {
+  const mixed = (ascii: string, hAnsi: string) => `<w:p><w:r><w:rPr><w:rFonts w:ascii="${ascii}" w:hAnsi="${hAnsi}"/></w:rPr><w:t>PÀ</w:t></w:r></w:p>`;
+  for (const fonts of [["Arial", "Nudi 01 e"], ["Nudi 01 e", "Arial"]] as const) {
+    assert.deepEqual(await readDocx(await docx(mixed(...fonts), ""), names), [{ text: "PÀ", legacy: "nudi" }]);
+  }
 });
 
 test("docx runs are legacy by run font, character style, paragraph style or default", async () => {
@@ -692,7 +738,7 @@ test("HTML saved by the editor and then edited elsewhere is read like any other 
   const saved = globalThis.DOMParser;
   globalThis.DOMParser = DOMParser;
   try {
-    const io = { convert: () => assert.fail("nothing to convert"), bestLayout: () => assert.fail("nothing to judge"), decodeWindows1252: () => assert.fail("UTF-8") };
+    const io = { ...names, convert: () => assert.fail("nothing to convert"), bestLayout: () => assert.fail("nothing to judge"), decodeWindows1252: () => assert.fail("UTF-8") };
     const page = (body) => `<!doctype html><html><head><meta name="generator" content="kannadi"></head><body>${body}</body></html>`;
     const open = async (body) => (await openFile(new File([page(body)], "edited.html"), io)).text;
     assert.equal(await open("<p>ಒಂದು<br>ಎರಡು</p>"), "ಒಂದು\nಎರಡು");

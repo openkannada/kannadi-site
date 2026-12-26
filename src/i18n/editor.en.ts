@@ -201,8 +201,8 @@ export const EDITOR_EN = {
     /** After opening a PDF with some text in fonts or on pages that could not be read. */
     unread: "Some text in the file could not be read.",
     /** Fonts with no table, such as Shree-Kan-0851: their text stays as its codes, or is left out of a PDF's text. */
-    keptFonts: "The text in {fonts} could not be read and was left as it was.",
-    skippedFonts: "The text in {fonts} could not be read and was left out.",
+    keptFonts: "Some text in {fonts} could not be read and was left as it was.",
+    skippedFonts: "Some text in {fonts} could not be read and was left out.",
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {

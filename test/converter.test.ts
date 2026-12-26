@@ -5,17 +5,21 @@ import { test } from "node:test";
 
 import { ALL_PAGES, type ToolPage } from "../src/content/pages.ts";
 import { CONVERTERS } from "../src/content/converters.ts";
-import { pasted } from "../src/editor/files.ts";
+import { pasted, unreadNote } from "../src/editor/files.ts";
 import { bestLayout, convertLegacy, drawsKannadaDigits, fontLayout, isLegacyFont, syllableStarts, toNudi } from "../src/editor/kannadi.ts";
 import { nudiNotes } from "../src/editor/text.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { CONVERTER_EN } from "../src/i18n/converter.ts";
+import { EDITOR_EN } from "../src/i18n/editor.en.ts";
 import { type BoxConverter, convertBox, convertedEnglish, downloadName, markedHtml, turned } from "../src/lib/convert-box.ts";
 
 globalThis.Node ??= { TEXT_NODE: 3, ELEMENT_NODE: 1 } as typeof Node;
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
 
-const k: BoxConverter = { convertLegacy, bestLayout, drawsKannadaDigits, fontLayout, isLegacyFont, syllableStarts, toNudi, pasted, nudiNotes };
+const k: BoxConverter = {
+  convertLegacy, bestLayout, drawsKannadaDigits, fontLayout, isLegacyFont, syllableStarts, toNudi, pasted, nudiNotes,
+  unreadNote: (unread) => unreadNote(unread, EDITOR_EN.files),
+};
 const box = (direction: "to-unicode" | "to-nudi", text: string, html = "") => convertBox(direction, text, k, CONVERTER_EN, "en", { html });
 // The Kannada drafts too, so their samples are checked before they are read.
 const converterPages = ALL_PAGES.filter((p): p is ToolPage & { converter: NonNullable<ToolPage["converter"]> } => p.kind === "tool" && !!p.converter);
@@ -51,6 +55,33 @@ test("text pasted from Word converts by its fonts, so English in another font st
     const html = '<html><body><!--StartFragment--><p><span style="font-family:Nudi 01 e">PÀ£ÀßqÀ</span> <span style="font-family:Arial">Karnataka</span></p><!--EndFragment--></body></html>';
     const byFonts = box("to-unicode", "PÀ£ÀßqÀ Karnataka", html);
     assert.deepEqual([byFonts.text, byFonts.status, byFonts.fonts], ["ಕನ್ನಡ Karnataka", "", true]);
+    const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+    const unread = box("to-unicode", `PÀ£ÀßqÀ ${codes}`, `<html><body><p><font face="Nudi 01 e">PÀ£ÀßqÀ</font> <font face="SHREE-KAN7-0851">${codes}</font></p></body></html>`);
+    assert.deepEqual([unread.text, unread.status], [`ಕನ್ನಡ ${codes}`, "Some text in SHREE-KAN7-0851 could not be read and was left as it was."]);
+    const said = (font: string) => `Some text in ${font} could not be read and was left as it was.`;
+    const alone = box("to-unicode", codes, `<html><body><p><font face="AkrutiOfficeKannada">${codes}</font></p></body></html>`);
+    assert.deepEqual([alone.text, alone.status], [codes, said("AkrutiOfficeKannada")], "never guessed at");
+    const known = pasted(`<html><body><p><font face="KN-Old">${codes}</font></p></body></html>`, codes, { ...k, isLegacyFont: (name) => name === "KN-Old", convert: () => assert.fail("nothing to convert") });
+    assert.deepEqual([known.text, known.keptFonts], [codes, ["KN-Old"]], "a font only the converter knows is old");
+    const page = box("to-unicode", codes, `<html><head><style>body { font-family: SHREE-KAN7-0851 }</style></head><body><p>${codes}</p></body></html>`);
+    assert.deepEqual([page.text, page.status], [codes, said("SHREE-KAN7-0851")], "a font set for the whole page");
+    const blank = box("to-unicode", "PÀ£ÀßqÀ £ÁqÀÄ", '<html><body><p><font face="Nudi 01 e">PÀ£ÀßqÀ <font face="">£ÁqÀÄ</font></font></p></body></html>');
+    assert.equal(blank.text, "ಕನ್ನಡ ನಾಡು", "a blank font name leaves the font around it");
+    const english = "Government of Karnataka, Department of School Education: ";
+    const mixed = box("to-unicode", english + codes, `<html><body><p>${english}<font face="Old Font">${codes}</font></p></body></html>`);
+    assert.deepEqual([mixed.text, mixed.status], [english + codes, said("Old Font")]);
+    const nudi = "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è";
+    const guessed = box("to-unicode", nudi, `<html><body><p><font face="Times">${nudi}</font></p></body></html>`);
+    assert.deepEqual([guessed.text, guessed.status], ["ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ", ""], "Nudi text left in an ordinary font still converts");
+    const both = box("to-unicode", `${nudi} ${codes}`, `<html><body><p><font face="Times">${nudi}</font> <font face="AkrutiOfficeKannada">${codes}</font></p></body></html>`);
+    assert.deepEqual([both.text, both.status], [`ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ${codes}`, said("AkrutiOfficeKannada")]);
+    const letters = [...nudi].map((c, i) => (i % 2 ? `<b>${c}</b>` : c)).join("");
+    const split = box("to-unicode", `${nudi} ${codes}`, `<html><body><p><font face="Times">${letters}</font> <font face="AkrutiOfficeKannada">${codes}</font></p></body></html>`);
+    assert.equal(split.text, both.text, "a run for each letter");
+    for (const [words, gap] of [["Department of Education", "</font> "], ["Government of Karnataka order", " </font>"]] as const) {
+      const three = box("to-unicode", `${nudi} ${words} ${codes}`, `<html><body><p><font face="Times">${nudi}${gap}${words} <font face="AkrutiOfficeKannada">${codes}</font></p></body></html>`);
+      assert.equal(three.text, `ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ${words} ${codes}`, "English on the same line");
+    }
     const digits = box("to-unicode", "PÀ£ÁðlPÀ 2026", '<html><body><p><font face="Nudi 01 e">PÀ£Á</font><font face="Nudi 01 k">ðlPÀ 2026</font></p></body></html>');
     assert.equal(digits.text, "ಕರ್ನಾಟಕ ೨೦೨೬", "a word in 2 fonts converts whole, and the k font's digits are Kannada");
     const plain = box("to-unicode", "PÀ£ÀßqÀ £ÁqÀÄ £ÀÄr PÀ£ÀßqÀ Karnataka");

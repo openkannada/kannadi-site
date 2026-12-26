@@ -4,6 +4,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { CONVERTER_EN } from "../src/i18n/converter.ts";
+import { EDITOR_EN } from "../src/i18n/editor.en.ts";
 import { pageObjects, pdfFile } from "../test/pdf-files.ts";
 import { docx, ENGINE, NEXT, run, test } from "./editor.ts";
 
@@ -205,12 +206,21 @@ test("English in plain Nudi text gets a note, and so does Nudi lost among Englis
   await expect(status(page)).toHaveText(CONVERTER_EN.mixed);
 });
 
+test("a Word file names the font it could not read, and leaves its text as it was", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+  const file = await docx(`<w:p>${run("PÀ£ÀßqÀ ", "Nudi 01 e")}${run(codes, "SHREE-KAN7-0851")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "paper.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText(`ಕನ್ನಡ ${codes}`);
+  await expect(status(page)).toHaveText(`Opened paper.docx. ${EDITOR_EN.files.keptFonts.replace("{fonts}", "SHREE-KAN7-0851")}`);
+});
+
 test("a PDF with text that could not be read says so", async ({ page }) => {
   await page.goto("/nudi-to-unicode/");
   const pdf = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0) Tj ET"));
   await page.locator(".conv-file").setInputFiles({ name: "mixed.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
   await expect(output(page)).toHaveText("ಕನ್ನಡ");
-  await expect(status(page)).toHaveText("Opened mixed.pdf. The text in Shree-Kan-0851 could not be read and was left out.");
+  await expect(status(page)).toHaveText("Opened mixed.pdf. Some text in Shree-Kan-0851 could not be read and was left out.");
   // Its readable text converts the same without its fonts, so the box stays editable.
   await expectLocked(page, false);
 });
@@ -221,7 +231,7 @@ test("a file in a font with no table names the font, and marks its symbols", asy
   await page.locator(".conv-file").setInputFiles({ name: "form.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
   await expect(output(page)).toHaveText("ಕನ್ನಡ\uFFFD PÜ®Ü°vÜ");
   await expect(output(page).locator("mark")).toHaveText("\uFFFD");
-  await expect(status(page)).toHaveText(`Opened form.docx. The text in Shree-Kan-0851 could not be read and was left as it was. ${CONVERTER_EN.marked.one!.replace("{n}", "1")}`);
+  await expect(status(page)).toHaveText(`Opened form.docx. Some text in Shree-Kan-0851 could not be read and was left as it was. ${CONVERTER_EN.marked.one!.replace("{n}", "1")}`);
 });
 
 test("Paste and Clear replace the text as edits that undo brings back", async ({ page }) => {

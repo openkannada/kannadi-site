@@ -39,7 +39,7 @@ const BIOS = [
 /** Facts with the page that shows each one. */
 const FACTS = [
   {
-    fact: "kannadi converts text typed in the legacy fonts Nudi, Baraha, Nudi B-Akshara, Kan-Eng, Akruti, Shree-Lipi and Shree-Lipi 7 to Unicode.",
+    fact: "The kannadi editor converts text typed in the legacy fonts Nudi, Baraha, Nudi B-Akshara, Kan-Eng, Akruti, Shree-Lipi and Shree-Lipi 7 to Unicode.",
     source: KANNADI,
     label: "kannadi README",
   },
@@ -139,7 +139,7 @@ const PRESS_KN: Press = {
     },
   ],
   facts: [
-    { fact: "ನುಡಿ, ಬರಹ, ನುಡಿ ಬಿ-ಅಕ್ಷರ, ಕನ್-ಇಂಗ್, ಆಕೃತಿ, ಶ್ರೀಲಿಪಿ ಮತ್ತು ಶ್ರೀಲಿಪಿ 7 ಎಂಬ ಹಳೆಯ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಪಠ್ಯವನ್ನು ಕನ್ನಡಿ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ.", source: KANNADI, label: "ಕನ್ನಡಿ README" },
+    { fact: "ನುಡಿ, ಬರಹ, ನುಡಿ ಬಿ-ಅಕ್ಷರ, ಕನ್-ಇಂಗ್, ಆಕೃತಿ, ಶ್ರೀಲಿಪಿ ಮತ್ತು ಶ್ರೀಲಿಪಿ 7 ಎಂಬ ಹಳೆಯ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಪಠ್ಯವನ್ನು ಕನ್ನಡಿ ಸಂಪಾದಕ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ.", source: KANNADI, label: "ಕನ್ನಡಿ README" },
     { fact: "2002ರ 31 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಿಂದ ತೆಗೆದ 207 ಸಾಲುಗಳ ಮಾನದಂಡ ಸಂಗ್ರಹದಲ್ಲಿ, ನುಡಿ ಮತ್ತು ಬರಹದ ಎಲ್ಲ 207 ಸಾಲುಗಳು ಪರಿವರ್ತಕದ ಪರಿಶೀಲಿತ ಔಟ್‌ಪುಟ್‌ಗೆ ಹೊಂದುತ್ತವೆ, ಮತ್ತು 1 ಸಾಲನ್ನು ಗುರುತಿಸಲಾಗಿದೆ. 100 ಸಾಲುಗಳನ್ನು ಕನ್ನಡ ಓದುಗರೊಬ್ಬರು ಪರಿಶೀಲಿಸುವ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
     { fact: "ಯೂನಿಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ನುಡಿಗೆ: ಗ್ಲಿಫ್ ಆಯ್ಕೆಗಳನ್ನು 2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳನ್ನು ಬಳಸಿ ಪರಿವರ್ತಕವನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ; ಅವುಗಳಲ್ಲಿ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಂತೆಯೇ ಬರುತ್ತವೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
     { fact: "ಆಕೃತಿ: 33 ಕರ್ನಾಟಕ ಕಾಯ್ದೆ ಮತ್ತು ಅಧ್ಯಾದೇಶಗಳು ಹಾಗೂ 2 ಬಜೆಟ್ ದಾಖಲೆಗಳ 908,075 ಗ್ಲಿಫ್‌ಗಳಲ್ಲಿ 6 ಅಪರಿಚಿತ ಗ್ಲಿಫ್‌ಗಳು ಮತ್ತು 15 ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ಮೂಲ ಪುಟದೊಂದಿಗೆ ಓದಿ ನೋಡಲಾಗಿದೆ.", source: `${KANNADI}/blob/main/docs/akruti.md`, label: "ಆಕೃತಿ ಟಿಪ್ಪಣಿಗಳು" },

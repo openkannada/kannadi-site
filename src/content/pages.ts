@@ -384,7 +384,7 @@ export const ALL_PAGES: Page[] = [
     name: "Nudi to Unicode",
     title: "Nudi to Unicode converter: Kannada ASCII to Unicode online",
     description:
-      "Convert Nudi and Baraha Kannada ASCII text to Unicode as you type, or upload a Word or PDF file. Glyphs with no Kannada letter are marked, and files stay with you.",
+      "Convert Nudi and Baraha Kannada ASCII to Unicode as you type, or upload a Word or PDF file. Glyphs with no Kannada letter are marked, and files stay with you.",
     h1: "Nudi to Unicode converter",
     intro:
       'Convert Nudi text, the Kannada ASCII that shows as <code>PÀ£ÀßqÀ</code>, to Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span>, which reads the same on every phone and website.',
@@ -397,7 +397,7 @@ export const ALL_PAGES: Page[] = [
       reverse: "unicode-to-nudi",
       aka: ["Kannada ASCII to Unicode converter", "Nudi converter", "Nudi font to Unicode converter"],
       measured: {
-        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and back, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and then to Nudi again, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },
@@ -460,7 +460,7 @@ export const ALL_PAGES: Page[] = [
       reverse: "nudi-to-unicode",
       aka: ["Kannada Unicode to ASCII converter", "Unicode to Nudi font converter", "Unicode to Baraha converter"],
       measured: {
-        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and back, 9,029 of them match what was typed, byte for byte.",
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and then to Nudi again, 9,029 of them match what was typed, byte for byte.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },
@@ -510,7 +510,7 @@ export const ALL_PAGES: Page[] = [
       result: "ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ಶಿಕ್ಷಕರಿಗೆ ತರಬೇತಿ ನೀಡುವುದು.",
       aka: ["BRH Kannada to Unicode converter", "Baraha ANSI to Unicode converter"],
       measured: {
-        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and back, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
+        text: "We used 9,047 words typed on 35 Karnataka government pages in 2002 to set up this converter. Converted to Unicode and then to Baraha again, 9,029 of them match what was typed, byte for byte. This doesn't check that every Unicode letter is right.",
         method: "https://github.com/openkannada/kannadi/blob/main/docs/legacy-converter.md#unicode-to-legacy",
       },
     },

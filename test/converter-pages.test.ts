@@ -135,7 +135,7 @@ test("each measured result matches the library's stored result, and says the wor
     }
     assert.ok(text.includes(page.lang === "kn" ? kannada : english), `${page.slug}: ${text}`);
     assert.ok(text.includes(exact!), `${page.slug}: ${text}`);
-    assert.ok(text.includes(page.lang === "kn" ? `ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿ ಮತ್ತೆ ಹಿಂದಕ್ಕೆ ತಂದಾಗ, ಅವುಗಳಲ್ಲಿ ${exact} ಪದಗಳು` : `Converted to Unicode and back, ${exact} of them match what was typed, byte for byte.`), `${page.slug} says it is a round trip`);
+    assert.ok(text.includes(page.lang === "kn" ? `ಯೂನಿಕೋಡ್‌ಗೆ ಪರಿವರ್ತಿಸಿ ಮತ್ತೆ ಹಿಂದಕ್ಕೆ ತಂದಾಗ, ಅವುಗಳಲ್ಲಿ ${exact} ಪದಗಳು` : `Converted to Unicode and then to ${page.slug.startsWith("baraha") ? "Baraha" : "Nudi"} again, ${exact} of them match what was typed, byte for byte.`), `${page.slug} says it is a round trip`);
     // Going to Unicode, the round trip leaves the Unicode itself unproven, so those pages say so.
     assert.equal(text.includes(unproven[page.lang ?? "en"]), page.converter.direction === "to-unicode", `${page.slug}: ${text}`);
   }

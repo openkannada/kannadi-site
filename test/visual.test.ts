@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { PAGES } from "../src/content/pages.ts";
 import { ICONS } from "../src/icons/icons.ts";
 import { TILE_LETTERS, illustrationFor, tileLayout } from "../src/lib/illustrations.ts";
-import { MAX_CLS, PHONES, SHEET_TOP_MAX, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, menuProblems, misaligned, phoneProblems, printProblems, tileProblems } from "../src/lib/layout.ts";
+import { MAX_CLS, PHONES, SHEET_TOP_MAX, SHEETS_MAX, TILE_MARGIN, WIDTHS, frameDrift, isClipped, layoutProblems, menuProblems, misaligned, phoneProblems, printProblems, tileProblems } from "../src/lib/layout.ts";
 import { watchInView } from "../src/lib/inview.ts";
 import { iconsPage } from "../scripts/icons.ts";
 
@@ -69,7 +69,13 @@ test("tool and project pages get the illustration of their tool, and reference p
 test("tiles of single letters stand in 1 row, and tiles of words in 2 rows of wider tiles", () => {
   for (const letters of [TILE_LETTERS, ["ಕ್ಕ", "ತ್ತ", "ನ್ನ", "ಲ್ಲ"], ["೧", "೨", "೩", "೪"]]) assert.deepEqual(tileLayout(letters).map((t) => [t.y, t.width, t.words]), Array(4).fill([74, 56, false]));
   assert.deepEqual(tileLayout(["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"]).map((t) => [t.x, t.y, t.width, t.words]), [[36, 54, 120, true], [164, 54, 120, true], [36, 124, 120, true], [164, 124, 120, true]]);
-  assert.deepEqual(tileProblems([{ text: "ಕ", textWidth: 40, width: 56 }, { text: "ಮೇಲೆ", textWidth: 96, width: 56 }]), ['"ಮೇಲೆ" is 40px wider than its tile']);
+});
+
+test("a word on a tile keeps a margin on every side", () => {
+  const tile = (ink: object) => tileProblems([{ text: "ಕಪ್ಪು", ink: { left: 10, top: 10, right: 110, bottom: 52, ...ink }, width: 120, height: 62 }]);
+  assert.deepEqual(tile({}), []);
+  assert.deepEqual(tile({ left: TILE_MARGIN, top: TILE_MARGIN, right: 120 - TILE_MARGIN, bottom: 62 - TILE_MARGIN }), []);
+  for (const [edge, at] of Object.entries({ left: 2, top: 2, right: 118, bottom: 60 })) assert.deepEqual(tile({ [edge]: at }), [`"ಕಪ್ಪು" is 2.0 from the ${edge} of its tile, under 3`]);
 });
 
 test("a page breaks when it scrolls sideways, shifts, or clips Kannada", () => {

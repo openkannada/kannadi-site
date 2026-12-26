@@ -212,6 +212,14 @@ test("in a mirror, keys to type read as code and FAQ questions as headings", () 
   assert.equal(page.markdown, "Type `kannaDa`.\n\n### Is it free?\n\nYes.");
 });
 
+test("in the markdown of a table cell, a word and its spelling have a space between them, and repeated entries a semicolon", () => {
+  const cell = (html: string) => readPage(`<html><body><main><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>${html}</td></tr></tbody></table></main></body></html>`, "/t/").markdown.split("\n").at(-1)!;
+  assert.match(cell('<span class="w">ಮರ</span><span class="g"><i>mara</i>, tree</span>'), /ಮರ \*mara\*, tree /);
+  assert.match(cell("<span><b>ಮರ</b><i>mara</i></span><span><b>ವೃಕ್ಷ</b><i>vruksha</i></span>"), /\*\*ಮರ\*\* \*mara\*; \*\*ವೃಕ್ಷ\*\* \*vruksha\* /);
+  assert.match(cell('Sunday<span class="g">the sun, <span>ಭಾನು</span></span>'), /Sunday the sun, ಭಾನು /);
+  assert.match(cell('<span>ಕ</span><span class="s">: type </span><kbd>ka</kbd>'), /ಕ: type ka /);
+});
+
 test("in a mirror, a list that carries on from an earlier one keeps its numbers", () => {
   const page = readPage('<html><body><main><ol><li>Open</li><li>Tap</li></ol><p>Help.</p><ol start="3"><li>Type</li><li>Send</li></ol></main></body></html>', "/l/");
   assert.equal(page.markdown, "1. Open\n2. Tap\n\nHelp.\n\n3. Type\n4. Send");

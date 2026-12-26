@@ -4,7 +4,7 @@
 // its toolbar is out of reach, the home page's paste box is below the first screen, or a converter page's boxes start
 // below it. It fails when the header is wider than a narrow phone or a menu does not scroll in a short window. On
 // paper it fails when any page has no text, or a page of words or lessons takes too many A4 sheets or has a table
-// that runs out of its column. It fails when a word in an illustration is wider than its tile. With --shots DIR it also saves a screenshot of each:
+// that runs out of its column. It fails when a word in an illustration comes too near the edge of its tile. With --shots DIR it also saves a screenshot of each:
 // node scripts/layout-check.ts [dist] [--shots DIR] [--phones]
 import { mkdirSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -90,13 +90,25 @@ try {
         }));
         m.clippedKannada = seen.filter((t) => isClipped(t.box, t.clippers)).map((t) => t.text);
         for (const p of layoutProblems(m)) problems.push(`${path} ${width}px ${scheme}: ${p}`);
-        const tiles = await page.evaluate(() =>
-          [...document.querySelectorAll(".illo-tile")].map((t) => ({
-            text: t.textContent!.trim(),
-            textWidth: t.querySelector("text")!.getBoundingClientRect().width,
-            width: t.querySelector("rect")!.getBoundingClientRect().width,
-          })),
-        );
+        const tiles = await page.evaluate(() => {
+          // An SVG text box spans the font's full height; a canvas measures the letters drawn.
+          const ink = document.createElement("canvas").getContext("2d")!;
+          ink.textAlign = "center";
+          return [...document.querySelectorAll(".illo-tile")].map((t) => {
+            const label = t.querySelector("text")!;
+            const rect = t.querySelector("rect")!;
+            const [x, y] = [Number(label.getAttribute("x")), Number(label.getAttribute("y"))];
+            const text = label.textContent!.trim();
+            ink.font = getComputedStyle(label).font;
+            const m = ink.measureText(text);
+            return {
+              text,
+              ink: { left: x - m.actualBoundingBoxLeft, top: y - m.actualBoundingBoxAscent, right: x + m.actualBoundingBoxRight, bottom: y + m.actualBoundingBoxDescent },
+              width: rect.width.baseVal.value,
+              height: rect.height.baseVal.value,
+            };
+          });
+        });
         for (const p of tileProblems(tiles)) problems.push(`${path} ${width}px ${scheme}: ${p}`);
         const rows: { name: string; cards: Card[] }[] = await page.evaluate(() =>
           [...document.querySelectorAll<HTMLElement>("[data-cards]")].map((list) => ({

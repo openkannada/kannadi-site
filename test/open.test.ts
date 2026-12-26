@@ -229,10 +229,11 @@ test("a plain .doc renamed .docx opens as a .doc", async () => {
   assert.equal((await openFile(file(doc, "old.docx"), io)).text, "ಕನ್ನಡ ನಾಡು");
 });
 
-test("the .doc and RTF files LibreOffice saved for kannadi's own tests open as the text they hold", async () => {
+test("the .doc and RTF files LibreOffice saved for kannadi's own tests open as the text they hold, with the header marked", async () => {
   // In the kannadi checkout scripts/build-wasm.sh builds from, as typing-compare.test.ts reads it.
   const fixtures = join(process.env.KANNADI_DIR ?? new URL("../.kannadi", import.meta.url).pathname, "crates/kannadi-cli/tests/fixtures");
-  const expected = readFileSync(join(fixtures, "legacy.expected.txt"), "utf8").replace(/\n+$/, "");
+  // Their last line is the header, which the library gives by name and the editor labels.
+  const expected = readFileSync(join(fixtures, "legacy.expected.txt"), "utf8").replace(/\n+$/, "").replace(/\n\n(.*)$/, "\n\nHeader: $1");
   for (const name of ["legacy.doc", "legacy.rtf"]) {
     const opened = await openFile(file(readFileSync(join(fixtures, name)), name), io);
     assert.equal(opened.text, expected, name);
@@ -480,6 +481,53 @@ test("a header takes the font of its style, and shows again as a footer with the
   for (const target of ["../word/header1.xml", "./header1.xml", "/word/header1.xml"]) {
     assert.equal((await openFile(await withHeaders([["header", target, styled]], styles), io)).text, "One\n\nHeader: ಕನ್ನಡ", target);
   }
+});
+
+const arial = (text: string) => [{ font: 0, text }];
+const nudi = (text: string) => [{ font: 1, text }];
+
+test("a .doc's headers and footers come after its text and notes, marked as in a .docx, with bare page numbers left out", async () => {
+  const none: ReturnType<typeof arial>[] = [];
+  const doc = (separator = none) =>
+    wordDoc({
+      fonts: ["Arial", "Nudi 01 e"],
+      body: [nudi("PÀ£ÀßqÀ")],
+      footnotes: [arial("Note")],
+      headerParts: [
+        separator, none, none, none, none, none,
+        [arial("Page 2")], [arial("Office"), arial("Ward 12")], [nudi("¥ÀÄl 1")], [arial("Page 1 of 3")], none, [nudi("£ÁqÀÄ")],
+        none, [arial("Office"), arial("Ward 12")], none, [arial("Office")], none, none,
+      ],
+    });
+  const after = "\n\nHeader: Office\nWard 12\nFooter: ನಾಡು\nFooter: Office";
+  assert.equal((await openFile(file(doc(), "letter.doc"), io)).text, `ಕನ್ನಡ\n\nNote${after}`);
+  const typedOver = await openFile(file(doc([arial("Notes go on")]), "letter.doc"), io);
+  assert.equal(typedOver.text, `ಕನ್ನಡ\n\nNote\n\nNotes go on${after}`, "text typed over a note separator goes with the notes");
+});
+
+test("an .rtf's headers and footers come after its text and comments, marked as in a .docx, with bare page numbers left out", async () => {
+  const rtf = rtfFile(["Arial", "Nudi 01 e"], [arial("One")], [
+    ["\\header", [arial(""), arial("Office")]],
+    ["\\headerf", [nudi("PÀ£ÀßqÀ")]],
+    ["\\headerl", [arial("ಕನ್ನಡ")]],
+    ["\\footer", [arial("Page 1")]],
+    ["\\footerl", [nudi("¥ÀÄl 1")]],
+    ["\\footerf", [nudi("£ÁqÀÄ")]],
+    ["\\*\\annotation", [arial("Remark")]],
+  ]);
+  const opened = await openFile(file(rtf, "letter.rtf"), io);
+  assert.equal(opened.text, "One\n\nRemark\n\nHeader: Office\nHeader: ಕನ್ನಡ\nFooter: ನಾಡು");
+  assert.deepEqual(opened.layouts, ["nudi"]);
+  const unnamed = "{\\rtf1 One{\\header\\par Office\\par}{\\footer\\par 1\\par}}";
+  assert.equal((await openFile(file(unnamed, "letter.rtf"), io)).text, "One\n\nHeader: Office", "text in no font, after an empty line");
+  const noBody = "{\\rtf1{\\header Office}{\\*\\annotation Remark}}";
+  assert.equal((await openFile(file(noBody, "letter.rtf"), io)).text, "Remark\n\nHeader: Office", "no empty line first");
+});
+
+test("an .rtf whose headers hold more text than the editor does is refused before they are converted", async () => {
+  const long = `{\\rtf1 One{\\header ${"1".repeat(MAX_TEXT)}}}`;
+  const never = { ...io, convert: () => assert.fail("converted") };
+  await assert.rejects(openFile(file(long, "long.rtf"), never), refused("large"));
 });
 
 test("headers and footers that unpack to too much together are refused", async () => {

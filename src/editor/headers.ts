@@ -1,4 +1,4 @@
-// The headers and footers of a Word or OpenDocument file, as lines to put after its text.
+// The headers and footers of a Word, RTF or OpenDocument file, as lines to put after its text.
 import { S } from "./strings.ts";
 import { type Convert, type FontNames, joinSegments, type LineBlock, type Segment } from "./text.ts";
 

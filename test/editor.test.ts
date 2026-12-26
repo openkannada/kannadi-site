@@ -733,7 +733,7 @@ test("a Word file opens by its contents whatever its name, and a renamed .doc is
     convert: (t) => ({ text: t, unknown: [] }),
     bestLayout: () => "nudi",
     decodeWindows1252: () => assert.fail("not text"),
-    readWord: () => [{ text: "ಹಳೆಯ ಪುಟ", legacy: false }],
+    readWord: () => ({ segments: [{ text: "ಹಳೆಯ ಪುಟ", legacy: false }], headers: [] }),
   };
   const docx = await writeDocx("ಕನ್ನಡ ಪುಟ");
   for (const name of ["renamed.doc", "no-extension", "saved.docx"]) {

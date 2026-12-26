@@ -1,5 +1,6 @@
 // Thin wrapper over the WebAssembly bindings: plain values in and out, and
 // every wasm object freed before returning.
+import type { HeaderPart } from "./headers.ts";
 import init, * as wasm from "./wasm/kannadi_wasm.js";
 import { type Converted, docFont, fontSegment, type Layout, layoutSample, PDF_READER_LOAD, type Segment } from "./text.ts";
 
@@ -92,15 +93,48 @@ function segmentsOf(texts: string[], layouts: string[], kannadaDigits: Uint8Arra
   return texts.map((text, i) => fontSegment(text, layouts[i] ? { name: "", layout: layouts[i] as Layout, legacy: true, kannadaDigits: !!kannadaDigits[i] } : docFont(fonts[i], names)));
 }
 
+/** A Word file's text with its notes, comments and text boxes, and its headers and footers apart from it. */
+export interface WordText {
+  segments: Segment[];
+  headers: HeaderPart[];
+}
+
+/** Takes the headers and footers out of a Word file's segments, by the part each is from; "" parts 2 of them. */
+function wordText(all: Segment[], parts: string[]): WordText {
+  const segments: Segment[] = [];
+  const headers: HeaderPart[] = [];
+  let gap: Segment | null = null;
+  let header: HeaderPart | null = null;
+  for (const [i, segment] of all.entries()) {
+    const part = parts[i];
+    if (!part) {
+      gap = segment;
+      header = null;
+    } else if (part === "header" || part === "footer") {
+      if (!header) {
+        header = { kind: part, segments: [], lines: [] };
+        headers.push(header);
+      }
+      // Line ends on their own, as headerText trims them.
+      for (const text of segment.text.split(/(\n)/)) if (text) header.segments.push({ ...segment, text });
+    } else {
+      if (gap && segments.length) segments.push(gap);
+      gap = null;
+      segments.push(segment);
+    }
+  }
+  return { segments, headers };
+}
+
 /**
  * A Word 97-2003 .doc or RTF file as segments: glyph codes in the layout of their legacy font, and text to keep,
  * with a line per paragraph. Throws the reader's error for a file it cannot read.
  */
-export function readWord(bytes: Uint8Array): Segment[] {
+export function readWord(bytes: Uint8Array): WordText {
   const word = wasm.readWord(bytes);
   try {
-    const { texts, layouts, kannadaDigits, fonts } = word;
-    return segmentsOf(texts, layouts, kannadaDigits, fonts);
+    const { texts, layouts, kannadaDigits, fonts, parts } = word;
+    return wordText(segmentsOf(texts, layouts, kannadaDigits, fonts), parts);
   } finally {
     word.free();
   }
@@ -134,7 +168,7 @@ function pdfWasm(): Promise<PdfModule> {
 }
 
 /**
- * A PDF as segments, as readWord gives them, with an empty line between paragraphs and pages. Throws the reader's
+ * A PDF as segments, as readWord gives its text, with an empty line between paragraphs and pages. Throws the reader's
  * error for a PDF with nothing it can open, such as a scan or one that needs a password.
  */
 export async function readPdf(bytes: Uint8Array): Promise<PdfText> {

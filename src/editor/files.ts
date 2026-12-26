@@ -1,7 +1,9 @@
 // Opening TXT, HTML, MHT, DOCX, ODT, DOC, RTF and PDF files as editor text, and saving the editor text
 // as TXT, HTML or DOCX.
 import { readDocx, readDocxRich, type RichLine, writeDocx, writeRichDocx } from "./docx.ts";
+import { headerText } from "./headers.ts";
 import { parseHtml, STYLE } from "./html.ts";
+import type { WordText } from "./kannadi.ts";
 import { mhtPages } from "./mht.ts";
 import { isOdt, readOdt } from "./odt.ts";
 import { fmt, S } from "./strings.ts";
@@ -37,8 +39,8 @@ export interface Converter extends FontNames {
   bestLayout: (text: string) => Layout;
   decodeWindows1252: (bytes: Uint8Array) => string;
   syllableStarts: SyllableStarts;
-  /** A .doc or RTF file as segments; throws the reader's error for a file it cannot read. */
-  readWord: (bytes: Uint8Array) => Segment[];
+  /** A .doc or RTF file as segments, with its headers apart; throws the reader's error for a file it cannot read. */
+  readWord: (bytes: Uint8Array) => WordText;
   /** A PDF as segments, and what was left out of it; throws the reader's error for a PDF it cannot open. */
   readPdf: (bytes: Uint8Array) => Promise<{ segments: Segment[] } & Unread>;
 }
@@ -237,10 +239,10 @@ async function contents(file: File): Promise<Uint8Array> {
 const isWord = (bytes: Uint8Array, name: string) => isZip(bytes) && (name.endsWith(".docx") || !name.includes(".") || /\.(doc|txt)$/.test(name));
 
 /**
- * A .doc or RTF file's segments. The reader's errors name what is wrong in English; they become the editor's own
- * messages here, with anything else reported as a damaged file.
+ * A .doc or RTF file's segments and headers. The reader's errors name what is wrong in English; they become the
+ * editor's own messages here, with anything else reported as a damaged file.
  */
-function wordSegments(bytes: Uint8Array, readWord: Converter["readWord"]): Segment[] {
+function wordFile(bytes: Uint8Array, readWord: Converter["readWord"]): WordText {
   try {
     return readWord(bytes);
   } catch (e) {
@@ -253,7 +255,7 @@ function wordSegments(bytes: Uint8Array, readWord: Converter["readWord"]): Segme
   }
 }
 
-/** A PDF's segments, with the reader's errors made the editor's own messages, as for wordSegments. */
+/** A PDF's segments, with the reader's errors made the editor's own messages, as for wordFile. */
 async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Promise<{ segments: Segment[] } & Unread> {
   try {
     return await readPdf(bytes);
@@ -293,7 +295,12 @@ export async function fileSegments(file: File, io: Converter): Promise<{ segment
   }
   if (isWord(bytes, name)) return read(await readDocx(bytes, io));
   const kind = notText(bytes);
-  if (kind === "doc" || kind === "rtf") return read(wordSegments(bytes, readWord));
+  if (kind === "doc" || kind === "rtf") {
+    const { segments, headers } = wordFile(bytes, readWord);
+    // Before the headers are converted 1 by 1 to compare them.
+    fits([...segments, ...headers.flatMap((header) => header.segments)]);
+    return read([...segments, ...headerText(headers, io.convert).segments]);
+  }
   if (kind === "pdf") {
     const { segments, unread, skippedFonts } = await pdfSegments(bytes, readPdf);
     return { ...read(segments), ...(unread ? { unread } : {}), ...(skippedFonts?.length ? { skippedFonts } : {}) };

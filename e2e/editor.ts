@@ -392,6 +392,12 @@ export function screenshot(page: Page): Promise<Buffer> {
   return page.screenshot();
 }
 
+/** Lays the page out as printed, with the same 1 CSP refusal a screenshot is allowed in WebKit. */
+export async function printMedia(page: Page): Promise<void> {
+  screenshots.set(page, (screenshots.get(page) ?? 0) + 1);
+  await page.emulateMedia({ media: "print" });
+}
+
 /** Opens a file through the Open button's file input. */
 export async function openFile(page: Page, name: string, body: Buffer | string, mimeType = "application/octet-stream"): Promise<void> {
   await page.locator("#file").setInputFiles({ name, mimeType, buffer: Buffer.from(body) });

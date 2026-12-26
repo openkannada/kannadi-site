@@ -518,6 +518,61 @@ body.dragging .drop-hint {
   background: oklch(0.2 0.03 268 / 0.25);
   backdrop-filter: blur(2px);
 }
+.templates {
+  @apply my-4 grid gap-2;
+}
+.template {
+  @apply flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-border px-4 py-3 text-start;
+}
+.template:hover,
+.template:focus-visible {
+  @apply bg-accent;
+}
+.template span {
+  @apply text-sm text-muted-foreground;
+}
+.template-source {
+  @apply mt-1 ms-4 inline-block text-xs text-muted-foreground;
+}
+a.template-source {
+  @apply underline underline-offset-2;
+}
+
+/* Printing, as Save as PDF does, prints the document's text alone, from the top of the first page. */
+@media print {
+  body *:not(:has(.doc), .doc, .doc *) {
+    display: none !important;
+  }
+  *:has(.doc) {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  .doc {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #000;
+    font-size: 12pt;
+    line-height: 1.7;
+  }
+  ::highlight(unknown),
+  ::highlight(malformed),
+  ::highlight(typo),
+  ::highlight(spelling),
+  ::highlight(composing) {
+    background-color: transparent;
+    text-decoration: none;
+  }
+}
+
 .keys {
   @apply my-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm;
 }

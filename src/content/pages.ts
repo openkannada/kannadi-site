@@ -889,7 +889,7 @@ export const ALL_PAGES: Page[] = [
     faq: [
       {
         q: "What is kagunita?",
-        a: 'The table of consonants written with each vowel sign, beginning <span lang="kn">ಕ ಕಾ ಕಿ ಕೀ</span>. Each consonant with a vowel sign is a <span lang="kn">ಗುಣಿತಾಕ್ಷರ</span>; the last column is the consonant alone, <span lang="kn">ಕ್</span>.',
+        a: 'The table of consonants written with each vowel sign, beginning <span lang="kn">ಕ ಕಾ ಕಿ ಕೀ</span>. Each consonant with a vowel sign is a <span lang="kn">ಗುಣಿತಾಕ್ಷರ</span>, and the consonant alone, with the virama, is <span lang="kn">ಕ್</span>.',
       },
       {
         q: "How many letters are in each row?",

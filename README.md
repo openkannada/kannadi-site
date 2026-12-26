@@ -73,7 +73,7 @@ CI runs all of them on every pull request.
 | `src/editor/` | The editor island: document, typing, problems, files |
 | `src/components/`, `src/layouts/` | Astro components |
 | `src/lib/` | JSON-LD, agent files, content negotiation, the home page's handoff to the editor |
-| `src/integrations/agent-files.ts` | Writes the markdown mirrors and llms files after the build |
+| `src/integrations/agent-files.ts` | Writes the markdown mirrors, llms files and `_redirects` after the build |
 | `worker/index.ts`, `src/lib/edge.ts` | The Worker: the canonical-host redirect, markdown on `Accept: text/markdown`, and the interest form's endpoint |
 | `public/_headers` | Security and cache headers |
 | `wrangler.jsonc`, `scripts/deploy.ts`, `infra/` | The Cloudflare Worker, the deploy command, and the hosting notes |

@@ -47,6 +47,17 @@ export function movedTo(url: URL, library: Map<string, string> = LIBRARY_MOVES):
   return null;
 }
 
+/** A text held for a reader goes to the list it was on, and may come back at the same address, so browsers must not keep the move. */
+function moveStatus(from: string, to: string): 301 | 302 {
+  const list = to.replace(/index\.md$/, "");
+  return from !== list && from.startsWith(list) ? 302 : 301;
+}
+
+/** The _redirects file, for the text pages the asset server answers without the Worker. */
+export function redirectsFile(library: Map<string, string> = LIBRARY_MOVES): string {
+  return [...library].map(([from, to]) => `${from} ${to} ${moveStatus(from, to)}\n`).join("");
+}
+
 function withHeaders(response: Response, set: Record<string, string>, append: Record<string, string> = {}): Response {
   const headers = new Headers(response.headers);
   for (const [k, v] of Object.entries(set)) headers.set(k, v);
@@ -60,9 +71,7 @@ export async function handle(request: Request, assets: Assets, options: EdgeOpti
   if (target) return new Response(null, { status: 301, headers: { location: target } });
   const moved = movedTo(url);
   if (moved) {
-    // A text held for a reader goes to the list it was on, and may come back at the same address, so browsers must not keep the move.
-    const list = new URL(moved, url).pathname.replace(/index\.md$/, "");
-    const status = url.pathname !== list && url.pathname.startsWith(list) ? 302 : 301;
+    const status = moveStatus(url.pathname, new URL(moved, url).pathname);
     return noindex(new Response(null, { status, headers: { location: moved } }), options);
   }
 

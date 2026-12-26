@@ -8,7 +8,7 @@ openkannada.org runs on Cloudflare Workers with static assets, in my personal Cl
 | The 4 domains, as custom domains: openkannada.org, www.openkannada.org, openkannada.com, www.openkannada.com | `wrangler.jsonc`, `routes` |
 | No `*.workers.dev` address for production | `wrangler.jsonc`, `workers_dev` |
 | Branch Previews on workers.dev, served as themselves and noindex | `wrangler.jsonc`, `preview_urls` and `previews`; `PREVIEW` in `src/lib/edge.ts` |
-| A 301 from every other host, and from http, to https://openkannada.org, with the path and query kept | `worker/index.ts`, `src/lib/edge.ts` |
+| A 301 from every other host, and from http, to https://openkannada.org, with the path and query kept | `worker/index.ts`, `src/lib/edge.ts`; not for files and library text pages, which skip the Worker |
 | Markdown on request (`Accept: text/markdown`) | `src/lib/edge.ts` |
 | Indexable pages since launch; `X-Robots-Tag: noindex` before it | `LIVE.launched` in `src/content/site.ts` |
 | Security, cache and content-type headers | `public/_headers` |
@@ -53,6 +53,8 @@ These are not in code and change rarely:
 ## Requests
 
 Pages run the Worker first, so it can redirect and answer markdown requests. Hashed scripts, styles and fonts under `/_astro/`, icons, share cards and search files go straight to the asset server, which does not count as a Worker request, so a visit to a page costs 1; `_headers` marks the hashed files noindex, as it does the markdown mirrors at their own `index.md` addresses and `/fonts/OFL.txt`. The Workers free plan allows 100,000 Worker requests a day, counted over every Worker in the account and reset at 00:00 UTC; over it, pages can answer 429. Check pages in bulk against a local build, never against the live site.
+
+The library's text pages skip the Worker as well, since crawlers read thousands of them a day, and so do its list pages after the first. The hub, each shelf and each author's first page still run it, as do addresses without the trailing slash or ending in `index.md`. A text page that moved is redirected by `dist/_redirects`, which the build writes from `data/literature/moved.json`; Cloudflare reads at most 2,000 of its lines. The Worker's redirect from www, openkannada.com and http does not reach the pages that skip it, so on those hosts they answer as they are, with a canonical link to https://openkannada.org. A new shelf needs its pattern in `wrangler.jsonc`.
 
 A deploy needs the live HTML of every page. Each publish therefore puts all of it in 1 compressed file, `/_deploy/live-html.zst` (`scripts/live-html.ts`, about 6 MB for 9,000 pages), which also skips the Worker, and the next deploy reads that file. Without it, as on a first deploy, the deploy asks for each page once, and stops if any answers something other than the page or a 404. A launched site that does not answer stops the deploy too; `--first` is for a site that is not live yet.
 

@@ -1,5 +1,5 @@
 // After the build: a markdown mirror next to every page, llms.txt,
-// llms-full.txt, robots.txt and, once the site has a URL, sitemap.xml.
+// llms-full.txt, robots.txt, _redirects and, once the site has a URL, sitemap.xml.
 // A library text is only in the sitemap: thousands of mirrors would pass the host's file limit.
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -12,6 +12,7 @@ import { FONTS } from "../content/fonts.ts";
 import { isLibraryPath, isUnlisted } from "../content/literature/shelves.ts";
 import { PAGES } from "../content/pages.ts";
 import { ORG, SITE, pagePath } from "../content/site.ts";
+import { redirectsFile } from "../lib/edge.ts";
 import { alternates } from "../lib/seo.ts";
 import { contentHash, gitIn, HASH_FILE, lastmodsOf, type PageHashes } from "../lib/freshness.ts";
 import {
@@ -81,7 +82,7 @@ export function agentFiles(): AstroIntegration {
             `Free, open-source tools so that Kannada works properly on computers. The first is kannadi, a Kannada editor in the browser at /editor/: it converts text typed in the Nudi, Baraha and Akruti fonts to Unicode, types Kannada from English letters, marks what could not be converted, and saves Word, web, text and Nudi files. It runs on the visitor's device with the open-source kannadi library compiled to WebAssembly. /fonts/ has ${FONTS.length} free Kannada fonts to preview and download, among them our Neha Sans, Neha Serif and Gari, with a page per font. Spell check (/spell-check/), an English to Kannada dictionary (/dictionary/) and OCR for old print (/ocr/) each have a page with their measured results, and /ai-benchmark/ shows what Kannada costs in AI tokenizers.`,
           details: [
             `Source of the library: ${SITE.repository} (Rust, MIT OR Apache-2.0).`,
-            "Every page apart from the literature library's text pages is also served as markdown at the same path plus index.md, and on requests that accept text/markdown.",
+            "Every page apart from the literature library's text pages is also served as markdown at the same path plus index.md, and on requests that accept text/markdown, except for the library's list pages after the first.",
             "In browsers with WebMCP, every editor page registers 4 read-only tools that run the library on the page: convert_legacy_to_unicode, convert_unicode_to_legacy, transliterate and count_aksharas.",
           ],
           url,
@@ -91,6 +92,7 @@ export function agentFiles(): AstroIntegration {
         // The library's list pages after the first add nothing an index needs.
         await writeFile(join(dist, "llms.txt"), llmsIndex(rest, info, library.filter((p) => !/\/\d+\/$/.test(p.path))));
         await writeFile(join(dist, "llms-full.txt"), llmsFull(rest, info));
+        await writeFile(join(dist, "_redirects"), redirectsFile());
         const map = site ? url("/sitemap.xml") : null;
         await writeFile(join(dist, "robots.txt"), robots(map));
         if (site) {

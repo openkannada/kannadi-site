@@ -59,7 +59,8 @@ test("Save as PDF prints the document's text alone", async ({ page }) => {
         heading: getComputedStyle(document.querySelector("h1")!).display,
         top: Math.round(doc.getBoundingClientRect().top + scrollY),
         others: [...document.body.querySelectorAll("*")]
-          .filter((e) => !e.closest(".doc") && !e.querySelector(".doc") && getComputedStyle(e).display !== "none")
+          // WebKit can keep an old computed display for what a closed dialog holds, so this asks whether it is drawn.
+          .filter((e) => !e.closest(".doc") && !e.querySelector(".doc") && e.checkVisibility())
           .map((e) => `${e.tagName.toLowerCase()}${e.id ? `#${e.id}` : ""}${e.classList.length ? `.${[...e.classList].join(".")}` : ""}`),
       };
     });

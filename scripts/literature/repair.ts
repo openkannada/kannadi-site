@@ -73,6 +73,8 @@ const CHECKED: Checked[] = [
     find: new RegExp(`([${CONS}][${SIGN}]?)?([\u00A1-\u00BF\u00C1-\u00FF])`, "gu"),
     readings: (m, k) => {
       const glyph = k.nudi(`${m[2]}\u00C0`).replace(/\u00C0/g, "");
+      // ª then ು is also Nudi's ಮ with its À lost: "ಸಂಗªುದೇವಾ" may be ಸಂಗಮದೇವಾ, so a person reads it.
+      if (m[2] === "ª" && m.input.charAt(m.index + m[0].length) === "\u0CC1") return [];
       const base = m[1] ?? "";
       const reading = glyph.startsWith("\u0CCD") && base.length > 1 ? `${base[0]}${glyph}${base.slice(1)}` : `${base}${glyph}`;
       // A consonant glyph at the end of a word is a mark, such as ± between the verses of a shloka, not a letter.
@@ -115,19 +117,20 @@ export function marks(line: string): string {
       .replace(/``([^`'"]*)'/g, "“$1”")
       .replace(/``/g, "“"),
   ];
-  // A mark closes the last open quote of its own kind, single or double; a straight quote that cannot close opens a
-  // quote when a letter follows it. A mark left unpaired is dropped.
+  // A straight quote before a letter opens a quote after a space, or after a letter when no quote is open, as in
+  // "ಹೆಸರು'ಸಂಪಿಗೆ'ಅಂತ". Any other mark closes the last open quote of its own kind. A mark left unpaired is dropped.
   const single = (c: string) => c === "`" || c === "'" || c === "‘" || c === "’";
   const open: number[] = [];
   for (let i = 0; i < out.length; i++) {
     const c = out[i]!;
     if (!`\`'"‘’“”`.includes(c)) continue;
     const top = open.at(-1);
-    const closes = (c === "'" || c === '"' || c === "’" || c === "”") && top !== undefined && single(out[top]!) === single(c);
+    const straightOpen = (c === "'" || c === '"') && (!/[\p{L}\p{M}\p{N}]/u.test(out[i - 1] ?? "") || !open.length) && /\S/.test(out[i + 1] ?? "");
+    const closes = !straightOpen && (c === "'" || c === '"' || c === "’" || c === "”") && top !== undefined && single(out[top]!) === single(c);
     if (closes) {
       out[i] = single(c) ? "’" : "”";
       open.pop();
-    } else if (c === "`" || c === "‘" || c === "“" || ((c === "'" || c === '"') && /\S/.test(out[i + 1] ?? ""))) {
+    } else if (c === "`" || c === "‘" || c === "“" || straightOpen) {
       out[i] = single(c) ? "‘" : "“";
       open.push(i);
     } else out[i] = "";

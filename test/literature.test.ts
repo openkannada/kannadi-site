@@ -287,6 +287,7 @@ test("a lost glyph is read only as the letter clean texts attest, and a text tha
   assert.equal(fix("ಬಗ?ುವ"), null, "a common run (ಗಮವ, from ಜಂಗಮವ) cannot make ಬಗಮವ a word");
   assert.equal(checked("ತಪ್ಪಿ ಬಗ?ುವ", "t", k, new Attested(["ಬಗಳುವ ಬಗಳುವ", ...Array(50).fill("ಜಂಗಮವ")], k), []), "ತಪ್ಪಿ ಬಗಳುವ");
   assert.equal(fix("ಕೊ?್ಳದೆ x"), null, "a line with a Latin letter is not clean");
+  assert.equal(checked("ಸಂಗªುದೇವಾ", "t", k, new Attested([...Array(9).fill("ಸಂಗ ಗವು ವುದೇ ದೇವಾ")], k), []), null, "ª and ು may be ಮ");
 
   const d = (title: string, line: string) => ({ base: "vachanagalu/basavanna", slug: title, kind: "vachana" as const, author: "basavanna", title, stanzas: [[line]], source: { wiki: "kn.wikisource.org", title, revid: 1 } });
   const dropped: { title: string; why: string }[] = [];
@@ -317,6 +318,10 @@ test("layout marks go, and quotes and brackets are set in pairs", () => {
   assert.equal(marks("`ಅವನು \"ಬಾ\" ಎಂದ'"), "‘ಅವನು “ಬಾ” ಎಂದ’");
   assert.equal(marks(`"ಅವನು 'ಬಾ' ಎಂದ"`), "“ಅವನು ‘ಬಾ’ ಎಂದ”");
   assert.equal(marks("ಬಾ' ಎಂದ 'ಹೋಗು'"), "ಬಾ ಎಂದ ‘ಹೋಗು’", "a straight quote before a space opens nothing");
+  assert.equal(marks("`ಅವನು 'ಬಾ' ಎಂದ'"), "‘ಅವನು ‘ಬಾ’ ಎಂದ’", "a quote inside a quote of its own kind");
+  assert.equal(marks("ಅವ'ನು 'ಬಾ' ಎಂದ"), "ಅವನು ‘ಬಾ’ ಎಂದ");
+  assert.equal(marks("ನಾಯಿ ಹೆಸರು'ಸಂಪಿಗೆ'ಅಂತ"), "ನಾಯಿ ಹೆಸರು‘ಸಂಪಿಗೆ’ಅಂತ");
+  assert.equal(marks("`ಅವನು ಬಾ'ಎಂದ"), "‘ಅವನು ಬಾ’ಎಂದ", "inside a quote, a straight quote after a letter closes it");
   assert.equal(marks("ಶಿವಭಕ್ತ [ಅಲ್ಲ] ನೆರೆವಳು [ಇದು"), "ಶಿವಭಕ್ತ [ಅಲ್ಲ] ನೆರೆವಳು ಇದು");
   assert.equal(plain("ಎಂಬ ``ವಿಯೋಗೇ ಮರಣಂ'' ಎಂದು '''ದಪ್ಪ'''"), "ಎಂಬ “ವಿಯೋಗೇ ಮರಣಂ” ಎಂದು ದಪ್ಪ");
 });

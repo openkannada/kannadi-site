@@ -7,7 +7,7 @@ import { CONSONANTS } from "../src/content/letters.ts";
 import { ARKAVATTU_WORDS, ottakshara, OTTAKSHARAS, UNLIKE } from "../src/content/ottakshara.ts";
 import { PAGES } from "../src/content/pages.ts";
 import { chartHtml } from "../src/lib/charts.ts";
-import { sayPlain, spellings } from "../src/lib/spell.ts";
+import { SAY_KEY, sayPlain, spellings } from "../src/lib/spell.ts";
 
 const common = new Set(readFileSync(new URL("../data/words.tsv", import.meta.url), "utf8").split("\n").map((l) => l.split("\t")[0]));
 
@@ -48,5 +48,6 @@ test("the page says every word with letters an English reader can read, and give
   for (const w of [...OTTAKSHARAS.flatMap((o) => o.words), ...ARKAVATTU_WORDS]) assert.match(sayPlain(w.kn), /^(?!.*c(?!h))[a-zāīūēōṅñṇṭḍḷ]+$/, w.kn);
   const table = readFileSync(new URL("../src/components/OttaksharaTable.astro", import.meta.url), "utf8");
   assert.match(table, /\{SAY_KEY\}/);
+  for (const mark of "āīūēōṭḍṇḷṅñ") assert.ok(SAY_KEY.includes(mark), `the key explains ${mark}`);
   assert.doesNotMatch(table, /\bsay\(|cakra/);
 });

@@ -206,27 +206,33 @@
 
 /* On paper the tables run in 2 columns, in smaller type, and a row or a short table stays whole. */
 @media print {
-  :root:has(.numbers) {
+  :root:has(.numbers, .ottakshara) {
     font-size: 12px;
   }
   .prose-kn:has(.numbers) {
     columns: 2;
     column-gap: 1.5rem;
+  }
+  .prose-kn:has(.numbers, .ottakshara) {
     margin-top: 1rem;
   }
-  .prose-kn:has(.numbers) h2 {
-    @apply mt-6 mb-2;
+  .prose-kn:has(.numbers, .ottakshara) h2 {
+    @apply mt-4 mb-1.5;
   }
-  .prose-kn:has(.numbers) section:first-child h2 {
+  .prose-kn:has(.numbers, .ottakshara) section:first-child h2 {
     @apply mt-0;
   }
-  .prose-kn:has(.numbers) :is(h2, h3) {
+  .prose-kn:has(.numbers, .ottakshara) :is(h2, h3) {
     break-after: avoid;
   }
   .number-groups {
     display: block;
   }
-  .page-hero:has(+ .prose-kn .numbers) {
+  .number-sources {
+    column-span: all;
+    max-width: none;
+  }
+  .page-hero:has(+ .prose-kn :is(.numbers, .ottakshara)) {
     padding-top: 0;
   }
   .number-groups > div,
@@ -235,13 +241,17 @@
   .numbers tr {
     break-inside: avoid;
   }
+  /* A list goes on in the next column with 2 words or more. */
+  .words tr:nth-last-child(2) {
+    break-after: avoid;
+  }
   .number-groups h3,
   .lesson-kind {
     @apply mt-4;
   }
-  .numbers th,
-  .numbers td {
-    @apply py-0.5;
+  .numbers :is(th, td),
+  .ottakshara :is(th, td) {
+    @apply py-px;
   }
   .table-scroll {
     overflow: visible;

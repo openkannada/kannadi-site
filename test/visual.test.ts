@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { PAGES } from "../src/content/pages.ts";
 import { ICONS } from "../src/icons/icons.ts";
 import { illustrationFor } from "../src/lib/illustrations.ts";
-import { MAX_CLS, PHONES, SHEET_TOP_MAX, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems, printProblems } from "../src/lib/layout.ts";
+import { MAX_CLS, PHONES, SHEET_TOP_MAX, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, menuProblems, misaligned, phoneProblems, printProblems } from "../src/lib/layout.ts";
 import { watchInView } from "../src/lib/inview.ts";
 import { iconsPage } from "../scripts/icons.ts";
 
@@ -155,6 +155,18 @@ test("on a phone the writing area starts high, the toolbar is in reach, and the 
 });
 
 test("a page of words is reported when it takes too many sheets or a table leaves its column", () => {
-  assert.deepEqual(printProblems({ sheets: SHEETS_MAX, wide: [] }), []);
-  assert.equal(printProblems({ sheets: SHEETS_MAX + 1, wide: ["No. Digits"] }).length, 2);
+  assert.deepEqual(printProblems({ text: 900, sheets: SHEETS_MAX, wide: [] }), []);
+  assert.equal(printProblems({ text: 900, sheets: SHEETS_MAX + 1, wide: ["No. Digits"] }).length, 2);
+});
+
+test("a page that prints blank is reported, whatever is on it", () => {
+  assert.deepEqual(printProblems({ text: 0, sheets: 0, wide: ["English"] }), ["prints no text"], "a hidden table is not a wide one");
+});
+
+test("a header menu must end in the window, scroll by itself, and leave the page behind it still", () => {
+  const good = { bottom: 590, height: 600, overflowY: "auto", overscroll: "contain" };
+  assert.deepEqual(menuProblems(good), []);
+  assert.match(menuProblems({ ...good, bottom: 667 })[0]!, /ends at 667px/);
+  assert.match(menuProblems({ ...good, overflowY: "hidden" })[0]!, /does not scroll/);
+  assert.match(menuProblems({ ...good, overscroll: "auto" })[0]!, /page behind it/);
 });

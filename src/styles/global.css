@@ -423,13 +423,20 @@
     max-width: none;
     padding-inline: 0;
   }
-  /* Paper keeps the name and the words. A closed question would print without its answer. */
+  .library {
+    padding-bottom: 0 !important;
+  }
+  /* Paper keeps the name and the words. A closed question would print without its answer, and a chart has its own PDF. */
   body::before,
   .site-header > :not(.brand),
   .site-footer,
   .page-top,
   .chart-link,
-  .chart-files,
+  .chart,
+  [data-share],
+  .neighbors,
+  .pager,
+  .search-link,
   .faq details:not([open]),
   section:has(> .faq):not(:has(details[open])) {
     display: none !important;

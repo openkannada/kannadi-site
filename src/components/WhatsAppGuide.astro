@@ -45,6 +45,7 @@ const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phon
           </ol>
           {steps.at(-1)!.help && <div class="shot-help">{steps.at(-1)!.help!.map((note) => <p set:html={note} />)}</div>}
         </>))}
+        {way === phone.setup && <p class="choose" set:html={guide.choose(`<a href="#${phone.id}-send">${guide.send.title}</a>`)} />}
       </section>
     ))}
   </section>
@@ -96,6 +97,15 @@ const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phon
     line-height: 1.55;
   }
   .way-lead:lang(kn) {
+    line-height: var(--type-kn-leading);
+  }
+  .phone .choose {
+    margin: 3rem 0 0;
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .choose:lang(kn) {
     line-height: var(--type-kn-leading);
   }
   .shots {

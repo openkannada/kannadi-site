@@ -23,14 +23,15 @@ const step = (s: Step, i: number, pictured: boolean): string =>
   `<li><p><b class="n">${i + 1}</b><span>${s.text}</span></p>${pictured && s.shot ? picture(s.shot) : ""}</li>`;
 
 function side(phone: Phone): string {
+  const help = phone.setup.steps.flatMap((s) => s.help ?? []).map((note) => `<p>${note}</p>`).join("");
   const ways = phone.ways
     .map((way) => `<section><h2>${way.title}</h2>${way.lead ? `<p class="lead">${way.lead}</p>` : ""}<ol>${way.steps.map((s, i) => step(s, i, i === way.steps.length - 1)).join("")}</ol></section>`)
     .join("");
   return `<main><h1>${page.h1}: ${phone.name}</h1>
-<h2>${phone.setup.title}</h2><ol class="setup">${phone.setup.steps.map((s, i, all) => step(s, i, all.findIndex((t) => t.shot === s.shot) === i)).join("")}</ol>
-${phone.setup.steps.flatMap((s) => s.help ?? []).map((note) => `<p class="help">${note}</p>`).join("")}
+<h2>${phone.setup.title}</h2><ol class="setup">${phone.setup.steps.map((s, i, all) => step(s, i, all.findIndex((t) => t.shot === s.shot) === i)).join("")}${help ? `<li class="help">${help}</li>` : ""}</ol>
+<p class="choose">${guide.choose(guide.send.title)}</p>
 <div class="ways">${ways}</div>
-<footer>${guide.send.steps[0]!.text}<b>${LIVE.host}${pagePath(page.slug)}</b></footer></main>`;
+<footer><span><strong>${guide.send.title}.</strong> ${guide.send.steps[0]!.text}</span><b>${LIVE.host}${pagePath(page.slug)}</b></footer></main>`;
 }
 
 export const SHEET_HTML = `<!doctype html><html lang="en"><meta charset="utf-8"><title>${page.h1}</title><style>
@@ -50,7 +51,8 @@ li p { display: flex; gap: 2mm; margin-bottom: 1.5mm; }
 .setup li p { display: block; }
 .setup .n { display: inline-grid; margin-right: 1.5mm; vertical-align: -1mm; }
 kbd { font: inherit; font-weight: 650; }
-.help { margin-top: 1.5mm; }
+.help { grid-column: 3 / -1; }
+.choose { margin-top: 3mm; font-weight: 650; }
 a { color: inherit; text-decoration: none; }
 .lead { margin-bottom: 2mm; color: #45455c; }
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }

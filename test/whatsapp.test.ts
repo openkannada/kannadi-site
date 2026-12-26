@@ -38,10 +38,10 @@ test("every step has a picture, and every picture is a file of the stated size w
 });
 
 test("each step is 1 action, and a layout that may be chosen already is not tapped off", () => {
-  const first = /^(?:<b>[^<]+<\/b> needs a tick|Both need a tick|If the word)/;
+  const first = /^(?:<b>[^<]+<\/b> needs a tick|The 2 with the blue ring need a tick|If the word)/;
   for (const { text } of steps(WHATSAPP.en)) {
-    if (!first.test(text)) assert.ok((text.match(/\b(?:Open|Tap|Type|Press|Find|Go back|Let go)\b/g) ?? []).length <= 1, text);
-    if (/\btick\b/.test(text) && !/blue tick/.test(text)) assert.match(text, /needs? a tick\. Tap (?:it if it has none|any that doesn't have one)\./);
+    if (!first.test(text)) assert.ok((text.match(/\b(?:Open|Tap|Type|Press|Find|Let go)\b/g) ?? []).length <= 1, text);
+    if (/\btick\b/.test(text) && !/blue tick/.test(text)) assert.match(text, /needs? a tick\. Tap (?:it if it has none|one only if its tick is missing)\./);
   }
 });
 
@@ -56,6 +56,12 @@ test("the help for a missing gear and another keyboard is at the gear's step, on
     assert.match(gear.help[1]!, /play\.google\.com\/store\/apps\/details\?id=com\.google\.android\.inputmethod\.latin/);
   }
   for (const note of WHATSAPP.en.phones[0]!.setup.steps.flatMap((s) => s.help ?? [])) assert.ok(SHEET_HTML.includes(note));
+});
+
+test("the ways to write are named as a choice that ends at Send it, on the page and the sheet", () => {
+  for (const guide of Object.values(WHATSAPP)) assert.ok(guide.choose(guide.send.title).includes(guide.send.title));
+  assert.match(read("src/components/WhatsAppGuide.astro").toString(), /way === phone\.setup && [^\n]*guide\.choose/);
+  assert.equal(SHEET_HTML.split(WHATSAPP.en.choose(WHATSAPP.en.send.title)).length - 1, 2);
 });
 
 test("the Kannada guide shows the same pictures in the same order, and waits for a native reader", () => {

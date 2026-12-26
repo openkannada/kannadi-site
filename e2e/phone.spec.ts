@@ -2,7 +2,7 @@
 // the toolbar is always in reach, and the keyboard never covers the caret line or the suggestions. @layout
 import { expect, type Page, type TestInfo } from "@playwright/test";
 
-import { caretAt, expectClearLayout, focusDoc, isPhone, layout, openEditor, openKeyboard, screenshot, settle, test, visibleArea } from "./editor.ts";
+import { caretAt, expectClearLayout, focusDoc, isPhone, layout, NEXT, openEditor, openKeyboard, screenshot, settle, test, visibleArea } from "./editor.ts";
 
 /** About as tall as the iOS and Gboard keyboards with their word bars. */
 const KEYBOARD = 300;
@@ -68,22 +68,63 @@ test.describe("@layout on phones", () => {
     await focusDoc(page);
     await page.keyboard.insertText("ಕನನಡಡಡ ");
     await expect(page.locator("#problems")).toBeVisible();
-    // The widest the toolbar gets: a browser with speech input, and 2 digits.
+    // The widest the toolbar gets: a browser with speech input, the ProseMirror editor's Format, and 2 digits.
     await page.evaluate(() => {
       document.getElementById("voice")!.hidden = false;
+      document.getElementById("format")!.hidden = false;
       document.getElementById("problem-count")!.textContent = "12";
     });
     // The count grows into place.
     await page.evaluate(() => Promise.all(document.getElementById("problems")!.getAnimations().map((a) => a.finished)));
-    const { width } = page.viewportSize()!;
-    const toolbar = (await page.locator(".toolbar").boundingBox())!;
-    expect(toolbar.x).toBeGreaterThanOrEqual(0);
-    expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(width);
-    for (const control of await page.locator(".toolbar button:visible").all()) {
-      const box = (await control.boundingBox())!;
-      expect(box.x + box.width, (await control.getAttribute("title")) ?? "the problem count").toBeLessThanOrEqual(toolbar.x + toolbar.width);
-      expect(Math.min(box.width, box.height), "a finger can hit it").toBeGreaterThanOrEqual(32);
+    for (const width of [page.viewportSize()!.width, 320]) {
+      await page.setViewportSize({ width, height: page.viewportSize()!.height });
+      const toolbar = (await page.locator(".toolbar").boundingBox())!;
+      expect(toolbar.x, `at ${width}`).toBeGreaterThanOrEqual(0);
+      expect(toolbar.x + toolbar.width, `at ${width}`).toBeLessThanOrEqual(width);
+      for (const control of await page.locator(".toolbar button:visible").all()) {
+        const box = (await control.boundingBox())!;
+        const name = `${(await control.getAttribute("title")) ?? "the problem count"} at ${width}`;
+        expect(box.x + box.width, name).toBeLessThanOrEqual(toolbar.x + toolbar.width);
+        expect(Math.min(box.width, box.height), `a finger can hit ${name}`).toBeGreaterThanOrEqual(32);
+      }
     }
+  });
+
+  test("the focused problem count shows its whole ring over Save", async ({ page, browserName }) => {
+    await openEditor(page);
+    await focusDoc(page);
+    await page.keyboard.insertText("ಕನನಡಡಡ ");
+    const count = page.locator("#problems");
+    await expect(count).toBeVisible();
+    // From Save, back 1 with the keyboard, as a keyboard user reaches the count.
+    await page.locator('[popovertarget="save-menu"]').focus();
+    // Safari tabs to buttons only with Option held.
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
+    await expect(count).toBeFocused();
+    await expect(count).toHaveCSS("outline-style", "solid");
+    const [mine, save] = await page.evaluate(() =>
+      [document.getElementById("problems")!, document.querySelector('[popovertarget="save-menu"]')!].map((e) => getComputedStyle(e).zIndex),
+    );
+    expect(Number(mine), `the count's z-index ${mine} over Save's ${save}`).toBeGreaterThan(save === "auto" ? 0 : Number(save));
+  });
+
+  test("on the smallest phones Format is under More tools", async ({ page }) => {
+    test.skip(!NEXT, "Format is on the ProseMirror editor.");
+    const height = page.viewportSize()!.height;
+    await page.setViewportSize({ width: 320, height });
+    await openEditor(page);
+    await expect(page.locator("#format")).toBeHidden();
+    await page.locator('[popovertarget="tools-menu"]').click();
+    await page.locator("#format-item").click();
+    await expect(page.locator("#tools-menu")).toBeHidden();
+    await expect(page.locator("#format-menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Wider, Format is on the toolbar, and only there.
+    await page.setViewportSize({ width: 360, height });
+    await expect(page.locator("#format")).toBeVisible();
+    await page.locator('[popovertarget="tools-menu"]').click();
+    await expect(page.locator("#tools-menu")).toBeVisible();
+    await expect(page.locator("#format-item")).toBeHidden();
   });
 
   test("a tap on the sheet fills the screen with it, edge to edge and down to the toolbar, with the keyboard shut or open", async ({ page }, info) => {

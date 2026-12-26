@@ -491,6 +491,7 @@ const ACTIONS: Record<string, () => void> = {
   modernize: () => transform(kannadi.modernize, S.edit.modernize),
   new: () => void newDocument(),
   templates: () => byId<HTMLDialogElement>("templates").showModal(),
+  format: () => byId("format-menu").showPopover(),
   print: () => {
     issues.flush();
     say(S.save.pdfHint);
@@ -975,6 +976,7 @@ function wireFind(editor: NonNullable<typeof pm>): void {
 function wireFormats(editor: NonNullable<typeof pm>): void {
   const menu = byId("format-menu");
   byId("format").hidden = false;
+  byId("format-item").hidden = false;
   const buttons = [...menu.querySelectorAll<HTMLButtonElement>("[data-format]")];
   const href = byId<HTMLInputElement>("link-href");
   const pressed = () => {

@@ -117,8 +117,11 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     width: 1.125rem;
     height: 1.125rem;
   }
-  /* On a phone the label and buttons sit closer, and the wider Kannada button names drop their icons, to keep 1 line. */
+  /* On a phone the rows sit closer, and the wider Kannada button names drop their icons, to keep 1 line and the result box on the first screen. */
   @media (max-width: 26rem) {
+    .conv-head {
+      min-height: 2.25rem;
+    }
     .conv-label {
       padding-inline: 0.25rem;
     }
@@ -194,6 +197,12 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     border-radius: 9999px;
     color: var(--primary);
     transform: rotate(90deg);
+  }
+  @media (max-width: 26rem) {
+    .conv-swap {
+      width: 2rem;
+      height: 2rem;
+    }
   }
   @media (min-width: 48rem) {
     .conv-swap {

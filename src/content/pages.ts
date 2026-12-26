@@ -1075,6 +1075,7 @@ export const ALL_PAGES: Page[] = [
   },
   {
     slug: "opposite-words-in-kannada",
+    held: true,
     kind: "reference",
     name: "Opposite words",
     title: "Opposite words in Kannada, with English meanings",
@@ -1108,7 +1109,7 @@ export const ALL_PAGES: Page[] = [
     name: "Synonyms",
     title: "Synonyms in Kannada: words with the same meaning",
     description:
-      "Synonyms in Kannada for 38 everyday words: the sun is ಸೂರ್ಯ, ರವಿ and ನೇಸರು, and a flower is ಹೂವು, ಪುಷ್ಪ and ಕುಸುಮ. With how to say each word and a short test.",
+      "Synonyms in Kannada for 37 everyday words: the sun is ಸೂರ್ಯ, ರವಿ and ನೇಸರು, and a flower is ಹೂವು, ಪುಷ್ಪ and ಕುಸುಮ. With how to say each word and a short test.",
     h1: "Synonyms in Kannada",
     intro:
       'These synonyms in Kannada are for everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The everyday word comes first in each group.',
@@ -1122,10 +1123,6 @@ export const ALL_PAGES: Page[] = [
       {
         q: "Can I swap one for another in a sentence?",
         a: 'Often, but the tone changes. <span lang="kn">ನೀರು</span> is the water you drink. <span lang="kn">ಜಲ</span> and <span lang="kn">ಉದಕ</span> are for poems, prayers and formal writing.',
-      },
-      {
-        q: "Where are words with the opposite meaning?",
-        a: 'On the <a href="/opposite-words-in-kannada/">opposite words in Kannada</a> page.',
       },
     ],
     og: { from: "Flower", to: "ಹೂವು, ಪುಷ್ಪ" },

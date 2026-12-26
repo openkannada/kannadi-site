@@ -4,11 +4,11 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { LESSONS, SANDHI, SANDHI_TEST, type LessonTopic } from "../src/content/grammar.ts";
-import { NAV, PAGES, type ReferencePage } from "../src/content/pages.ts";
+import { ALL_PAGES, NAV, PAGES, isDraft, type ReferencePage } from "../src/content/pages.ts";
 import { sayPlain } from "../src/lib/spell.ts";
 
 const TOPICS = Object.keys(LESSONS) as LessonTopic[];
-const pageOf = (topic: LessonTopic) => PAGES.find((p) => p.kind === "reference" && p.table === topic) as ReferencePage;
+const pageOf = (topic: LessonTopic) => ALL_PAGES.find((p) => p.kind === "reference" && p.table === topic) as ReferencePage;
 const strip = (html: string) => html.replace(/<[^>]+>/g, "");
 const pairs = LESSONS.opposites.sections.flatMap((s) => s.pairs ?? []);
 const sets = LESSONS.synonyms.sections.flatMap((s) => s.sets ?? []);
@@ -84,6 +84,29 @@ test("every word on the grammar pages is in a state textbook or in Alar", () => 
     assert.deepEqual(rows.map((r) => r.word), words[topic], topic);
     for (const r of rows) assert.ok(/^class (8|9|10), page [1-9]\d*$/.test(r.book) || r.alar, r.word);
   }
+});
+
+// What Alar says for a group's English name, where it uses another word.
+const SAME: Record<string, string> = {
+  Sea: "sea|ocean",
+  "Hill, mountain": "hill|mountain",
+  Road: "road|way|path",
+  Speech: "speech|utterance",
+  Work: "work|occupation",
+  Child: "child|baby",
+  Father: "father|male parent",
+  Friend: "friend|intimate associate",
+};
+
+test("Alar gives every synonym the meaning of its group", () => {
+  const rows = SOURCES.filter((s) => s.topic === "synonyms");
+  for (const { en, words } of sets)
+    for (const word of words) assert.match(rows.find((r) => r.word === word)!.alar, new RegExp(`\\b(${SAME[en] ?? en})\\b`, "i"), `${word}: ${en}`);
+});
+
+test("the opposite words wait for a Kannada reader, since a dictionary gives meanings and not pairs", () => {
+  assert.ok(isDraft(pageOf("opposites")));
+  assert.deepEqual(PAGES.filter((p) => p.kind === "reference" && TOPICS.includes(p.table as LessonTopic)).map((p) => p.slug), ["synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"]);
 });
 
 test("school grammar has 10 sandhis and 8 samasas, each with at least 3 examples", () => {

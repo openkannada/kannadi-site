@@ -217,7 +217,7 @@ export const LESSONS: Record<LessonTopic, Lesson> = {
         sets: [
           set("Sun", "ಸೂರ್ಯ ರವಿ ನೇಸರು ಭಾನು"), set("Moon", "ಚಂದ್ರ ಶಶಿ ತಿಂಗಳು ಇಂದು"), set("Sky", "ಆಕಾಶ ಬಾನು ಗಗನ ಮುಗಿಲು"), set("Earth", "ಭೂಮಿ ಧರೆ ಪೃಥ್ವಿ ಇಳೆ"),
           set("Water", "ನೀರು ಜಲ ಉದಕ"), set("Wind", "ಗಾಳಿ ವಾಯು ಪವನ"), set("Fire", "ಬೆಂಕಿ ಅಗ್ನಿ ಕಿಚ್ಚು"), set("Sea", "ಸಮುದ್ರ ಕಡಲು ಸಾಗರ"), set("River", "ನದಿ ಹೊಳೆ ತೊರೆ"),
-          set("Forest", "ಕಾಡು ಅರಣ್ಯ ಅಡವಿ ವನ"), set("Mountain", "ಬೆಟ್ಟ ಪರ್ವತ ಗಿರಿ"), set("Tree", "ಮರ ವೃಕ್ಷ ತರು"), set("Flower", "ಹೂವು ಪುಷ್ಪ ಕುಸುಮ"), set("Lotus", "ತಾವರೆ ಕಮಲ ಪದ್ಮ ಸರೋಜ"),
+          set("Forest", "ಕಾಡು ಅರಣ್ಯ ಅಡವಿ ವನ"), set("Hill, mountain", "ಬೆಟ್ಟ ಪರ್ವತ ಗಿರಿ"), set("Tree", "ಮರ ವೃಕ್ಷ ತರು"), set("Flower", "ಹೂವು ಪುಷ್ಪ ಕುಸುಮ"), set("Lotus", "ತಾವರೆ ಕಮಲ ಪದ್ಮ ಸರೋಜ"),
         ],
       },
       { title: "Birds and animals", sets: [set("Bird", "ಹಕ್ಕಿ ಪಕ್ಷಿ ಖಗ"), set("Elephant", "ಆನೆ ಗಜ ಕರಿ"), set("Horse", "ಕುದುರೆ ಅಶ್ವ ತುರಗ"), set("Snake", "ಹಾವು ಸರ್ಪ ಉರಗ")] },
@@ -231,7 +231,7 @@ export const LESSONS: Record<LessonTopic, Lesson> = {
       {
         title: "Everyday words",
         sets: [
-          set("Eye", "ಕಣ್ಣು ನಯನ ನೇತ್ರ"), set("Face", "ಮುಖ ಮೊಗ ವದನ"), set("Blood", "ರಕ್ತ ನೆತ್ತರು"), set("House", "ಮನೆ ಗೃಹ ನಿವಾಸ"), set("Road", "ದಾರಿ ಹಾದಿ ಮಾರ್ಗ"), set("Village", "ಹಳ್ಳಿ ಗ್ರಾಮ"),
+          set("Eye", "ಕಣ್ಣು ನಯನ ನೇತ್ರ"), set("Face", "ಮುಖ ಮೊಗ ವದನ"), set("Blood", "ರಕ್ತ ನೆತ್ತರು"), set("House", "ಮನೆ ಗೃಹ ನಿವಾಸ"), set("Road", "ದಾರಿ ಹಾದಿ ಮಾರ್ಗ"),
           set("Cloth", "ಬಟ್ಟೆ ಅರಿವೆ ವಸ್ತ್ರ"), set("Flag", "ಬಾವುಟ ಧ್ವಜ ಪತಾಕೆ"), set("Gold", "ಚಿನ್ನ ಬಂಗಾರ ಹೊನ್ನು"), set("Work", "ಕೆಲಸ ಕಾಯಕ ಉದ್ಯೋಗ ದುಡಿಮೆ"), set("Speech", "ಮಾತು ನುಡಿ ವಚನ"), set("Joy", "ಸಂತೋಷ ಆನಂದ ಹರ್ಷ"),
         ],
       },

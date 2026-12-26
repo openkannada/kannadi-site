@@ -142,6 +142,8 @@ test("each measured result matches the library's stored result, and says the wor
   // Everywhere else the site gives the figure, it describes the same words the same way.
   const everywhere = [JSON.stringify(ALL_PAGES), readFileSync(new URL("../src/content/press.ts", import.meta.url), "utf8")].join("\n");
   for (const said of everywhere.match(/[^".]*9,047[^".]*/g) ?? []) assert.ok(said.includes(`${words} words typed on ${pages} Karnataka government pages in ${year}`) || said.includes(kannada), said);
+  // In Kannada the words are the only object of ಬಳಸಿ, so nothing names another before them.
+  for (const said of everywhere.match(/[^".]*9,047 ಪದಗಳನ್ನು[^".]*/g) ?? []) assert.match(said, new RegExp(`(^|: )${kannada}`), said);
   // The press facts give the Akruti result as the library's page does.
   const malformed = akruti.match(/\| Malformed syllables \| (\d+) \|/)![1];
   const press = readFileSync(new URL("../src/content/press.ts", import.meta.url), "utf8");

@@ -17,8 +17,8 @@ try {
   const tab = await browser.newPage();
   await tab.setContent(SHEET_HTML);
   await tab.evaluate(() => document.fonts.ready.then(() => undefined));
-  const over = await tab.evaluate(() => [...document.querySelectorAll("main")].map((m) => m.scrollHeight - m.clientHeight));
-  if (over.some((px) => px > 0)) throw new Error(`The sheet runs off its page by ${over.join(" and ")} px.`);
+  const over = await tab.evaluate(() => [...document.querySelectorAll("main")].map((m) => Math.round(m.lastElementChild!.getBoundingClientRect().bottom - m.getBoundingClientRect().bottom + parseFloat(getComputedStyle(m).paddingBottom))));
+  if (over.some((px) => px > 0)) throw new Error(`The sheet runs into its bottom margin by ${over.join(" and ")} px.`);
   await tab.pdf({ path: out, format: "A4", printBackground: true, preferCSSPageSize: true });
   console.log(`public${SHEET}`);
 } finally {

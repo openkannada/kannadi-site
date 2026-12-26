@@ -7,7 +7,7 @@ import { ALL_PAGES, HOMES, PAGES } from "../src/content/pages.ts";
 import { SHOTS, type Shot } from "../src/content/whatsapp-shots.ts";
 import { SHEET, WHATSAPP, shareLink, type Guide } from "../src/content/whatsapp.ts";
 import { jsonLd } from "../src/lib/seo.ts";
-import { SHEET_HASH } from "../src/lib/whatsapp-sheet.ts";
+import { SHEET_HASH, SHEET_HTML } from "../src/lib/whatsapp-sheet.ts";
 
 const SLUG = "type-kannada-in-whatsapp";
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url));
@@ -37,8 +37,29 @@ test("every step has a picture, and every picture is a file of the stated size w
   }
 });
 
+test("each step is 1 action, and a layout that may be chosen already is not tapped off", () => {
+  const first = /^(?:<b>[^<]+<\/b> needs a tick|Both need a tick|If the word)/;
+  for (const { text } of steps(WHATSAPP.en)) {
+    if (!first.test(text)) assert.ok((text.match(/\b(?:Open|Tap|Type|Press|Find|Go back|Let go)\b/g) ?? []).length <= 1, text);
+    if (/\btick\b/.test(text) && !/blue tick/.test(text)) assert.match(text, /needs? a tick\. Tap (?:it if it has none|any that doesn't have one)\./);
+  }
+});
+
+test("each keyboard is added before the message box is tapped to use it", () => {
+  for (const { setup } of WHATSAPP.en.phones) assert.deepEqual(setup.steps.slice(-2).map((s) => s.chat), [{}, { ring: "box" }], setup.id);
+});
+
+test("the help for a missing gear and another keyboard is at the gear's step, on the page and the sheet", () => {
+  for (const guide of Object.values(WHATSAPP)) {
+    const gear = guide.phones[0]!.setup.steps.find((s) => s.shot === "android-gear")!;
+    assert.equal(gear.help?.length, 2);
+    assert.match(gear.help[1]!, /play\.google\.com\/store\/apps\/details\?id=com\.google\.android\.inputmethod\.latin/);
+  }
+  for (const note of WHATSAPP.en.phones[0]!.setup.steps.flatMap((s) => s.help ?? [])) assert.ok(SHEET_HTML.includes(note));
+});
+
 test("the Kannada guide shows the same pictures in the same order, and waits for a native reader", () => {
-  const shape = (guide: Guide) => [...ways(guide), guide.send].map((w) => [w.id, w.steps.map((s) => [s.shot, s.chat])]);
+  const shape = (guide: Guide) => [...ways(guide), guide.send].map((w) => [w.id, w.steps.map((s) => [s.shot, s.chat, s.help?.length])]);
   assert.deepEqual(shape(WHATSAPP.kn), shape(WHATSAPP.en));
   assert.equal(ALL_PAGES.find((p) => p.slug === `kn/${SLUG}`)?.needsReview, true);
   assert.equal(PAGES.find((p) => p.slug === SLUG)?.twin, undefined, "no link to the draft");
@@ -47,7 +68,7 @@ test("the Kannada guide shows the same pictures in the same order, and waits for
 test("the iPhone's speaking way sends a voice message, since iPhone dictation has no Kannada", () => {
   const speak = WHATSAPP.en.phones[1]!.ways[2]!;
   assert.match(speak.lead!, /can't write down spoken Kannada/);
-  assert.deepEqual(speak.steps.map((s) => s.chat?.ring), ["mic"]);
+  assert.equal(speak.steps[0]!.chat?.ring, "mic");
 });
 
 test("the share button opens WhatsApp with the page's address", () => {

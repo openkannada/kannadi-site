@@ -16,6 +16,8 @@ export interface Step {
   text: string;
   chat?: Chat;
   shot?: ShotName;
+  /** What to do when the phone shows something else, right under the step. Trusted HTML. */
+  help?: string[];
 }
 
 export interface Way {
@@ -50,12 +52,12 @@ export const SHEET = "/print/type-kannada-in-whatsapp.pdf";
 
 /** Google's and Apple's own pages, which the menu names were checked against. */
 export const HELP = {
-  gboard: "https://support.google.com/gboard/answer/6380730",
-  gboardVoice: "https://support.google.com/gboard/answer/2781851",
+  gboard: "https://support.google.com/gboard/answer/7068494",
   iphone: "https://support.apple.com/guide/iphone/add-or-change-keyboards-iph73b71eb/ios",
-  iphoneFeatures: "https://www.apple.com/ios/feature-availability/",
   voiceMessage: "https://faq.whatsapp.com/657157755756612/",
 };
+
+const GBOARD = "https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin";
 
 const kn = (text: string) => `<span lang="kn">${text}</span>`;
 
@@ -79,14 +81,25 @@ const EN: Guide = {
         title: "Add the Kannada keyboard",
         lead: "You do this once.",
         steps: [
-          { text: "Open a chat in WhatsApp. Tap the message box.", chat: { ring: "box" } },
-          { text: "Tap the gear above the letters.", shot: "android-gear" },
+          { text: "Open a chat in WhatsApp.", chat: {} },
+          { text: "Tap the message box.", chat: { ring: "box" } },
+          {
+            text: "Tap the gear above the letters.",
+            shot: "android-gear",
+            help: [
+              "<b>No gear?</b> Tap the 4 small squares above the letters. If the gear isn't there either, tap <b>More</b>, then <b>Settings</b>.",
+              `<b>A different keyboard?</b> Install <a href="${GBOARD}">Gboard</a>, Google's free keyboard, from the Play Store. Open it, do what it asks, and start again from picture 1.`,
+            ],
+          },
           { text: "Tap <b>Languages</b>.", shot: "android-languages" },
           { text: "Tap <b>Add keyboard</b>.", shot: "android-add" },
-          { text: "Tap the magnifying glass. Type <kbd>Kannada</kbd>.", shot: "android-search" },
+          { text: "Tap the magnifying glass.", shot: "android-search" },
+          { text: "Type <kbd>Kannada</kbd>.", shot: "android-search-typed" },
           { text: `Tap <b>${kn("ಕನ್ನಡ (ಭಾರತ)")}</b>. Skip Kannada (Latin).`, shot: "android-kannada" },
-          { text: "Tap both, so each has a tick.", shot: "android-layouts" },
-          { text: "Tap <b>Done</b>. Go back to your chat.", shot: "android-done" },
+          { text: "Both need a tick. Tap any that doesn't have one.", shot: "android-layouts" },
+          { text: "Tap <b>Done</b>.", shot: "android-done" },
+          { text: "Go back to your chat in WhatsApp.", chat: {} },
+          { text: "Tap the message box.", chat: { ring: "box" } },
         ],
       },
       ways: [
@@ -97,7 +110,8 @@ const EN: Guide = {
           steps: [
             { text: "Press the space bar and hold it.", shot: "android-space" },
             { text: `Tap the ${kn("ಕನ್ನಡ")} that has <b>abc</b> under it.`, shot: "android-menu" },
-            { text: `Type <kbd>namaskara</kbd>. You get ${kn("ನಮಸ್ಕಾರ")}. If the word is wrong, tap another one above the letters.`, chat: { box: "ನಮಸ್ಕಾರ" }, shot: "android-type" },
+            { text: `Type <kbd>namaskara</kbd>. You get ${kn("ನಮಸ್ಕಾರ")}.`, chat: { box: "ನಮಸ್ಕಾರ" } },
+            { text: "If the word is wrong, tap another one above the letters.", shot: "android-type" },
           ],
         },
         {
@@ -105,8 +119,9 @@ const EN: Guide = {
           title: "Type on a Kannada keyboard",
           steps: [
             { text: "Press the space bar and hold it.", shot: "android-space" },
-            { text: `Tap the ${kn("ಕನ್ನಡ")} at the bottom.`, shot: "android-menu-letters" },
-            { text: `Tap a letter, such as ${kn("ಮ")}. ${kn("ಮಾ")}, ${kn("ಮಿ")} and ${kn("ಮೀ")} appear above it. Tap the one you want.`, chat: { box: "ಮ" }, shot: "android-letters" },
+            { text: `Tap the ${kn("ಕನ್ನಡ")} without <b>abc</b> under it.`, shot: "android-menu-letters" },
+            { text: `Tap a letter, such as ${kn("ಮ")}.`, shot: "android-letter" },
+            { text: `${kn("ಮಾ")}, ${kn("ಮಿ")} and ${kn("ಮೀ")} appear above it. Tap the one you want.`, chat: { box: "ಮ" }, shot: "android-letters" },
           ],
         },
         {
@@ -114,7 +129,9 @@ const EN: Guide = {
           title: "Speak",
           lead: "The phone writes what you say in Kannada.",
           steps: [
-            { text: "Open a Kannada keyboard, as above. Tap the microphone.", shot: "android-mic" },
+            { text: "Press the space bar and hold it.", shot: "android-space" },
+            { text: `Tap the ${kn("ಕನ್ನಡ")} without <b>abc</b> under it.`, shot: "android-menu-letters" },
+            { text: "Tap the microphone.", shot: "android-mic" },
             { text: "The first time, tap <b>While using the app</b>.", shot: "android-allow" },
             { text: `When you see ${kn("ಈಗ ಮಾತನಾಡಿ")}, speak in Kannada.`, shot: "android-speak" },
           ],
@@ -129,13 +146,20 @@ const EN: Guide = {
         title: "Add the Kannada keyboard",
         lead: "You do this once.",
         steps: [
-          { text: "Open <b>Settings</b>. Tap <b>General</b>.", shot: "iphone-general" },
+          { text: "Open <b>Settings</b>.", shot: "iphone-settings" },
+          { text: "Tap <b>General</b>.", shot: "iphone-general" },
           { text: "Tap <b>Keyboard</b>.", shot: "iphone-keyboard" },
           { text: "Tap <b>Keyboards</b>.", shot: "iphone-keyboards" },
           { text: "Tap <b>Add New Keyboard</b>.", shot: "iphone-add" },
           { text: "Find <b>Kannada</b> in the list and tap it.", shot: "iphone-kannada" },
-          { text: "Tap <b>Transliteration</b>.", shot: "iphone-translit" },
+          { text: "<b>Transliteration</b> needs a tick. Tap it if it has none.", shot: "iphone-translit" },
           { text: "Tap the blue tick.", shot: "iphone-tick" },
+          { text: "Tap <b>Add New Keyboard</b> again, for the Kannada letters.", shot: "iphone-add" },
+          { text: "Tap <b>Kannada</b> again.", shot: "iphone-kannada" },
+          { text: "<b>Alphabetical</b> needs a tick. Tap it if it has none.", shot: "iphone-alphabetical" },
+          { text: "Tap the blue tick.", shot: "iphone-alphabetical-tick" },
+          { text: "Open a chat in WhatsApp.", chat: {} },
+          { text: "Tap the message box.", chat: { ring: "box" } },
         ],
       },
       ways: [
@@ -144,25 +168,30 @@ const EN: Guide = {
           title: "Type in English letters",
           lead: "Type a Kannada word the way it sounds. It turns into Kannada.",
           steps: [
-            { text: "In your chat, press the globe and hold it.", shot: "iphone-globe" },
+            { text: "Press the globe and hold it.", shot: "iphone-globe" },
             { text: `Tap <b>${kn("ಕನ್ನಡ (A→ಅ)")}</b>.`, shot: "iphone-menu" },
-            { text: `Type <kbd>namaskara</kbd>. Tap ${kn("ನಮಸ್ಕಾರ")} above the letters.`, chat: { box: "namaskara" }, shot: "iphone-type" },
+            { text: "Type <kbd>namaskara</kbd>.", chat: { box: "namaskara" } },
+            { text: `Tap ${kn("ನಮಸ್ಕಾರ")} above the letters.`, shot: "iphone-type" },
           ],
         },
         {
           id: "iphone-letters",
           title: "Type on a Kannada keyboard",
           steps: [
-            { text: "Add 1 more keyboard. Go to <b>Add New Keyboard</b> and <b>Kannada</b> again, as above. Tap <b>Alphabetical</b>, then the blue tick.", shot: "iphone-alphabetical" },
-            { text: `In your chat, press the globe and hold it. Tap <b>${kn("ಕನ್ನಡ")}</b>.`, shot: "iphone-menu-letters" },
-            { text: `Tap a letter, such as ${kn("ಮ")}. ${kn("ಮಾ")}, ${kn("ಮಿ")} and ${kn("ಮೀ")} appear on the right. Tap the one you want.`, chat: { box: "ಮ" }, shot: "iphone-letters" },
+            { text: "Press the globe and hold it.", shot: "iphone-globe" },
+            { text: `Tap <b>${kn("ಕನ್ನಡ")}</b>.`, shot: "iphone-menu-letters" },
+            { text: `Tap a letter, such as ${kn("ಮ")}.`, shot: "iphone-letter" },
+            { text: `${kn("ಮಾ")}, ${kn("ಮಿ")} and ${kn("ಮೀ")} appear on the right. Tap the one you want.`, chat: { box: "ಮ" }, shot: "iphone-letters" },
           ],
         },
         {
           id: "iphone-speak",
           title: "Speak",
           lead: "An iPhone can't write down spoken Kannada yet. Send your voice instead.",
-          steps: [{ text: "In your chat, press the microphone and hold it. Speak. Let go, and your voice message is sent.", chat: { ring: "mic" } }],
+          steps: [
+            { text: "In your chat, press the microphone and hold it while you speak.", chat: { ring: "mic" } },
+            { text: "Let go. Your voice message is sent.", chat: {} },
+          ],
         },
       ],
     },
@@ -190,14 +219,25 @@ const KN: Guide = {
         title: "ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ",
         lead: "ಇದನ್ನು ಒಮ್ಮೆ ಮಾಡಿದರೆ ಸಾಕು.",
         steps: [
-          { text: "WhatsAppನಲ್ಲಿ ಒಂದು ಚಾಟ್ ತೆರೆಯಿರಿ. ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
-          { text: "ಅಕ್ಷರಗಳ ಮೇಲಿರುವ ಚಕ್ರದ ಗುರುತನ್ನು ಒತ್ತಿ.", shot: "android-gear" },
+          { text: "WhatsAppನಲ್ಲಿ ಒಂದು ಚಾಟ್ ತೆರೆಯಿರಿ.", chat: {} },
+          { text: "ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
+          {
+            text: "ಅಕ್ಷರಗಳ ಮೇಲಿರುವ ಚಕ್ರದ ಗುರುತನ್ನು ಒತ್ತಿ.",
+            shot: "android-gear",
+            help: [
+              '<b>ಚಕ್ರದ ಗುರುತು ಕಾಣುತ್ತಿಲ್ಲವೇ?</b> ಅಕ್ಷರಗಳ ಮೇಲಿರುವ 4 ಚಿಕ್ಕ ಚೌಕಗಳನ್ನು ಒತ್ತಿ. ಅಲ್ಲಿಯೂ ಇಲ್ಲದಿದ್ದರೆ <b lang="en">More</b>, ನಂತರ <b lang="en">Settings</b> ಒತ್ತಿ.',
+              `<b>ಕೀಬೋರ್ಡ್ ಬೇರೆ ರೀತಿ ಇದೆಯೇ?</b> Google ನೀಡುವ ಉಚಿತ ಕೀಬೋರ್ಡ್ <a href="${GBOARD}">Gboard</a> ಅನ್ನು Play Storeನಿಂದ ಹಾಕಿಕೊಳ್ಳಿ. ಅದನ್ನು ತೆರೆದು, ಅದು ಕೇಳಿದಂತೆ ಮಾಡಿ, ಮತ್ತೆ 1ನೇ ಚಿತ್ರದಿಂದ ಆರಂಭಿಸಿ.`,
+            ],
+          },
           { text: '<b lang="en">Languages</b> ಒತ್ತಿ.', shot: "android-languages" },
           { text: '<b lang="en">Add keyboard</b> ಒತ್ತಿ.', shot: "android-add" },
-          { text: 'ಭೂತಗನ್ನಡಿಯ ಗುರುತನ್ನು ಒತ್ತಿ. <kbd>Kannada</kbd> ಎಂದು ಟೈಪ್ ಮಾಡಿ.', shot: "android-search" },
+          { text: "ಭೂತಗನ್ನಡಿಯ ಗುರುತನ್ನು ಒತ್ತಿ.", shot: "android-search" },
+          { text: "<kbd>Kannada</kbd> ಎಂದು ಟೈಪ್ ಮಾಡಿ.", shot: "android-search-typed" },
           { text: '<b>ಕನ್ನಡ (ಭಾರತ)</b> ಒತ್ತಿ. <span lang="en">Kannada (Latin)</span> ಬೇಡ.', shot: "android-kannada" },
-          { text: "ಎರಡನ್ನೂ ಒತ್ತಿ. ಎರಡರಲ್ಲೂ ಸರಿ ಗುರುತು ಬರಬೇಕು.", shot: "android-layouts" },
-          { text: '<b lang="en">Done</b> ಒತ್ತಿ. ನಿಮ್ಮ ಚಾಟ್‌ಗೆ ಹಿಂದಿರುಗಿ.', shot: "android-done" },
+          { text: "ಎರಡರಲ್ಲೂ ಸರಿ ಗುರುತು ಇರಬೇಕು. ಗುರುತು ಇಲ್ಲದ್ದನ್ನು ಒತ್ತಿ.", shot: "android-layouts" },
+          { text: '<b lang="en">Done</b> ಒತ್ತಿ.', shot: "android-done" },
+          { text: "WhatsAppನಲ್ಲಿ ನಿಮ್ಮ ಚಾಟ್‌ಗೆ ಹಿಂದಿರುಗಿ.", chat: {} },
+          { text: "ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
         ],
       },
       ways: [
@@ -208,7 +248,8 @@ const KN: Guide = {
           steps: [
             { text: "ಸ್ಪೇಸ್ ಬಾರ್ ಅನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.", shot: "android-space" },
             { text: "ಕೆಳಗೆ <b>abc</b> ಎಂದಿರುವ ಕನ್ನಡವನ್ನು ಒತ್ತಿ.", shot: "android-menu" },
-            { text: "<kbd>namaskara</kbd> ಎಂದು ಟೈಪ್ ಮಾಡಿ. ನಮಸ್ಕಾರ ಎಂದು ಬರುತ್ತದೆ. ಪದ ತಪ್ಪಾಗಿದ್ದರೆ, ಅಕ್ಷರಗಳ ಮೇಲಿರುವ ಬೇರೆ ಪದವನ್ನು ಒತ್ತಿ.", chat: { box: "ನಮಸ್ಕಾರ" }, shot: "android-type" },
+            { text: "<kbd>namaskara</kbd> ಎಂದು ಟೈಪ್ ಮಾಡಿ. ನಮಸ್ಕಾರ ಎಂದು ಬರುತ್ತದೆ.", chat: { box: "ನಮಸ್ಕಾರ" } },
+            { text: "ಪದ ತಪ್ಪಾಗಿದ್ದರೆ, ಅಕ್ಷರಗಳ ಮೇಲಿರುವ ಬೇರೆ ಪದವನ್ನು ಒತ್ತಿ.", shot: "android-type" },
           ],
         },
         {
@@ -216,8 +257,9 @@ const KN: Guide = {
           title: "ಕನ್ನಡ ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ",
           steps: [
             { text: "ಸ್ಪೇಸ್ ಬಾರ್ ಅನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.", shot: "android-space" },
-            { text: "ಕೊನೆಯಲ್ಲಿರುವ ಕನ್ನಡವನ್ನು ಒತ್ತಿ.", shot: "android-menu-letters" },
-            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ. ಮಾ, ಮಿ, ಮೀ ಮೇಲ್ಗಡೆ ಕಾಣುತ್ತವೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "android-letters" },
+            { text: "ಕೆಳಗೆ <b>abc</b> ಇಲ್ಲದ ಕನ್ನಡವನ್ನು ಒತ್ತಿ.", shot: "android-menu-letters" },
+            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ.", shot: "android-letter" },
+            { text: "ಮಾ, ಮಿ, ಮೀ ಮೇಲ್ಗಡೆ ಕಾಣುತ್ತವೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "android-letters" },
           ],
         },
         {
@@ -225,7 +267,9 @@ const KN: Guide = {
           title: "ಮಾತನಾಡಿ",
           lead: "ನೀವು ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿದ್ದನ್ನು ಫೋನ್ ಬರೆಯುತ್ತದೆ.",
           steps: [
-            { text: "ಮೇಲೆ ಹೇಳಿದಂತೆ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ತೆರೆಯಿರಿ. ಮೈಕ್ ಗುರುತನ್ನು ಒತ್ತಿ.", shot: "android-mic" },
+            { text: "ಸ್ಪೇಸ್ ಬಾರ್ ಅನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.", shot: "android-space" },
+            { text: "ಕೆಳಗೆ <b>abc</b> ಇಲ್ಲದ ಕನ್ನಡವನ್ನು ಒತ್ತಿ.", shot: "android-menu-letters" },
+            { text: "ಮೈಕ್ ಗುರುತನ್ನು ಒತ್ತಿ.", shot: "android-mic" },
             { text: 'ಮೊದಲ ಸಲ <b lang="en">While using the app</b> ಒತ್ತಿ.', shot: "android-allow" },
             { text: "ಈಗ ಮಾತನಾಡಿ ಎಂದು ಕಂಡಾಗ ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡಿ.", shot: "android-speak" },
           ],
@@ -240,13 +284,20 @@ const KN: Guide = {
         title: "ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ",
         lead: "ಇದನ್ನು ಒಮ್ಮೆ ಮಾಡಿದರೆ ಸಾಕು.",
         steps: [
-          { text: '<b lang="en">Settings</b> ತೆರೆಯಿರಿ. <b lang="en">General</b> ಒತ್ತಿ.', shot: "iphone-general" },
+          { text: '<b lang="en">Settings</b> ತೆರೆಯಿರಿ.', shot: "iphone-settings" },
+          { text: '<b lang="en">General</b> ಒತ್ತಿ.', shot: "iphone-general" },
           { text: '<b lang="en">Keyboard</b> ಒತ್ತಿ.', shot: "iphone-keyboard" },
           { text: '<b lang="en">Keyboards</b> ಒತ್ತಿ.', shot: "iphone-keyboards" },
           { text: '<b lang="en">Add New Keyboard</b> ಒತ್ತಿ.', shot: "iphone-add" },
           { text: 'ಪಟ್ಟಿಯಲ್ಲಿ <b lang="en">Kannada</b> ಹುಡುಕಿ ಒತ್ತಿ.', shot: "iphone-kannada" },
-          { text: '<b lang="en">Transliteration</b> ಒತ್ತಿ.', shot: "iphone-translit" },
+          { text: '<b lang="en">Transliteration</b> ಮುಂದೆ ಸರಿ ಗುರುತು ಇರಬೇಕು. ಇಲ್ಲದಿದ್ದರೆ ಅದನ್ನು ಒತ್ತಿ.', shot: "iphone-translit" },
           { text: "ನೀಲಿ ಬಣ್ಣದ ಸರಿ ಗುರುತನ್ನು ಒತ್ತಿ.", shot: "iphone-tick" },
+          { text: 'ಕನ್ನಡ ಅಕ್ಷರಗಳ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಲು ಮತ್ತೆ <b lang="en">Add New Keyboard</b> ಒತ್ತಿ.', shot: "iphone-add" },
+          { text: 'ಮತ್ತೆ <b lang="en">Kannada</b> ಒತ್ತಿ.', shot: "iphone-kannada" },
+          { text: '<b lang="en">Alphabetical</b> ಮುಂದೆ ಸರಿ ಗುರುತು ಇರಬೇಕು. ಇಲ್ಲದಿದ್ದರೆ ಅದನ್ನು ಒತ್ತಿ.', shot: "iphone-alphabetical" },
+          { text: "ನೀಲಿ ಬಣ್ಣದ ಸರಿ ಗುರುತನ್ನು ಒತ್ತಿ.", shot: "iphone-alphabetical-tick" },
+          { text: "WhatsAppನಲ್ಲಿ ಒಂದು ಚಾಟ್ ತೆರೆಯಿರಿ.", chat: {} },
+          { text: "ಸಂದೇಶ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿ.", chat: { ring: "box" } },
         ],
       },
       ways: [
@@ -255,25 +306,30 @@ const KN: Guide = {
           title: "ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ",
           lead: "ಕನ್ನಡ ಪದವನ್ನು ಕೇಳಿಸುವ ಹಾಗೆ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ. ಅದು ಕನ್ನಡಕ್ಕೆ ಬದಲಾಗುತ್ತದೆ.",
           steps: [
-            { text: "ನಿಮ್ಮ ಚಾಟ್‌ನಲ್ಲಿ ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.", shot: "iphone-globe" },
+            { text: "ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.", shot: "iphone-globe" },
             { text: "<b>ಕನ್ನಡ (A→ಅ)</b> ಒತ್ತಿ.", shot: "iphone-menu" },
-            { text: "<kbd>namaskara</kbd> ಎಂದು ಟೈಪ್ ಮಾಡಿ. ಅಕ್ಷರಗಳ ಮೇಲಿರುವ ನಮಸ್ಕಾರ ಒತ್ತಿ.", chat: { box: "namaskara" }, shot: "iphone-type" },
+            { text: "<kbd>namaskara</kbd> ಎಂದು ಟೈಪ್ ಮಾಡಿ.", chat: { box: "namaskara" } },
+            { text: "ಅಕ್ಷರಗಳ ಮೇಲಿರುವ ನಮಸ್ಕಾರ ಒತ್ತಿ.", shot: "iphone-type" },
           ],
         },
         {
           id: "iphone-letters",
           title: "ಕನ್ನಡ ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ",
           steps: [
-            { text: 'ಇನ್ನೊಂದು ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ಮೇಲೆ ಮಾಡಿದಂತೆ <b lang="en">Add New Keyboard</b> ಮತ್ತು <b lang="en">Kannada</b> ಒತ್ತಿ. ನಂತರ <b lang="en">Alphabetical</b> ಮತ್ತು ನೀಲಿ ಸರಿ ಗುರುತನ್ನು ಒತ್ತಿ.', shot: "iphone-alphabetical" },
-            { text: "ನಿಮ್ಮ ಚಾಟ್‌ನಲ್ಲಿ ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ. <b>ಕನ್ನಡ</b> ಒತ್ತಿ.", shot: "iphone-menu-letters" },
-            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ. ಮಾ, ಮಿ, ಮೀ ಬಲಗಡೆ ಕಾಣುತ್ತವೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "iphone-letters" },
+            { text: "ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.", shot: "iphone-globe" },
+            { text: "<b>ಕನ್ನಡ</b> ಒತ್ತಿ.", shot: "iphone-menu-letters" },
+            { text: "ಒಂದು ಅಕ್ಷರವನ್ನು ಒತ್ತಿ, ಉದಾಹರಣೆಗೆ ಮ.", shot: "iphone-letter" },
+            { text: "ಮಾ, ಮಿ, ಮೀ ಬಲಗಡೆ ಕಾಣುತ್ತವೆ. ಬೇಕಾದದ್ದನ್ನು ಒತ್ತಿ.", chat: { box: "ಮ" }, shot: "iphone-letters" },
           ],
         },
         {
           id: "iphone-speak",
           title: "ಮಾತನಾಡಿ",
           lead: "ಕನ್ನಡದಲ್ಲಿ ಹೇಳಿದ್ದನ್ನು ಬರೆಯಲು iPhoneಗೆ ಇನ್ನೂ ಬರುವುದಿಲ್ಲ. ಬದಲಿಗೆ ನಿಮ್ಮ ಧ್ವನಿಯನ್ನೇ ಕಳುಹಿಸಿ.",
-          steps: [{ text: "ನಿಮ್ಮ ಚಾಟ್‌ನಲ್ಲಿ ಮೈಕ್ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಮಾತನಾಡಿ. ಬೆರಳು ಬಿಟ್ಟಾಗ ನಿಮ್ಮ ಧ್ವನಿ ಸಂದೇಶ ಹೋಗುತ್ತದೆ.", chat: { ring: "mic" } }],
+          steps: [
+            { text: "ನಿಮ್ಮ ಚಾಟ್‌ನಲ್ಲಿ ಮೈಕ್ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಮಾತನಾಡಿ.", chat: { ring: "mic" } },
+            { text: "ಬೆರಳು ಬಿಡಿ. ನಿಮ್ಮ ಧ್ವನಿ ಸಂದೇಶ ಹೋಗುತ್ತದೆ.", chat: {} },
+          ],
         },
       ],
     },

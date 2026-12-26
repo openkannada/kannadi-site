@@ -1,13 +1,20 @@
 ---
 // The layout of the WhatsApp guide: pick a phone, add the keyboard, then 3 ways to write. The words are in
 // src/content/whatsapp.ts and the pictures in src/content/whatsapp-shots.ts.
-import type { Guide } from "../content/whatsapp.ts";
+import type { Guide, Step } from "../content/whatsapp.ts";
 import GuidePicture from "./GuidePicture.astro";
 
 interface Props {
   guide: Guide;
 }
 const { guide } = Astro.props;
+/** A way's steps, split after each step that has help, so the help comes right under it. */
+const parts = (steps: Step[]) =>
+  steps.reduce<{ start: number; steps: Step[] }[]>((all, step, i) => {
+    if (!i || steps[i - 1]!.help) all.push({ start: i + 1, steps: [] });
+    all.at(-1)!.steps.push(step);
+    return all;
+  }, []);
 const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phone.ways] }));
 ---
 <nav class="pick" aria-labelledby="pick">
@@ -16,6 +23,7 @@ const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phon
     {guide.phones.map((phone) => <li><a class="pick-phone" href={`#${phone.id}`}>{phone.name}</a></li>)}
   </ul>
 </nav>
+<slot />
 {groups.map(({ phone, ways }) => (
   <section class="phone" aria-labelledby={phone.id}>
     <h2 id={phone.id} class="phone-name">{phone.name}</h2>
@@ -23,17 +31,20 @@ const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phon
       <section aria-labelledby={way.id}>
         <h3 id={way.id} class="way-title">{way.title}</h3>
         {way.lead && <p class="way-lead" set:html={way.lead} />}
-        <ol class="shots" role="list">
-          {way.steps.map((step, i) => (
-            <li class="shot">
-              <p class="shot-text">
-                {way.steps.length > 1 && <span class="shot-n">{i + 1}</span>}
-                <span set:html={step.text} />
-              </p>
-              <GuidePicture step={step} hint={guide.hint} />
-            </li>
-          ))}
-        </ol>
+        {parts(way.steps).map(({ start, steps }) => (<>
+          <ol class="shots" role="list" start={start}>
+            {steps.map((step, i) => (
+              <li class="shot">
+                <p class="shot-text">
+                  {way.steps.length > 1 && <span class="shot-n" data-md-skip>{start + i}</span>}
+                  <span set:html={step.text} />
+                </p>
+                <GuidePicture step={step} hint={guide.hint} />
+              </li>
+            ))}
+          </ol>
+          {steps.at(-1)!.help && <div class="shot-help">{steps.at(-1)!.help!.map((note) => <p set:html={note} />)}</div>}
+        </>))}
       </section>
     ))}
   </section>
@@ -123,6 +134,23 @@ const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phon
     line-height: 1.45;
   }
   .shot-text:lang(kn) {
+    line-height: var(--type-kn-leading);
+  }
+  .shot-help {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    padding: 1.125rem;
+    border-radius: var(--radius-xl);
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .shot-help p {
+    margin: 0;
+    font-size: 1.1875rem;
+    line-height: 1.55;
+  }
+  .shot-help p:lang(kn) {
     line-height: var(--type-kn-leading);
   }
   .shot-n {

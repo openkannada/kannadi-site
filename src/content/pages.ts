@@ -607,14 +607,6 @@ export const ALL_PAGES: Page[] = [
     intro: "To type Kannada in WhatsApp, add a Kannada keyboard to your phone. It is free, and you do it once. Follow the pictures and tap where you see the blue ring.",
     faq: [
       {
-        q: "I can't see the gear on my keyboard.",
-        a: "Tap the 4 small squares at the left, above the letters. The gear is in there.",
-      },
-      {
-        q: "My Android keyboard looks different.",
-        a: `Some phones come with another keyboard. Install <a href="https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin">Gboard</a>, Google's free keyboard, from the Play Store. Open it, do what it asks, and start again from picture 1.`,
-      },
-      {
         q: "How do I go back to English?",
         a: "On Android, press the space bar, hold it, and tap <b>English</b>. On an iPhone, press the globe, hold it, and tap <b>English</b>.",
       },
@@ -1675,14 +1667,6 @@ export const ALL_PAGES: Page[] = [
     h1: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ",
     intro: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಲು ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ಇದು ಉಚಿತ, ಒಮ್ಮೆ ಮಾಡಿದರೆ ಸಾಕು. ಚಿತ್ರಗಳನ್ನು ನೋಡಿ, ನೀಲಿ ಗೆರೆ ಇರುವ ಕಡೆ ಒತ್ತಿ.",
     faq: [
-      {
-        q: "ಕೀಬೋರ್ಡ್‌ನಲ್ಲಿ ಚಕ್ರದ ಗುರುತು ಕಾಣುತ್ತಿಲ್ಲ.",
-        a: "ಅಕ್ಷರಗಳ ಮೇಲೆ ಎಡಗಡೆ ಇರುವ 4 ಚಿಕ್ಕ ಚೌಕಗಳನ್ನು ಒತ್ತಿ. ಚಕ್ರದ ಗುರುತು ಅಲ್ಲಿದೆ.",
-      },
-      {
-        q: "ನನ್ನ Android ಕೀಬೋರ್ಡ್ ಬೇರೆ ರೀತಿ ಇದೆ.",
-        a: `ಕೆಲವು ಫೋನ್‌ಗಳಲ್ಲಿ ಬೇರೆ ಕೀಬೋರ್ಡ್ ಇರುತ್ತದೆ. Google ನೀಡುವ ಉಚಿತ ಕೀಬೋರ್ಡ್ <a href="https://play.google.com/store/apps/details?id=com.google.android.inputmethod.latin">Gboard</a> ಅನ್ನು Play Storeನಿಂದ ಹಾಕಿಕೊಳ್ಳಿ. ಅದನ್ನು ತೆರೆದು, ಅದು ಕೇಳಿದಂತೆ ಮಾಡಿ, ಮತ್ತೆ 1ನೇ ಚಿತ್ರದಿಂದ ಆರಂಭಿಸಿ.`,
-      },
       {
         q: "ಮತ್ತೆ ಇಂಗ್ಲಿಷ್‌ಗೆ ಹೋಗುವುದು ಹೇಗೆ?",
         a: 'Androidನಲ್ಲಿ ಸ್ಪೇಸ್ ಬಾರ್ ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ. iPhoneನಲ್ಲಿ ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ.',

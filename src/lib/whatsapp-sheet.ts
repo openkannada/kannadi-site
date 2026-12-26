@@ -19,7 +19,7 @@ function picture(name: ShotName): string {
   return `<div class="screen"><img src="${data(`src/assets/whatsapp/${name}.webp`, "image/webp")}" alt=""><svg viewBox="0 0 ${shot.width} ${shot.height}">${rect("halo")}${rect("ring")}</svg></div>`;
 }
 
-const step = (s: Step, i: number, pictured: boolean) =>
+const step = (s: Step, i: number, pictured: boolean): string =>
   `<li><p><b class="n">${i + 1}</b><span>${s.text}</span></p>${pictured && s.shot ? picture(s.shot) : ""}</li>`;
 
 function side(phone: Phone): string {
@@ -27,7 +27,8 @@ function side(phone: Phone): string {
     .map((way) => `<section><h2>${way.title}</h2>${way.lead ? `<p class="lead">${way.lead}</p>` : ""}<ol>${way.steps.map((s, i) => step(s, i, i === way.steps.length - 1)).join("")}</ol></section>`)
     .join("");
   return `<main><h1>${page.h1}: ${phone.name}</h1>
-<h2>${phone.setup.title}</h2><ol class="setup">${phone.setup.steps.map((s, i) => step(s, i, true)).join("")}</ol>
+<h2>${phone.setup.title}</h2><ol class="setup">${phone.setup.steps.map((s, i, all) => step(s, i, all.findIndex((t) => t.shot === s.shot) === i)).join("")}</ol>
+${phone.setup.steps.flatMap((s) => s.help ?? []).map((note) => `<p class="help">${note}</p>`).join("")}
 <div class="ways">${ways}</div>
 <footer>${guide.send.steps[0]!.text}<b>${LIVE.host}${pagePath(page.slug)}</b></footer></main>`;
 }
@@ -37,16 +38,20 @@ export const SHEET_HTML = `<!doctype html><html lang="en"><meta charset="utf-8">
 @font-face { font-family: Sheet; font-weight: 100 900; src: url(${data("src/fonts/noto-sans-latin-wght-normal.woff2", "font/woff2")}); }
 @page { size: A4; margin: 0; }
 * { box-sizing: border-box; margin: 0; }
-body { font: 12pt/1.4 Sheet; color: #16162a; }
-main { display: flex; flex-direction: column; width: 210mm; height: 297mm; padding: 11mm 12mm; break-after: page; }
+body { font: 11pt/1.3 Sheet; color: #16162a; }
+main { display: flex; flex-direction: column; width: 210mm; height: 297mm; padding: 9mm 11mm; break-after: page; }
 main:last-child { break-after: auto; }
 h1 { font-size: 19pt; line-height: 1.2; }
-h2 { margin: 4mm 0 2mm; font-size: 14pt; line-height: 1.25; }
+h2 { margin: 3mm 0 1.5mm; font-size: 14pt; line-height: 1.25; }
 ol { padding: 0; list-style: none; }
-.setup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4mm; }
+.setup { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3mm 4mm; }
 li p { display: flex; gap: 2mm; margin-bottom: 1.5mm; }
 .n { display: grid; flex: none; place-items: center; width: 6mm; height: 6mm; border-radius: 50%; background: #3f35b5; color: white; font-size: 10pt; line-height: 1; }
+.setup li p { display: block; }
+.setup .n { display: inline-grid; margin-right: 1.5mm; vertical-align: -1mm; }
 kbd { font: inherit; font-weight: 650; }
+.help { margin-top: 1.5mm; }
+a { color: inherit; text-decoration: none; }
 .lead { margin-bottom: 2mm; color: #45455c; }
 .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
 .screen { position: relative; overflow: hidden; border: 0.3mm solid #c9c9d8; border-radius: 2mm; }

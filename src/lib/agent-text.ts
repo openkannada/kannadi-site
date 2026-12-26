@@ -1,6 +1,6 @@
 // Text files for AI assistants and crawlers, made from the built HTML pages.
 import { parseHTML } from "linkedom";
-import { NodeHtmlMarkdown } from "node-html-markdown";
+import { NodeHtmlMarkdown, type TranslatorConfigFactory } from "node-html-markdown";
 
 export interface BuiltPage {
   /** URL path, such as "/" or "/nudi-to-unicode/". */
@@ -20,6 +20,14 @@ const converter = new NodeHtmlMarkdown({
   strongDelimiter: "**",
   useLinkReferenceDefinitions: false,
   keepDataImages: false,
+});
+
+// The library numbers every list from 1, whatever its start attribute says.
+const listItem = converter.translators.get("li") as TranslatorConfigFactory;
+converter.translators.set("li", (ctx) => {
+  if (ctx.listItemNumber === undefined) return listItem(ctx);
+  const start = Number((ctx.node.parentNode as HTMLElement | null)?.getAttribute("start") ?? 1);
+  return listItem({ ...ctx, listItemNumber: ctx.listItemNumber + start - 1 });
 });
 
 /** Reads a built page: its title, description and the markdown of its main element. */

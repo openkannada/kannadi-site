@@ -59,16 +59,33 @@ test("Kannada comes from Neha Sans, Neha Serif and Gari, and Latin from the Noto
       ['"Neha Serif"', "noto-serif-kannada-kannada-wght-normal.woff2"],
     ],
   );
-  const latin = all.filter((f) => !kannada.includes(f) && !vedic.includes(f));
+  const fallback = all.filter((f) => f.src!.startsWith("local("));
+  const latin = all.filter((f) => !kannada.includes(f) && !vedic.includes(f) && !fallback.includes(f));
   assert.deepEqual(latin.map((f) => f["font-family"]), ['"Noto Sans"', '"Noto Sans"', '"Noto Serif Kannada"']);
   for (const f of latin) assert.doesNotMatch(f["unicode-range"]!, /0C80/, `${f["font-family"]} still draws Kannada`);
-  const used = all.map((f) => fileOf(f.src!)).sort();
+  const used = all.filter((f) => !fallback.includes(f)).map((f) => fileOf(f.src!)).sort();
   assert.deepEqual(used, readdirSync(new URL("src/fonts/", root)).filter((n) => n.endsWith(".woff2")).sort(), "every font file has a face, and every face a file");
+});
+
+test("until Noto Sans loads, Arial or Roboto stands in at its size for every weight, so text keeps its line breaks", () => {
+  const fallback = faces(read("src/styles/global.css")).filter((f) => f.src!.startsWith("local("));
+  for (const [family, fonts] of [['"Noto Sans Fallback"', /local\("Arial"\).*local\("Liberation Sans"\)/], ['"Noto Sans Fallback Roboto"', /local\("Roboto"\)/]] as const) {
+    const mine = fallback.filter((f) => f["font-family"] === family);
+    assert.deepEqual(mine.map((f) => f["font-weight"]), ["100 449", "450 549", "550 900"], `${family} covers every weight once`);
+    assert.match(mine[0]!.src!, fonts);
+    for (const f of mine) {
+      const size = parseFloat(f["size-adjust"]!) / 100;
+      assert.ok(size > 1 && size < 1.1, `${family} ${f["font-weight"]} is scaled up a little, as Noto Sans is wider`);
+      // Noto Sans's ascent and descent are 1.069 and 0.293 of its size, and the override counts from the scaled size.
+      assert.ok(Math.abs((parseFloat(f["ascent-override"]!) / 100) * size - 1.069) < 0.001, `${family} ${f["font-weight"]} ascent`);
+      assert.ok(Math.abs((parseFloat(f["descent-override"]!) / 100) * size - 0.293) < 0.001, `${family} ${f["font-weight"]} descent`);
+    }
+  }
 });
 
 test("the sans stack starts with Neha Sans and Noto Sans, the serif stack with Neha Serif, and only Neha Sans and Latin are preloaded, plus Neha Serif on a library text", () => {
   const tokens = JSON.parse(read("design/tokens.json")).type;
-  assert.match(tokens["type-sans"].$value, /^"Neha Sans", "Noto Sans", /);
+  assert.match(tokens["type-sans"].$value, /^"Neha Sans", "Noto Sans", "Noto Sans Fallback", "Noto Sans Fallback Roboto", /);
   assert.match(tokens["type-serif"].$value, /^"Neha Serif", "Noto Serif Kannada", /);
   assert.match(read("src/styles/editor.css"), /:root\[data-font="serif"\] \.doc \{\s*@apply font-serif;/, "the editor's Serif typeface uses the serif stack");
   const base = read("src/layouts/Shell.astro");

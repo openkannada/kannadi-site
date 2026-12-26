@@ -44,6 +44,26 @@ async function expectFilled(page: Page, label: string): Promise<void> {
 test.describe("@layout on phones", () => {
   test.skip(({ page }) => !isPhone(page), "Phones only.");
 
+  test("pages keep their lines while Noto Sans loads late", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Only Chromium reports layout shifts.");
+    await page.route(/noto-sans-latin/, async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      const g = globalThis as unknown as { shift: number };
+      g.shift = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) g.shift += e.value;
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    for (const path of ["/", "/about/", "/fonts/kolar/", "/fonts/noto-serif-kannada/", "/fonts/tiro-kannada/", "/fonts/baloo-tamma-2/", "/fonts/neha-sans/"]) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => (globalThis as unknown as { shift: number }).shift), path).toBeLessThan(0.05);
+    }
+  });
+
   test("the OCR results table fits the screen without scrolling sideways", async ({ page }) => {
     await page.goto("/ocr/");
     const table = page.locator(".compare-wrap");

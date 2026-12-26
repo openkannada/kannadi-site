@@ -907,7 +907,7 @@ export const ALL_PAGES: Page[] = [
       "The 12 months in Kannada, January to December, and the 12 months of the Hindu calendar from Chaitra to Phalguna, each in Kannada script with how to say it.",
     h1: "Months in Kannada",
     intro:
-      'The months in Kannada are the English names written in Kannada script, from <span lang="kn">ಜನವರಿ</span>, January, to <span lang="kn">ಡಿಸೆಂಬರ್</span>, December. The 12 months of the Hindu calendar come after them. A month is <span lang="kn">ತಿಂಗಳು</span>, said tiṅgaḷu.',
+      'The months in Kannada are the English names written in Kannada script, from <span lang="kn">ಜನವರಿ</span>, January, to <span lang="kn">ಡಿಸೆಂಬರ್</span>, December. Below them are the months of the Hindu calendar, from <span lang="kn">ಚೈತ್ರ</span> to <span lang="kn">ಫಾಲ್ಗುಣ</span>. A month is <span lang="kn">ತಿಂಗಳು</span>, said tiṅgaḷu.',
     table: "months",
     tiles: ["ಚೈತ್ರ", "ವೈಶಾಖ", "ಶ್ರಾವಣ", "ಕಾರ್ತಿಕ"],
     faq: [
@@ -960,12 +960,12 @@ export const ALL_PAGES: Page[] = [
     slug: "fruits-in-kannada",
     kind: "reference",
     name: "Fruits",
-    title: "Fruits names in Kannada and English, with how to say them",
+    title: "Fruit names in Kannada and English, with how to say them",
     description:
-      "Fruits names in Kannada and English: mango is ಮಾವು, apple is ಸೇಬು and watermelon is ಕಲ್ಲಂಗಡಿ. 19 fruits in Kannada script, each with how to say it.",
-    h1: "Fruits names in Kannada",
+      "Fruit names in Kannada and English: mango is ಮಾವು, apple is ಸೇಬು and watermelon is ಕಲ್ಲಂಗಡಿ. 19 fruits in Kannada script, each with how to say it.",
+    h1: "Fruit names in Kannada",
     intro:
-      'The fruits names in Kannada here are for fruits you will find in a market in Karnataka. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
+      'The fruit names in Kannada here cover what a market in Karnataka sells. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
     table: "fruits",
     tiles: ["ಮಾವು", "ಸೇಬು", "ಹಲಸು", "ನಿಂಬೆ"],
     faq: [
@@ -979,7 +979,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Where are the vegetables?",
-        a: 'On the <a href="/vegetables-in-kannada/">vegetables names in Kannada</a> page.',
+        a: 'On the <a href="/vegetables-in-kannada/">vegetable names in Kannada</a> page.',
       },
     ],
     og: { from: "Mango", to: "ಮಾವು" },
@@ -989,12 +989,12 @@ export const ALL_PAGES: Page[] = [
     slug: "vegetables-in-kannada",
     kind: "reference",
     name: "Vegetables",
-    title: "Vegetables names in Kannada and English, with how to say them",
+    title: "Vegetable names in Kannada and English, with how to say them",
     description:
-      "Vegetables names in Kannada and English: onion is ಈರುಳ್ಳಿ, potato is ಆಲೂಗಡ್ಡೆ and okra is ಬೆಂಡೆಕಾಯಿ. 27 vegetables in Kannada script, each with how to say it.",
-    h1: "Vegetables names in Kannada",
+      "Vegetable names in Kannada and English: onion is ಈರುಳ್ಳಿ, potato is ಆಲೂಗಡ್ಡೆ and okra is ಬೆಂಡೆಕಾಯಿ. 27 vegetables in Kannada script, each with how to say it.",
+    h1: "Vegetable names in Kannada",
     intro:
-      'The vegetables names in Kannada here go from <span lang="kn">ಈರುಳ್ಳಿ</span>, onion, to <span lang="kn">ಮೆಂತ್ಯ</span>, fenugreek. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
+      'The vegetable names in Kannada here go from <span lang="kn">ಈರುಳ್ಳಿ</span>, onion, to <span lang="kn">ಮೆಂತ್ಯ</span>, fenugreek. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
     table: "vegetables",
     tiles: ["ಕೋಸು", "ಬದನೆ", "ಬೆಂಡೆ", "ಶುಂಠಿ"],
     faq: [
@@ -1004,7 +1004,7 @@ export const ALL_PAGES: Page[] = [
       },
       {
         q: "Where are the fruits?",
-        a: 'On the <a href="/fruits-in-kannada/">fruits names in Kannada</a> page.',
+        a: 'On the <a href="/fruits-in-kannada/">fruit names in Kannada</a> page.',
       },
     ],
     og: { from: "Onion", to: "ಈರುಳ್ಳಿ" },

@@ -18,7 +18,7 @@ const RULES: [RegExp, string][] = [
   [/\b(please note|note that|keep in mind|rest assured|disclaimer)\b/i, "disclaimer"],
 ];
 // Words the rules would catch that are fine where they stand.
-const ALLOWED = [/\b(precise|wise|otherwise|likewise|rise|surprise|exercise|advise|devise|revise|promise|premise|expertise|enterprise|concise|noise|raise|praise|franchise|merchandise|compromise|demise|despise)\b|\bvery few\b/gi];
+const ALLOWED = [/\b(precise|wise|otherwise|likewise|rise|surprise|exercise|advise|devise|revise|promise|premise|expertise|enterprise|concise|noise|raise|praise|franchise|merchandise|compromise|demise|despise|tortoise)\b|\bvery few\b/gi];
 
 export interface VoiceProblem {
   line: number;

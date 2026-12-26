@@ -3,6 +3,7 @@ import { FONTS, NUDI_ZIP } from "../content/fonts.ts";
 import { SCORECARD } from "../content/scorecard.ts";
 import { SITE_STRINGS } from "../i18n/site.ts";
 import { AUTHOR, ORG, SITE, pagePath } from "../content/site.ts";
+import { WHATSAPP } from "../content/whatsapp.ts";
 
 type Node = Record<string, unknown>;
 
@@ -32,7 +33,7 @@ export function absolute(path: string, site: URL | null): string {
 }
 
 /** What a page is about, by kind: its main node's id in the page. */
-const MAIN: Record<Page["kind"], string> = { tool: "app", practice: "app", reference: "resource", project: "project", scorecard: "dataset", fonts: "fonts", font: "font", info: "", home: "" };
+const MAIN: Record<Page["kind"], string> = { tool: "app", practice: "app", reference: "resource", guide: "howto", project: "project", scorecard: "dataset", fonts: "fonts", font: "font", info: "", home: "" };
 
 /**
  * The page's JSON-LD graph: the page, what it offers (the editor with its
@@ -151,6 +152,26 @@ function mainNodes(page: Page, url: string, id: (name: string, base?: string) =>
         isAccessibleForFree: true,
         author,
         isBasedOn: { "@id": library },
+      },
+    ];
+  }
+  if (page.kind === "guide") {
+    const { phones } = WHATSAPP[page.lang ?? "en"];
+    return [
+      {
+        "@type": "HowTo",
+        "@id": id("howto"),
+        name: page.h1,
+        description: plainText(page.intro),
+        inLanguage: page.lang === "kn" ? "kn-IN" : SITE.language,
+        author,
+        step: phones.flatMap((phone) => [phone.setup, ...phone.ways].map((way) => ({ phone, way }))).map(({ phone, way }, i) => ({
+          "@type": "HowToSection",
+          position: i + 1,
+          name: `${phone.name}: ${way.title}`,
+          url: `${url}#${way.id}`,
+          itemListElement: way.steps.map((s, j) => ({ "@type": "HowToStep", position: j + 1, text: plainText(s.text) })),
+        })),
       },
     ];
   }

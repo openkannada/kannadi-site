@@ -70,6 +70,11 @@ export interface ReferencePage extends PageBase {
   table: "alphabet" | "kagunita";
 }
 
+/** A guide in pictures, whose words are in whatsapp.ts. */
+export interface GuidePage extends PageBase {
+  kind: "guide";
+}
+
 /** A page about Open Kannada itself, with no editor or chart. */
 export interface InfoPage extends PageBase {
   kind: "info";
@@ -163,7 +168,7 @@ export interface ScorecardPage extends PageBase {
   quarter: string;
 }
 
-export type Page = ToolPage | PracticePage | ReferencePage | InfoPage | HomePage | ProjectPage | ScorecardPage | FontsPage | FontPage;
+export type Page = ToolPage | PracticePage | ReferencePage | GuidePage | InfoPage | HomePage | ProjectPage | ScorecardPage | FontsPage | FontPage;
 
 const PRIVATE: Faq = {
   q: "Is my text uploaded anywhere?",
@@ -528,6 +533,10 @@ export const ALL_PAGES: Page[] = [
         a: "Type here, then choose <b>Save</b> and <b>Word document</b>, or <b>Copy all</b> and paste into Word. To type straight into Word, add a Kannada keyboard to the computer: on Windows, Settings, Time and language, Language and region, Add a language, Kannada, which includes a phonetic keyboard; on a Mac, System Settings, Keyboard, Input Sources, Kannada. Set the text in a Unicode Kannada font such as <a href=\"/fonts/\">Neha Sans</a>, Nirmala UI or Tunga.",
       },
       {
+        q: "How do I type Kannada in WhatsApp?",
+        a: 'Add a Kannada keyboard to your phone, once, and type right in the chat. <a href="/type-kannada-in-whatsapp/">Type Kannada in WhatsApp</a> shows it in pictures for Android and iPhone.',
+      },
+      {
         q: "Can I type Kannada on my phone here?",
         a: "Yes. Phone keyboards that suggest words commit each word with its space, and the word turns into Kannada at that moment.",
       },
@@ -587,6 +596,33 @@ export const ALL_PAGES: Page[] = [
     keywords: "english to kannada typing 49,500; kannada transliteration 135,000",
   },
   {
+    slug: "type-kannada-in-whatsapp",
+    twin: "kn/type-kannada-in-whatsapp",
+    kind: "guide",
+    name: "Kannada in WhatsApp",
+    title: "How to type Kannada in WhatsApp on Android and iPhone",
+    description:
+      "How to type Kannada in WhatsApp, in pictures. Add the free Kannada keyboard your phone already has, then type in English letters, tap Kannada letters or speak.",
+    h1: "How to type Kannada in WhatsApp",
+    intro: "To type Kannada in WhatsApp, add a Kannada keyboard to your phone. It is free, and you do it once. Follow the pictures and tap where you see the blue ring.",
+    faq: [
+      {
+        q: "How do I go back to English?",
+        a: "On Android, press the space bar, hold it, and tap <b>English</b>. On an iPhone, press the globe, hold it, and tap <b>English</b>.",
+      },
+      {
+        q: "Can the other person read my Kannada?",
+        a: "Yes. They don't need a Kannada keyboard to read it.",
+      },
+      {
+        q: "How do I type Kannada in WhatsApp on a computer?",
+        a: 'Type it on the <a href="/kannada-typing/">Kannada typing</a> page, choose <b>Copy all</b>, and paste it into WhatsApp.',
+      },
+    ],
+    og: { from: "namaskara", to: "ನಮಸ್ಕಾರ" },
+    keywords: "how to type kannada in whatsapp 14,800",
+  },
+  {
     slug: "kannada-keyboard",
     kind: "practice",
     widget: "keyboard",
@@ -624,6 +660,10 @@ export const ALL_PAGES: Page[] = [
       {
         q: "Can I practice for a Kannada typing test here?",
         a: 'Yes. The <a href="/kannada-typing-test/">Kannada typing test</a> times you on a Kannada passage with this layout and gives your words a minute and accuracy.',
+      },
+      {
+        q: "How do I type Kannada in WhatsApp?",
+        a: 'On a phone, add its Kannada keyboard and type right in the chat: <a href="/type-kannada-in-whatsapp/">Type Kannada in WhatsApp</a> shows it in pictures. On a computer, type here, choose <b>Copy</b> and paste it into WhatsApp.',
       },
       {
         q: "I do not know KGP. Can I type Kannada another way?",
@@ -1615,6 +1655,35 @@ export const ALL_PAGES: Page[] = [
     keywords: "",
   },
   {
+    slug: "kn/type-kannada-in-whatsapp",
+    lang: "kn",
+    twin: "type-kannada-in-whatsapp",
+    needsReview: true,
+    kind: "guide",
+    name: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ",
+    title: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ: Android ಮತ್ತು iPhone",
+    description:
+      "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ ಎಂದು ಚಿತ್ರಗಳಲ್ಲಿ ನೋಡಿ. ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಉಚಿತ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ನಂತರ ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿ, ಕನ್ನಡ ಅಕ್ಷರಗಳನ್ನು ಒತ್ತಿ, ಅಥವಾ ಮಾತನಾಡಿ.",
+    h1: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ",
+    intro: "WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಲು ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಸೇರಿಸಿ. ಇದು ಉಚಿತ, ಒಮ್ಮೆ ಮಾಡಿದರೆ ಸಾಕು. ಚಿತ್ರಗಳನ್ನು ನೋಡಿ, ನೀಲಿ ಗೆರೆ ಇರುವ ಕಡೆ ಒತ್ತಿ.",
+    faq: [
+      {
+        q: "ಮತ್ತೆ ಇಂಗ್ಲಿಷ್‌ಗೆ ಹೋಗುವುದು ಹೇಗೆ?",
+        a: 'Androidನಲ್ಲಿ ಸ್ಪೇಸ್ ಬಾರ್ ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ. iPhoneನಲ್ಲಿ ಭೂಗೋಳದ ಗುರುತನ್ನು ಒತ್ತಿ ಹಿಡಿದು <b lang="en">English</b> ಒತ್ತಿ.',
+      },
+      {
+        q: "ನಾನು ಕಳುಹಿಸಿದ ಕನ್ನಡವನ್ನು ಬೇರೆಯವರು ಓದಬಹುದೇ?",
+        a: "ಹೌದು. ಓದಲು ಅವರ ಫೋನ್‌ನಲ್ಲಿ ಕನ್ನಡ ಕೀಬೋರ್ಡ್ ಇರಬೇಕಾಗಿಲ್ಲ.",
+      },
+      {
+        q: "ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ WhatsAppನಲ್ಲಿ ಕನ್ನಡ ಟೈಪ್ ಮಾಡುವುದು ಹೇಗೆ?",
+        a: '<a href="/kn/">ಸಂಪಾದಕದಲ್ಲಿ</a> ಟೈಪ್ ಮಾಡಿ, ಎಲ್ಲವನ್ನೂ ನಕಲಿಸಿ, WhatsAppನಲ್ಲಿ ಅಂಟಿಸಿ.',
+      },
+    ],
+    og: { from: "namaskara", to: "ನಮಸ್ಕಾರ" },
+    keywords: "",
+  },
+  {
     slug: "kn/contribute",
     lang: "kn",
     twin: "contribute",
@@ -1681,7 +1750,7 @@ export function isEditor(page: Page): boolean {
 export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
-  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita"],
+  typing: ["type-kannada-in-whatsapp", "kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

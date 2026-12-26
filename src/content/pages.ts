@@ -386,7 +386,7 @@ export const ALL_PAGES: Page[] = [
     howTitle: "How to convert a Nudi file to Unicode",
     steps: [
       "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
-      "Read the Unicode in the other box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
+      "Read the result in the <b>Unicode</b> box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
       "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
     ],
     faq: [

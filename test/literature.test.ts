@@ -11,7 +11,7 @@ import { NudiOptions, aksharas, initSync, malformed, normalizeAs, toUnicode, tra
 import { indexFiles, indexVersion, nodeAnalyzer, searchIndex } from "../src/literature/library-index.ts";
 import { markRanges, search } from "../src/literature/search.ts";
 import { CHUNK, buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
-import { type Kannadi, assertPublicDomain, assertWellFormed, dedupe, repairTexts, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
+import { type Kannadi, keptRepairs, assertPublicDomain, assertWellFormed, dedupe, repairTexts, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
 import type { RawPage } from "../scripts/literature/fetch.ts";
 import { Attested, type Repair, checked, isClean, marks, pick, sure } from "../scripts/literature/repair.ts";
 import { param, plain, stanzas } from "../scripts/literature/wikitext.ts";
@@ -48,6 +48,8 @@ test("Nudi leftovers in a vachana are mended", () => {
   assert.equal(mend("¸õ್ಞಖ್ಯ", k), "ಸೌಖ್ಯ", "a Latin-1 Nudi consonant before the au sign");
   assert.equal(mend("ದಾಸೋ[s]ಹಂ ಸೋsಹಂ", k), "ದಾಸೋಽಹಂ ಸೋಽಹಂ");
   assert.equal(mend("ಕೂಡಲಸಂಗಮದೇವಾ. s 3", k), "ಕೂಡಲಸಂಗಮದೇವಾ. s 3");
+  assert.equal(mend("ಆರೂಡಿsಯ ಮತ್ತs ತೇ[s]ಪಿ ತಥಾsಹ್ವಾನಂ", k), "ಆರೂಡಿsಯ ಮತ್ತಽ ತೇಽಪಿ ತಥಾಽಹ್ವಾನಂ", "in a word after a short vowel the s is part of a lost glyph");
+  assert.equal(mend("ಭೀಷ್ಮ್೦ ಜ್೦ಗುಳಿಯ", k), "ಭೀಷ್ಮ್ಂ ಜ್ಂಗುಳಿಯ", "the digit zero after a virama is an anusvara");
 });
 
 test("tidy sets dashes as hyphens and drops ornaments", () => {
@@ -123,6 +125,13 @@ test("a sandhi finds a verse number stuck to the word, in English digits, or bef
   assert.ok(out!.verses!.flatMap((v) => v.lines).every((l) => !/[0-9೦-೯|॥]/.test(l)), JSON.stringify(out!.verses));
 });
 
+test("a ೦ after a virama at a line's end is an anusvara, not a verse number", () => {
+  const body = [verse("ಒಂದನೆಯ", "೧").replace("ಎರಡು", "ಮುನೀಂದ್ರ ಭೀಷ್ಮ್೦"), verse("ಎರಡನೆಯ", "೨"), verse("ಮೂರನೆಯ", "೩"), verse("ನಾಲ್ಕನೆಯ", "೪"), verse("ಐದನೆಯ", "೫")].join("\n\n");
+  const [out] = sandhis([page("ಸಭಾಪರ್ವ: ೦೧. ಮೊದಲನೆಯ ಸಂಧಿ", body)], k, []);
+  assert.deepEqual(out!.verses!.map((v) => v.n), [1, 2, 3, 4, 5]);
+  assert.equal(out!.verses![0]!.lines[1], "ಮುನೀಂದ್ರ ಭೀಷ್ಮ್ಂ");
+});
+
 test("a sandhi reads \"|}\" inside a line as \"||\", splits a line at a verse number, and drops leading semicolons and repeated oms", () => {
   const runOn = `${verse(";ಎರಡನೆಯ", "").trimEnd()}|| (೨)ಮೂರನೆಯ\nಎರಡು\nಮೂರು\nನಾಲ್ಕು\nಐದು\nಆರು ೩`;
   const body = ["---ॐॐॐ---", verse("ಒಂದನೆಯ", "|} ೧||"), runOn, verse("ನಾಲ್ಕನೆಯ", "೪"), verse("ಐದನೆಯ", "೫")].join("\n\n");
@@ -135,8 +144,20 @@ test("a sandhi reads \"|}\" inside a line as \"||\", splits a line at a verse nu
   assert.equal(out!.verses![2]!.lines[0], "ಮೂರನೆಯ", "a verse that runs on after a number starts its own");
 });
 
-test("ಂ typed as virama and the digit ೦ is mended", () => {
-  assert.equal(mend("ಜಾಯಿಲನ ಜ್೦ಗುಳಿಯ ಭೀಷ್ಮ್೦", k), "ಜಾಯಿಲನ ಜಂಗುಳಿಯ ಭೀಷ್ಮಂ");
+test("ಂ typed as virama and the digit ೦ is mended, but not after ರ, where the virama is a misplaced repha", () => {
+  assert.equal(sure("ಜಾಯಿಲನ ಜ್೦ಗುಳಿಯ ಭೀಷ್ಮ್೦", "t", []), "ಜಾಯಿಲನ ಜಂಗುಳಿಯ ಭೀಷ್ಮಂ");
+  assert.equal(sure("ಸವಾರ್ಂಗವು", "t", []), "ಸವಾರ್ಂಗವು", "ಸರ್ವಾಂಗವು needs a person");
+});
+
+test("a repair is recorded as the whole words it touches, and an import repair only for a kept text", () => {
+  const found: Repair[] = [];
+  sure("ಕಾರಣ ನಿಷೆ*, ತ್ರೆ ೈಜಗ ಇದು", "t", found);
+  assert.deepEqual(found.map((r) => [r.from, r.to]), [["ತ್ರೆ ೈಜಗ", "ತ್ರೆೈಜಗ"], ["ನಿಷೆ*,", "ನಿಷ್ಠೆ,"], ["ತ್ರೆೈಜಗ", "ತ್ರೈಜಗ"]]);
+  const mended: Repair[] = [];
+  mend("ನಿಂದವು Zõ್ಞರಾಸಿಲಕ್ಷ ದಾಸೋ[s]ಹಂ", k, "ಒಂದು", mended);
+  assert.deepEqual(mended.map((r) => [r.rule, r.from, r.to]), [["au in Nudi glyphs", "Zõ್ಞರಾಸಿಲಕ್ಷ", "ಚೌರಾಸಿಲಕ್ಷ"], ["avagraha typed as s", "ದಾಸೋ[s]ಹಂ", "ದಾಸೋಽಹಂ"]]);
+  const text = { source: { title: "ಎರಡು" } } as Text;
+  assert.deepEqual(keptRepairs([...mended, { title: "ಎರಡು", rule: "r", from: "a", to: "b" }], { vachana: [text] }).map((r) => r.title), ["ಎರಡು"]);
 });
 
 test("a garbled copy is left out before duplicates are, so the clean copy is kept", () => {
@@ -261,12 +282,14 @@ test("the corpus build refuses a text by an author still in copyright", () => {
 
 test("letters a Nudi conversion split or misdrew are put back", () => {
   const fix = (line: string) => sure(line, "t", []);
+  assert.equal(fix("ತೇಗಿದಡೆ ಂಗೈಯಲೆರಗುವುದು"), "ತೇಗಿದಡೆ ಂಗೈಯಲೆರಗುವುದು", "ಂ after a space may begin a word that lost its vowel");
   assert.equal(fix("ಸೂಕ್ಷ ್ಮ ಸತ್ಕಿ ್ರಯಾ"), "ಸೂಕ್ಷ್ಮ ಸತ್ಕಿ್ರಯಾ", "after a vowel sign the subscript could be a lost ಯ, so a checked rule reads it");
   assert.equal(fix("ಸ್ಮ ೃತಿ ಪಾತಕೈ ಃ"), "ಸ್ಮೃತಿ ಪಾತಕೈಃ");
   assert.equal(fix("ತ್ರೆ ೈಜಗ ಅದ್ವೆೈತ"), "ತ್ರೈಜಗ ಅದ್ವೈತ");
   assert.equal(fix("ನಿಷೆ* ಶ್ರೇಷೊ*ೀ ನಿಷೆ*ೈ ಕುಷ*"), "ನಿಷ್ಠೆ ಶ್ರೇಷ್ಠೋ ನಿಷ್ಠೈ ಕುಷ್ಠ");
   assert.equal(fix("ಸತ್ಕ್ರಿೀಯ ಪ್ರಾಪ್ತೆ ೀ"), "ಸತ್ಕ್ರೀಯ ಪ್ರಾಪ್ತೇ");
-  assert.equal(fix("ಜ್ಂಗಮ ಇದ್ದರ\u200Dೇ ಕÀಂಠ"), "ಜಂಗಮ ಇದ್ದರೇ ಕಂಠ");
+  assert.equal(fix("ಜ್ಂಗಮ ಇದ್ದರ\u200Dೇ ಕÀಂಠ [Àಅದು] ಗುಹೇಶ್ವರÀ[ನ]"), "ಜಂಗಮ ಇದ್ದರೇ ಕಂಠ [ಅದು] ಗುಹೇಶ್ವರ[ನ]");
+  assert.equal(fix("ಕÀಠಪಾವಡ ಪಿÀಠವೇಕೆ"), "ಕÀಠಪಾವಡ ಪಿÀಠವೇಕೆ", "À before a consonant marks a lost glyph");
   assert.equal(fix("ಯಜ್ನ‘ದ ನಿಮ್ಮನುಜ್ನೆ‘ಯಲಿ"), "ಯಜ್ಞದ ನಿಮ್ಮನುಜ್ಞೆಯಲಿ");
   assert.equal(fix("ವರ್ಣರ\u200D್ದ"), "ವರ್ಣರ\u200D್ದ", "a ZWJ before a virama is a valid arkavattu");
 });

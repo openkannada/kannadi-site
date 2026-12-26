@@ -42,12 +42,14 @@ const LENGTH: Record<string, string> = { "\u0CBF": "\u0CC0", "\u0CC6": "\u0CC7",
 const SURE: Rule[] = [
   // A ZWJ does nothing before a vowel sign: "ಇದ್ದರ‍ೇ" is ಇದ್ದರೇ.
   { name: "joiner before a vowel sign", find: new RegExp(`\u200D(?=[${SIGN}])`, "gu"), to: () => "" },
-  // À is the inherent a of a Nudi consonant, so after a Kannada letter it adds nothing: "ಕÀಂಠ" is ಕಂಠ.
-  { name: "Nudi a mark", find: /(?<=[\u0C80-\u0CFF[\]])\u00C0/gu, to: () => "" },
+  // À is the inherent a of a Nudi consonant, so after a Kannada letter it adds nothing: "ಕÀಂಠ" is ಕಂಠ. Before a consonant
+  // it marks a lost glyph, as in "ಕÀಠ" for ಕಂಠ or "ಪಿÀಠ" for ಪೀಠ, so it stays for a person.
+  { name: "Nudi a mark", find: /(?<=[[\]])\u00C0|(?<=[\u0C80-\u0CFF])\u00C0(?![\u0C95-\u0CB9])/gu, to: () => "" },
   // A subscript or vowel sign split from its letter by a space: "ಸೂಕ್ಷ ್ಮ" is ಸೂಕ್ಷ್ಮ, "ಸ್ಮ ೃತಿ" is ಸ್ಮೃತಿ. After a vowel sign the
   // space goes, and the checked rule "subscript or ya" reads the rest: "ಸತ್ಕಿ ್ರಯಾ" becomes "ಸತ್ಕಿ್ರಯಾ".
   { name: "subscript after a space", find: new RegExp(`([${CONS}]) \u0CCD([${CONS}])`, "gu"), to: (m) => `${m[1]}\u0CCD${m[2]}` },
-  { name: "vowel sign after a space", find: new RegExp(`(?<=[${CONS}${SIGN}]) (?=[${SIGN}\u0C82\u0C83\u0CCD])`, "gu"), to: () => "" },
+  // ಂ after a space may begin a word whose vowel was lost, as in "ತೇಗಿದಡೆ ಂಗೈಯಲೆರಗುವುದು", so it stays for a person.
+  { name: "vowel sign after a space", find: new RegExp(`(?<=[${CONS}${SIGN}]) (?=[${SIGN}\u0C83\u0CCD])`, "gu"), to: () => "" },
   // Nudi's subscript ಠ is ×, folded to *, after the vowel sign: "ನಿಷೆ*" is ನಿಷ್ಠೆ, and "ಶ್ರೇಷೊ*ೀ" is ಶ್ರೇಷ್ಠೊೀ, then ಶ್ರೇಷ್ಠೋ.
   { name: "subscript tha as *", find: new RegExp(`ಷ([${SIGN}]?)\\*`, "gu"), to: (m) => `ಷ\u0CCDಠ${m[1]}` },
   // Nudi's ೈ is ೆ and a second mark: "ತ್ರೆ ೈಜಗ" is ತ್ರೈಜಗ.
@@ -56,8 +58,9 @@ const SURE: Rule[] = [
   { name: "length mark apart", find: /([\u0CBF\u0CC6\u0CCA]) ?\u0CC0/gu, to: (m) => LENGTH[m[1]!]! },
   // ಞ typed as ನ and a quote mark after ಜ್: "ಯಜ್ನ‘ದ" is ಯಜ್ಞದ, "ನಿಮ್ಮನುಜ್ನೆ‘ಯಲಿ" is ನಿಮ್ಮನುಜ್ಞೆಯಲಿ.
   { name: "nya typed as na and a quote", find: new RegExp(`ಜ\u0CCDನ\u0CCD?([${SIGN}]?)[‘\`]`, "gu"), to: (m) => `ಜ\u0CCDಞ${m[1]}` },
-  // ಂ typed as a virama and ಂ or the digit ೦: "ಜ್ಂಗಮ" is ಜಂಗಮ.
-  { name: "anusvara after a virama", find: /\u0CCD[\u0C82\u0CE6]/gu, to: () => "\u0C82" },
+  // ಂ typed as a virama and ಂ or the digit ೦: "ಜ್ಂಗಮ" is ಜಂಗಮ. After ರ the virama is a misplaced repha, as in "ಸವಾರ್ಂಗವು"
+  // for ಸರ್ವಾಂಗವು, which needs a person.
+  { name: "anusvara after a virama", find: /(?<!ರ)\u0CCD[\u0C82\u0CE6]/gu, to: () => "\u0C82" },
 ];
 
 // The Nudi consonants drawn with a Latin-1 glyph, which a Latin-1 step could turn into ?.
@@ -94,7 +97,7 @@ const CHECKED: Checked[] = [
 ];
 
 const LATIN1 = /[\u00A0-\u00FF]/u;
-// A word, with a ? inside it only where it stands for a lost letter.
+// A word, with a ? in it only where it stands for a lost letter.
 const WORD = new RegExp(`(?:[^\\s।॥|,.;:!?()[\\]"'‘’“”-]|\\?(?=[${SIGN}\u0CCD\u0C82\u0CC1]))+`, "gu");
 /** A line that may hold a dropped glyph even though its aksharas are well formed. */
 const SUSPECT = new RegExp(`\\*|\\?[${SIGN}\u0CCD\u0C82]`, "u");
@@ -111,7 +114,7 @@ export function marks(line: string): string {
     ...line
       .replace(/[_\\]/g, " ")
       .replace(/^[\s\u200D]*\*+|\*+\s*$/g, "")
-      // A quote closed inside a word, before its vowel sign, cannot be set: "`ಬೆಸಗೊಂಡಡೆ ಹಿತವಾಗದೆ'ಂದೂ" loses both marks.
+      // A quote closed in a word, before its vowel sign, cannot be set: "`ಬೆಸಗೊಂಡಡೆ ಹಿತವಾಗದೆ'ಂದೂ" loses both marks.
       .replace(/(?<![\u0C80-\u0CFF])[`']([^`']*)'(?=[\u0C82\u0C83\u0CBE-\u0CCD])/g, "$1")
       // ``...' is how these pages type a double quote.
       .replace(/``([^`'"]*)'/g, "“$1”")
@@ -151,18 +154,30 @@ export function marks(line: string): string {
     .trim();
 }
 
+/** A repair as the whole words it touches, from the space before the match to the space after it. */
+export function inWords(title: string, rule: string, input: string, at: number, match: string, to: string): Repair {
+  let start = at;
+  while (start > 0 && !/\s/u.test(input[start - 1]!)) start--;
+  let end = at + match.length;
+  while (end < input.length && !/\s/u.test(input[end]!)) end++;
+  return { title, rule, from: input.slice(start, end), to: input.slice(start, at) + to + input.slice(at + match.length, end) };
+}
+
+/** Replaces every match of find, recording each change as whole words. */
+export function replaceLogged(line: string, find: RegExp, to: (m: RegExpExecArray) => string, title: string, rule: string, repairs: Repair[]): string {
+  return line.replace(find, (...args) => {
+    const input = args.at(-1) as string;
+    const at = args.at(-2) as number;
+    const m = args.slice(0, -2) as unknown as RegExpExecArray;
+    const out = to(m);
+    repairs.push(inWords(title, rule, input, at, m[0], out));
+    return out;
+  });
+}
+
 /** Applies the sure rules, which every line gets. */
 export function sure(line: string, title: string, repairs: Repair[]): string {
-  return SURE.reduce(
-    (out, rule) =>
-      out.replace(rule.find, (...args) => {
-        const m = args.slice(0, -2) as unknown as RegExpExecArray;
-        const to = rule.to(m);
-        repairs.push({ title, rule: rule.name, from: m[0], to });
-        return to;
-      }),
-    line,
-  );
+  return SURE.reduce((out, rule) => replaceLogged(out, rule.find, rule.to, title, rule.name, repairs), line);
 }
 
 /** What clean texts attest: how often each word, and each run of 2 or 3 aksharas, appears in them. */

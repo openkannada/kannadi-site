@@ -7,7 +7,7 @@ import { AUTHORS, authorFor, authorById, isPublicDomain, type Author } from "../
 import { SOURCES } from "../../src/content/literature/sources.ts";
 import type { Kind, Text, Verse } from "../../src/content/literature/types.ts";
 import type { RawPage } from "./fetch.ts";
-import { Attested, type Letters, type Repair, brokenAt, checked, isClean, marks, sure } from "./repair.ts";
+import { Attested, type Letters, type Repair, brokenAt, checked, isClean, marks, replaceLogged, sure } from "./repair.ts";
 import { links, param, plain, poemBlocks, stanzas } from "./wikitext.ts";
 
 export const DATA = "data/literature";
@@ -22,14 +22,15 @@ export interface Kannadi extends Letters {
 
 /**
  * Mends what an old Nudi conversion left in some Wikisource vachanas: a Nudi consonant followed by "õ್ಞ" is that
- * consonant with ೌ (Zõ್ಞರಾಸಿ is ಚೌರಾಸಿ), and an "s" or "[s]" between Kannada letters is the avagraha ಽ.
+ * consonant with ೌ (Zõ್ಞರಾಸಿ is ಚೌರಾಸಿ), and an "s" or "[s]" after a long vowel sign is the avagraha ಽ.
  */
-export function mend(text: string, k: Kannadi): string {
-  return text
-    .replace(/([A-Za-z\u00A1-\u00BF])õ್ಞ/gu, (_, c: string) => `${k.nudi(c)}ೌ`)
-    .replace(/(?<=[\u0C80-\u0CFF\]])\[?s\]?(?=[\u0C80-\u0CFF\s,.]|$)/gmu, "ಽ")
-    // An old conversion typed ಂ as virama and the digit ೦: "ಜ್೦ಗುಳಿಯ".
-    .replace(/್೦/g, "ಂ");
+export function mend(text: string, k: Kannadi, title = "", repairs: Repair[] = []): string {
+  const au = replaceLogged(text, /([A-Za-z\u00A1-\u00BF])õ್ಞ/gu, (m) => `${k.nudi(m[1]!)}ೌ`, title, "au in Nudi glyphs", repairs);
+  // ಽ follows ಾ, ೇ or ೋ, as in ಸೋಽಹಂ, or lengthens a word's last vowel, as in a song's ಮತ್ತಽ. In a word after a short
+  // vowel the s is part of a lost glyph, as in "ಆರೂಡಿsಯ" for ಆರೂಢಿಯ.
+  const avagraha = replaceLogged(au, /(?<=[\u0CBE\u0CC7\u0CCB])\[?s\]?(?=[\u0C80-\u0CFF\s,.]|$)|(?<=[\u0C80-\u0CFF])\[?s\]?(?=[\s,.]|$)/gmu, () => "ಽ", title, "avagraha typed as s", repairs);
+  // ಂ typed as a virama and the digit ೦, as in "ಜ್೦ಗುಳಿಯ": the digit must not reach the verse numbers.
+  return replaceLogged(avagraha, /(?<=\u0CCD)\u0CE6/gu, () => "ಂ", title, "zero for anusvara", repairs);
 }
 
 /** A vachana without the edition's numbers: a number before or after it, and a second copy of it after a number. */
@@ -97,7 +98,7 @@ export interface Dropped {
 }
 
 // Vachanas: 1 PoemHeader per page, the text in its Pages parameter. Sarvajna's pages hold many tripadis each.
-export function vachanas(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft[] {
+export function vachanas(pages: RawPage[], k: Kannadi, dropped: Dropped[], mended: Repair[] = []): Draft[] {
   const source = SOURCES.find((s) => s.id === "vachana")!;
   const out: Draft[] = [];
   for (const page of pages) {
@@ -120,7 +121,7 @@ export function vachanas(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draf
       dropped.push({ title: page.title, why: "no PoemHeader text" });
       continue;
     }
-    const text = vachanaText(tidy(k.clean(mend(plain(body), k).replace(/\n/g, " "))));
+    const text = vachanaText(tidy(k.clean(mend(plain(body), k, page.title, mended).replace(/\n/g, " "))));
     if ([...text].length < 20) {
       dropped.push({ title: page.title, why: "too short to be a vachana" });
       continue;
@@ -250,7 +251,7 @@ export function songStanzas(blocks: string[][]): string[][] {
   return out;
 }
 
-export function songs(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft[] {
+export function songs(pages: RawPage[], k: Kannadi, dropped: Dropped[], mended: Repair[] = []): Draft[] {
   const source = SOURCES.find((s) => s.id === "dasa")!;
   const sharifIndex = pages.find((p) => p.title === "ಶರೀಫ ಸಾಹಿತ್ಯ");
   const sharif = new Set(sharifIndex ? links(sharifIndex.wikitext) : []);
@@ -271,7 +272,7 @@ export function songs(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft[]
     const blocks = stanzas(plain(body))
       .map((lines) =>
         lines
-          .map((l) => tidy(k.clean(mend(l.replace(/\([^)]*[=A-Za-z][^)]*\)/g, ""), k))).replace(/^[:*\s]+/, ""))
+          .map((l) => tidy(k.clean(mend(l.replace(/\([^)]*[=A-Za-z][^)]*\)/g, ""), k, page.title, mended))).replace(/^[:*\s]+/, ""))
           .filter((l) => {
             if (/^ರಾಗ\s*:/.test(l)) music ??= raga(l);
             return l && !/[A-Za-z]/.test(l) && !CREDIT.test(l);
@@ -357,7 +358,7 @@ export function sucane(verses: Verse[]): string[] {
 }
 
 // Kumaravyasa's Bharata: a page per sandhi, its verses numbered at the end of their last line.
-export function sandhis(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft[] {
+export function sandhis(pages: RawPage[], k: Kannadi, dropped: Dropped[], mended: Repair[] = []): Draft[] {
   const source = SOURCES.find((s) => s.id === "kumaravyasa")!;
   const out: Draft[] = [];
   for (const page of pages) {
@@ -379,7 +380,7 @@ export function sandhis(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft
       .split("\n")
       .filter((l) => !/^\s*(=|:|\*|\||\{\||<\[\[|\[\[(ವರ್ಗ|Category))/.test(l))
       // "|}" inside a line is a typo for "||"; a line that starts with it closes a table and is gone by now.
-      .map((l) => tidy(k.clean(mend(plain(l.replace(/&lt;[^&]*&gt;|<[^<>]*\?[^<>]*>/g, "").replace(/\|\}/g, "||")), k))).replace(/(?:\s*[*|॥\\])+$/, "").replace(/^;\s*/, ""))
+      .map((l) => tidy(k.clean(mend(plain(l.replace(/&lt;[^&]*&gt;|<[^<>]*\?[^<>]*>/g, "").replace(/\|\}/g, "||")), k, page.title, mended))).replace(/(?:\s*[*|॥\\])+$/, "").replace(/^;\s*/, ""))
       // A capital I typed for a bar: "Iವರುಷ ಹದಿನಾರಾಯ್ತು", "ಕಳವಳಿಸಿ I (೧೫)".
       .map((l) => l.replace(/^I\s*|\s*I(?=\s*(?:\(|$))/g, ""))
       .flatMap(splitAtVerseNumber)
@@ -544,7 +545,7 @@ export function repairTexts(texts: Draft[], k: Kannadi, attested: Attested, drop
     const found: Repair[] = [];
     let stuck: string | null = null;
     const fix = (line: string) => {
-      const out = marks(sure(mend(line, k), t.source.title, found));
+      const out = marks(sure(mend(line, k, t.source.title, found), t.source.title, found));
       if (isClean(out, k)) return out;
       const done = checked(out, t.source.title, k, attested, found);
       if (done === null && stuck === null) stuck = brokenAt(out, k);
@@ -560,6 +561,12 @@ export function repairTexts(texts: Draft[], k: Kannadi, attested: Attested, drop
   });
 }
 
+/** The import repairs of the texts that were kept. */
+export function keptRepairs(mended: Repair[], texts: Record<string, Text[]>): Repair[] {
+  const kept = new Set(Object.values(texts).flatMap((list) => list.map((t) => t.source.title)));
+  return mended.filter((r) => kept.has(r.title));
+}
+
 /** Throws on a text with a malformed akshara or a layout mark, so none reaches the data. */
 export function assertWellFormed(texts: Text[], k: Letters): void {
   for (const t of texts) for (const line of linesOf(t)) if (!isClean(line, k) || /[_\\`]/.test(line)) throw new Error(`${t.id}: broken letters or marks in "${line}"`);
@@ -568,10 +575,12 @@ export function assertWellFormed(texts: Text[], k: Letters): void {
 export function build(k: Kannadi): { texts: Record<string, Text[]>; dropped: Dropped[]; repairs: Repair[] } {
   const dropped: Dropped[] = [];
   const repairs: Repair[] = [];
+  // Repairs made while importing, before a text is known to be kept.
+  const mended: Repair[] = [];
   const drafts = {
-    vachana: vachanas(load("vachana"), k, dropped),
-    song: songs(load("dasa"), k, dropped),
-    kumaravyasa: dropGarbled(sandhis(load("kumaravyasa"), k, dropped), dropped),
+    vachana: vachanas(load("vachana"), k, dropped, mended),
+    song: songs(load("dasa"), k, dropped, mended),
+    kumaravyasa: dropGarbled(sandhis(load("kumaravyasa"), k, dropped, mended), dropped),
     poem: dropGarbled(kailasam(load("kailasam"), k, dropped), dropped),
     proverb: proverbs(load("gade"), k, dropped),
   };
@@ -581,7 +590,7 @@ export function build(k: Kannadi): { texts: Record<string, Text[]>; dropped: Dro
     assertPublicDomain(list);
     assertWellFormed(list, k);
   }
-  return { texts, dropped, repairs };
+  return { texts, dropped, repairs: [...keptRepairs(mended, texts), ...repairs] };
 }
 
 if (import.meta.main) {

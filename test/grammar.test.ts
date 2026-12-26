@@ -104,9 +104,11 @@ test("Alar gives every synonym the meaning of its group", () => {
     for (const word of words) assert.match(rows.find((r) => r.word === word)!.alar, new RegExp(`\\b(${SAME[en] ?? en})\\b`, "i"), `${word}: ${en}`);
 });
 
-test("the opposite words wait for a Kannada reader, since a dictionary gives meanings and not pairs", () => {
-  assert.ok(isDraft(pageOf("opposites")));
-  assert.deepEqual(PAGES.filter((p) => p.kind === "reference" && TOPICS.includes(p.table as LessonTopic)).map((p) => p.slug), ["synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"]);
+test("the 4 grammar pages are published, and opposites and synonyms link to each other", () => {
+  assert.equal(pairs.length, 51);
+  assert.ok(pageOf("opposites").faq.some((f) => f.a.includes('href="/synonyms-in-kannada/"')));
+  assert.ok(pageOf("synonyms").faq.some((f) => f.a.includes('href="/opposite-words-in-kannada/"')));
+  assert.deepEqual(PAGES.filter((p) => p.kind === "reference" && TOPICS.includes(p.table as LessonTopic)).map((p) => p.slug), ["opposite-words-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"]);
 });
 
 test("school grammar has 10 sandhis and 8 samasas, each with at least 3 examples", () => {

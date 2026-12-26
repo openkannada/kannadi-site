@@ -681,7 +681,8 @@ test("dragging text out of the box is 1 undo step", async ({ page }) => {
   await typeInto(page, "one two");
   await drag(page, [{ type: "deleteByDrag", start: 3, end: 7, text: "" }], [3, 7]);
   await expect(input(page)).toHaveValue("one");
-  await page.keyboard.type(" three");
+  await page.keyboard.type("s");
+  await expect(input(page)).toHaveValue("ones");
   await presses(page, "ControlOrMeta+z", ["one", "one two"]);
 });
 

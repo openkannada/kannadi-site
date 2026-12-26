@@ -83,17 +83,19 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
       gap: 0.5rem;
       padding: 1rem;
     }
-    .conv-pane {
-      display: grid;
-      grid-row: span 3;
-      grid-template-rows: subgrid;
-    }
   }
   .conv-pane {
     display: flex;
     min-width: 0;
     flex-direction: column;
     gap: 0.5rem;
+  }
+  @media (min-width: 48rem) {
+    .conv-pane {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+    }
   }
   .conv-head {
     display: flex;

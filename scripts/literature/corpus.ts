@@ -27,8 +27,8 @@ export interface Kannadi extends Letters {
 export function mend(text: string, k: Kannadi, title = "", repairs: Repair[] = []): string {
   const au = replaceLogged(text, /([A-Za-z\u00A1-\u00BF])õ್ಞ/gu, (m) => `${k.nudi(m[1]!)}ೌ`, title, "au in Nudi glyphs", repairs);
   // ಽ follows ಾ, ೇ or ೋ, as in ಸೋಽಹಂ, or lengthens a word's last vowel, as in a song's ಮತ್ತಽ. In a word after a short
-  // vowel the s is part of a lost glyph, as in "ಆರೂಡಿsಯ" for ಆರೂಢಿಯ.
-  const avagraha = replaceLogged(au, /(?<=[\u0CBE\u0CC7\u0CCB])\[?s\]?(?=[\u0C80-\u0CFF\s,.]|$)|(?<=[\u0C80-\u0CFF])\[?s\]?(?=[\s,.]|$)/gmu, () => "ಽ", title, "avagraha typed as s", repairs);
+  // vowel the s is part of a lost glyph, as in "ಆರೂಡಿsಯ" for ಆರೂಢಿಯ, and so it is after a short vowel sign at a word's end.
+  const avagraha = replaceLogged(au, /(?<=[\u0CBE\u0CC7\u0CCB])\[?s\]?(?=[\u0C80-\u0CFF\s,.]|$)|(?<=[\u0C95-\u0CB9\u0CDE])\[?s\]?(?=[\s,.]|$)/gmu, () => "ಽ", title, "avagraha typed as s", repairs);
   // ಂ typed as a virama and the digit ೦, as in "ಜ್೦ಗುಳಿಯ": the digit must not reach the verse numbers.
   return replaceLogged(avagraha, /(?<=\u0CCD)\u0CE6/gu, () => "ಂ", title, "zero for anusvara", repairs);
 }

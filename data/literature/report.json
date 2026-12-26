@@ -1,6 +1,6 @@
 {
   "counts": {
-    "vachana": 6328,
+    "vachana": 6327,
     "song": 68,
     "kumaravyasa": 63,
     "poem": 3,
@@ -8,7 +8,7 @@
   },
   "byAuthor": {
     "basavanna": 1177,
-    "allama-prabhu": 1564,
+    "allama-prabhu": 1563,
     "akka-mahadevi": 416,
     "chennabasavanna": 1050,
     "siddharama": 5,
@@ -152,6 +152,10 @@
       "why": "Latin letters left from an old font conversion"
     },
     {
+      "title": "ಪೃಥ್ವಿ ಜಡನೆಂದರಿದವಂಗೆ ಸ್ಥಾವರಾದಿಗಳಲ್ಲಿ",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
       "title": "ಭಕ್ತನಿದgಠ್ಞವಿಂಗೆ ಕರ್ತ ಬಂದಡೆ.",
       "why": "Latin letters left from an old font conversion"
     },
@@ -193,6 +197,10 @@
     },
     {
       "title": "ಸುರೆಯ ತುಂಬಿದ ಭಾಂಡವನು",
+      "why": "Latin letters left from an old font conversion"
+    },
+    {
+      "title": "ಸಂಕಲ್ಪ ವಿಕಲ್ಪವೆಂಬ ಉದಯಾಸ್ತಮಾನಗಳಿಗೆ",
       "why": "Latin letters left from an old font conversion"
     },
     {
@@ -10200,10 +10208,6 @@
       "why": "letters a person must read: ಜದಲ್ಲಿ ಶ್ರೀಕÀಠನೆಂಬ ರ"
     },
     {
-      "title": "ಸಂಕಲ್ಪ ವಿಕಲ್ಪವೆಂಬ ಉದಯಾಸ್ತಮಾನಗಳಿಗೆ",
-      "why": "letters a person must read: ರುದ್ರಾಕ್ಷಕಕಂಠೂೀ ವಾ ದ"
-    },
-    {
       "title": "ಅಂಗದಮೇಲೊಂದು ಲಿಂಗವ ಕಂಡೆ;",
       "why": "letters a person must read: ತ್ತ ಧನಂಜಯ[ವೆ]ಂಬ ದಶವಾ"
     },
@@ -10416,12 +10420,6 @@
       "rule": "au in Nudi glyphs",
       "from": "Uõ್ಞರಿ",
       "to": "ಗೌರಿ"
-    },
-    {
-      "title": "ಪೃಥ್ವಿ ಜಡನೆಂದರಿದವಂಗೆ ಸ್ಥಾವರಾದಿಗಳಲ್ಲಿ",
-      "rule": "avagraha typed as s",
-      "from": "?)ರೂಡಿs",
-      "to": "?)ರೂಡಿಽ"
     },
     {
       "title": "ಮನ ಮುಕ್ತಿ ವಿವೇಕವೆಂಬ",

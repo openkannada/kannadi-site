@@ -50,6 +50,7 @@ test("Nudi leftovers in a vachana are mended", () => {
   assert.equal(mend("ದಾಸೋ[s]ಹಂ ಸೋsಹಂ", k), "ದಾಸೋಽಹಂ ಸೋಽಹಂ");
   assert.equal(mend("ಕೂಡಲಸಂಗಮದೇವಾ. s 3", k), "ಕೂಡಲಸಂಗಮದೇವಾ. s 3");
   assert.equal(mend("ಆರೂಡಿsಯ ಮತ್ತs ತೇ[s]ಪಿ ತಥಾsಹ್ವಾನಂ", k), "ಆರೂಡಿsಯ ಮತ್ತಽ ತೇಽಪಿ ತಥಾಽಹ್ವಾನಂ", "in a word after a short vowel the s is part of a lost glyph");
+  assert.equal(mend("?)ರೂಡಿs ಸ್ಥಾವರ", k), "?)ರೂಡಿs ಸ್ಥಾವರ", "after a short vowel sign at a word's end the s is a lost glyph too");
   assert.equal(mend("ಭೀಷ್ಮ್೦ ಜ್೦ಗುಳಿಯ", k), "ಭೀಷ್ಮ್ಂ ಜ್ಂಗುಳಿಯ", "the digit zero after a virama is an anusvara");
 });
 

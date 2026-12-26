@@ -8,7 +8,7 @@ openkannada.org runs on Cloudflare Workers with static assets, in my personal Cl
 | The 4 domains, as custom domains: openkannada.org, www.openkannada.org, openkannada.com, www.openkannada.com | `wrangler.jsonc`, `routes` |
 | No `*.workers.dev` address for production | `wrangler.jsonc`, `workers_dev` |
 | Branch Previews on workers.dev, served as themselves and noindex | `wrangler.jsonc`, `preview_urls` and `previews`; `PREVIEW` in `src/lib/edge.ts` |
-| A 301 from every other host, and from http, to https://openkannada.org, with the path and query kept | `worker/index.ts`, `src/lib/edge.ts` |
+| A 301 from every other host, and from http, to https://openkannada.org, with the path and query kept | Cloudflare, before the Worker runs, as listed under "In the dashboard only"; also `worker/index.ts` and `src/lib/edge.ts`, for pages that run the Worker |
 | Markdown on request (`Accept: text/markdown`) | `src/lib/edge.ts` |
 | Indexable pages since launch; `X-Robots-Tag: noindex` before it | `LIVE.launched` in `src/content/site.ts` |
 | Security, cache and content-type headers | `public/_headers` |
@@ -47,16 +47,21 @@ These are not in code and change rarely:
 - The registrar, the domain registrations and auto-renew for openkannada.org and openkannada.com.
 - The zones themselves, on Cloudflare nameservers. The zones, their TLS settings and the 4 custom domains are also in OpenTofu, in the private repository openkannada/infra.
 - Zone settings: AI Crawl Control and the managed robots.txt, which stays off so the site's own `robots.txt` is served.
+- The redirects to https://openkannada.org: "Always Use HTTPS" on the openkannada.org zone, and 1 Redirect Rule on each zone, "www to openkannada.org" and "openkannada.com to openkannada.org". They also cover the files and library pages that skip the Worker, and cost no Worker requests.
 - Email routing, when the project gets its own address.
 - The Workers Builds connection and its settings, listed under "Deploys" above.
 
 ## Requests
 
-Pages and other files run the Worker first, so it can redirect and answer markdown requests. Hashed scripts, styles and fonts under `/_astro/` go straight to the asset server, which does not count as a Worker request; `_headers` marks them noindex, as it does the markdown mirrors at their own `index.md` addresses and `/fonts/OFL.txt`. The Workers free plan allows 100,000 Worker requests a day.
+Pages run the Worker first, so it can redirect and answer markdown requests. Hashed scripts, styles and fonts under `/_astro/`, icons, share cards, chart previews and search files go straight to the asset server, which does not count as a Worker request, so a visit to most pages costs 1; `_headers` marks the hashed files noindex, as it does the markdown mirrors at their own `index.md` addresses and `/fonts/OFL.txt`. The Workers free plan allows 100,000 Worker requests a day, counted over every Worker in the account and reset at 00:00 UTC; over it, pages can answer 429. Check pages in bulk against a local build, never against the live site.
+
+The library's text pages skip the Worker as well, since crawlers read thousands of them a day, and so do its list pages after the first. The hub, each shelf and each author's first page still run it, as do addresses without the trailing slash or ending in `index.md`. A text page that moved is redirected by `dist/_redirects`, which the build writes from `data/literature/moved.json`; Cloudflare reads at most 2,000 of its lines. The Redirect Rules on the 2 zones send www and openkannada.com to openkannada.org for these pages too. A new shelf needs its pattern in `wrangler.jsonc`.
+
+A deploy needs the live HTML of every page. Each publish therefore puts all of it in 1 compressed file, `/_deploy/live-html.zst` (`scripts/live-html.ts`, about 6 MB for 9,000 pages), which also skips the Worker, and the next deploy reads that file. Without it, as on a first deploy, the deploy asks for each page once, and stops if any answers something other than the page or a 404. A launched site that does not answer stops the deploy too; `--first` is for a site that is not live yet.
 
 ## Build files across a deploy
 
-Build files under `/_astro/` are named by a hash of their content, and a deploy replaces them. A page already open, or HTML a cache still holds, asks for the previous names, so before each publish `scripts/keep-assets.ts` copies every build file the live pages name, and the files those name, into the new upload. They stay until the deploy after, so a tab opened 2 deploys back can still miss them. The live check then fails if a build file named by the pages it checks, or kept by the deploy, does not answer 200.
+Build files under `/_astro/` are named by a hash of their content, and a deploy replaces them. A page already open, or HTML a cache still holds, asks for the previous names, so before each publish `scripts/live-html.ts` reads the live HTML and `scripts/keep-assets.ts` copies every build file the live pages name, and the files those name, into the new upload. They stay until the deploy after, so a tab opened 2 deploys back can still miss them. The live check then fails if a build file named by the pages it checks, or kept by the deploy, does not answer 200.
 
 Build files are cached for a year as `immutable`. That header also applies to a 404, and for up to a minute after a publish the edge can still miss a new file, so a browser could keep a 404 for a file that exists moments later. A deploy therefore goes out in 2 steps (`scripts/stage.ts`):
 1. The new build is published with the live HTML and the live 404 page in place of the new. Every build file that HTML names goes out with it, so it names nothing missing. Pages new in this build show the 404 page until step 2.

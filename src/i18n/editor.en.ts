@@ -127,7 +127,7 @@ export const EDITOR_EN = {
     close: "Close",
   },
   convert: {
-    layouts: { nudi: "Nudi or Baraha", akruti: "Akruti", "kan-eng": "Kan-Eng", "shree-lipi": "Shree-Lipi", "nudi-b": "Nudi B-Akshara" } satisfies Record<Layout, string>,
+    layouts: { nudi: "Nudi or Baraha", akruti: "Akruti", "kan-eng": "Kan-Eng", "shree-lipi": "Shree-Lipi", "shree-lipi-7": "Shree-Lipi 7", "nudi-b": "Nudi B-Akshara" } satisfies Record<Layout, string>,
     /** Joins layout names after "converted from": "Nudi or Baraha, and from Akruti". */
     andFrom: "{first}, and from {second}",
     legacyFont: "a legacy font",

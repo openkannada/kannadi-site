@@ -13,11 +13,11 @@ const DESCRIPTIONS = [
   },
   {
     words: 50,
-    text: "Open Kannada makes free, open-source software for Kannada. Its first project, kannadi, converts documents typed in 6 old Kannada fonts, including Nudi, Baraha and Akruti, to Unicode. The editor runs in the browser, so files stay on the device. It also types Kannada from English letters.",
+    text: "Open Kannada makes free, open-source software for Kannada. Its first project, kannadi, converts documents typed in old Kannada fonts, including Nudi, Baraha, Akruti and Shree-Lipi, to Unicode. The editor runs in the browser, so files stay on the device. It also types Kannada from English letters.",
   },
   {
     words: 100,
-    text: "Open Kannada makes free, open-source software so that Kannada works properly on computers. Government orders, budgets and newspapers from the 2000s were typed in Nudi, Baraha and other fonts that store glyph codes in place of letters, so they cannot be searched or read aloud. Its first project, kannadi, converts 6 of these fonts to Unicode, as a Rust library, a command-line tool and an editor that runs in the browser with no upload. Each conversion is measured on real documents. Open Kannada also tests Kannada fonts and adds checks to shared tools, such as Google Fonts' shaperglot.",
+    text: "Open Kannada makes free, open-source software so that Kannada works properly on computers. Government orders, budgets and newspapers from the 2000s were typed in Nudi, Baraha and other fonts that store glyph codes in place of letters, so they cannot be searched or read aloud. Its first project, kannadi, converts text in many of these fonts to Unicode, as a Rust library, a command-line tool and an editor that runs in the browser with no upload. Each conversion is measured on real documents. Open Kannada also tests Kannada fonts and adds checks to shared tools, such as Google Fonts' shaperglot.",
   },
 ];
 
@@ -39,7 +39,7 @@ const BIOS = [
 /** Facts with the page that shows each one. */
 const FACTS = [
   {
-    fact: "kannadi converts text typed in 6 legacy Kannada fonts to Unicode: Nudi, Baraha, Nudi B-Akshara, Kan-Eng, Akruti and Shree-Lipi.",
+    fact: "kannadi converts text typed in the legacy fonts Nudi, Baraha, Nudi B-Akshara, Kan-Eng, Akruti, Shree-Lipi and Shree-Lipi 7 to Unicode.",
     source: KANNADI,
     label: "kannadi README",
   },
@@ -49,12 +49,12 @@ const FACTS = [
     label: "Measured results",
   },
   {
-    fact: "Unicode back to Nudi: 9,029 of 9,047 words from Karnataka government pages of 2002 encode to the exact bytes that were typed.",
+    fact: "Unicode back to Nudi: the converter was set up with 9,047 words typed on 35 Karnataka government pages in 2002, and 9,029 of them come out in the exact bytes typed.",
     source: `${KANNADI}#measured-results`,
     label: "Measured results",
   },
   {
-    fact: "Akruti: 908,075 glyphs from 33 Karnataka Acts and Ordinances and 2 budget papers, with 6 unknown glyphs and 22 malformed syllables, each read against the page.",
+    fact: "Akruti: 908,075 glyphs from 33 Karnataka Acts and Ordinances and 2 budget papers, with 6 unknown glyphs and 15 malformed syllables, each read against the page.",
     source: `${KANNADI}/blob/main/docs/akruti.md`,
     label: "Akruti notes",
   },
@@ -117,11 +117,11 @@ const PRESS_KN: Press = {
     },
     {
       words: 50,
-      text: "ಓಪನ್ ಕನ್ನಡ ಕನ್ನಡಕ್ಕಾಗಿ ಉಚಿತ, ಮುಕ್ತ ಮೂಲದ ತಂತ್ರಾಂಶವನ್ನು ಮಾಡುತ್ತದೆ. ಅದರ ಮೊದಲ ಯೋಜನೆಯಾದ ಕನ್ನಡಿ, ನುಡಿ, ಬರಹ ಮತ್ತು ಆಕೃತಿ ಸೇರಿದಂತೆ 6 ಹಳೆಯ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ದಾಖಲೆಗಳನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ. ಸಂಪಾದಕ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಹೀಗಾಗಿ ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಉಳಿಯುತ್ತವೆ. ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಿಂದ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಲೂ ಆಗುತ್ತದೆ.",
+      text: "ಓಪನ್ ಕನ್ನಡ ಕನ್ನಡಕ್ಕಾಗಿ ಉಚಿತ, ಮುಕ್ತ ಮೂಲದ ತಂತ್ರಾಂಶವನ್ನು ಮಾಡುತ್ತದೆ. ಅದರ ಮೊದಲ ಯೋಜನೆಯಾದ ಕನ್ನಡಿ, ನುಡಿ, ಬರಹ, ಆಕೃತಿ ಮತ್ತು ಶ್ರೀಲಿಪಿ ಸೇರಿದಂತೆ ಹಳೆಯ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ದಾಖಲೆಗಳನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ. ಸಂಪಾದಕ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತದೆ, ಹೀಗಾಗಿ ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಉಳಿಯುತ್ತವೆ. ಇಂಗ್ಲಿಷ್ ಅಕ್ಷರಗಳಿಂದ ಕನ್ನಡ ಟೈಪ್ ಮಾಡಲೂ ಆಗುತ್ತದೆ.",
     },
     {
       words: 100,
-      text: "ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಕನ್ನಡ ಸರಿಯಾಗಿ ಕೆಲಸ ಮಾಡಲೆಂದು ಓಪನ್ ಕನ್ನಡ ಉಚಿತ, ಮುಕ್ತ ಮೂಲದ ತಂತ್ರಾಂಶವನ್ನು ಮಾಡುತ್ತದೆ. 2000ರ ದಶಕದ ಸರ್ಕಾರಿ ಆದೇಶಗಳು, ಬಜೆಟ್‌ಗಳು ಮತ್ತು ಪತ್ರಿಕೆಗಳನ್ನು ನುಡಿ, ಬರಹ ಮುಂತಾದ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಲಾಗಿತ್ತು. ಆ ಫಾಂಟ್‌ಗಳು ಅಕ್ಷರಗಳ ಬದಲು ಗ್ಲಿಫ್ ಸಂಕೇತಗಳನ್ನು ಉಳಿಸುತ್ತವೆ, ಹೀಗಾಗಿ ಆ ದಾಖಲೆಗಳನ್ನು ಹುಡುಕಲೂ ಗಟ್ಟಿಯಾಗಿ ಓದಿಸಲೂ ಆಗುವುದಿಲ್ಲ. ಅದರ ಮೊದಲ ಯೋಜನೆಯಾದ ಕನ್ನಡಿ, ಇಂತಹ 6 ಫಾಂಟ್‌ಗಳನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ: Rust ಲೈಬ್ರರಿಯಾಗಿ, ಕಮಾಂಡ್ ಲೈನ್ ಸಾಧನವಾಗಿ, ಮತ್ತು ಏನನ್ನೂ ಅಪ್‌ಲೋಡ್ ಮಾಡದೆ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುವ ಸಂಪಾದಕವಾಗಿ. ಪ್ರತಿ ಪರಿವರ್ತನೆಯನ್ನು ನಿಜವಾದ ದಾಖಲೆಗಳ ಮೇಲೆ ಅಳೆಯಲಾಗುತ್ತದೆ. ಓಪನ್ ಕನ್ನಡ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳನ್ನೂ ಪರೀಕ್ಷಿಸುತ್ತದೆ, ಮತ್ತು Google Fonts ನ shaperglot ನಂತಹ ಹಂಚಿಕೆಯ ಸಾಧನಗಳಿಗೆ ಪರೀಕ್ಷೆಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ.",
+      text: "ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಕನ್ನಡ ಸರಿಯಾಗಿ ಕೆಲಸ ಮಾಡಲೆಂದು ಓಪನ್ ಕನ್ನಡ ಉಚಿತ, ಮುಕ್ತ ಮೂಲದ ತಂತ್ರಾಂಶವನ್ನು ಮಾಡುತ್ತದೆ. 2000ರ ದಶಕದ ಸರ್ಕಾರಿ ಆದೇಶಗಳು, ಬಜೆಟ್‌ಗಳು ಮತ್ತು ಪತ್ರಿಕೆಗಳನ್ನು ನುಡಿ, ಬರಹ ಮುಂತಾದ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಲಾಗಿತ್ತು. ಆ ಫಾಂಟ್‌ಗಳು ಅಕ್ಷರಗಳ ಬದಲು ಗ್ಲಿಫ್ ಸಂಕೇತಗಳನ್ನು ಉಳಿಸುತ್ತವೆ, ಹೀಗಾಗಿ ಆ ದಾಖಲೆಗಳನ್ನು ಹುಡುಕಲೂ ಗಟ್ಟಿಯಾಗಿ ಓದಿಸಲೂ ಆಗುವುದಿಲ್ಲ. ಅದರ ಮೊದಲ ಯೋಜನೆಯಾದ ಕನ್ನಡಿ, ಇಂತಹ ಹಲವು ಫಾಂಟ್‌ಗಳಲ್ಲಿರುವ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ: Rust ಲೈಬ್ರರಿಯಾಗಿ, ಕಮಾಂಡ್ ಲೈನ್ ಸಾಧನವಾಗಿ, ಮತ್ತು ಏನನ್ನೂ ಅಪ್‌ಲೋಡ್ ಮಾಡದೆ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ನಡೆಯುವ ಸಂಪಾದಕವಾಗಿ. ಪ್ರತಿ ಪರಿವರ್ತನೆಯನ್ನು ನಿಜವಾದ ದಾಖಲೆಗಳ ಮೇಲೆ ಅಳೆಯಲಾಗುತ್ತದೆ. ಓಪನ್ ಕನ್ನಡ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳನ್ನೂ ಪರೀಕ್ಷಿಸುತ್ತದೆ, ಮತ್ತು Google Fonts ನ shaperglot ನಂತಹ ಹಂಚಿಕೆಯ ಸಾಧನಗಳಿಗೆ ಪರೀಕ್ಷೆಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ.",
     },
   ],
   bios: [
@@ -139,10 +139,10 @@ const PRESS_KN: Press = {
     },
   ],
   facts: [
-    { fact: "ಕನ್ನಡಿ 6 ಹಳೆಯ ಕನ್ನಡ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ: ನುಡಿ, ಬರಹ, ನುಡಿ ಬಿ-ಅಕ್ಷರ, ಕನ್-ಇಂಗ್, ಆಕೃತಿ ಮತ್ತು ಶ್ರೀಲಿಪಿ.", source: KANNADI, label: "ಕನ್ನಡಿ README" },
+    { fact: "ನುಡಿ, ಬರಹ, ನುಡಿ ಬಿ-ಅಕ್ಷರ, ಕನ್-ಇಂಗ್, ಆಕೃತಿ, ಶ್ರೀಲಿಪಿ ಮತ್ತು ಶ್ರೀಲಿಪಿ 7 ಎಂಬ ಹಳೆಯ ಫಾಂಟ್‌ಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಪಠ್ಯವನ್ನು ಕನ್ನಡಿ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸುತ್ತದೆ.", source: KANNADI, label: "ಕನ್ನಡಿ README" },
     { fact: "2002ರ 31 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಿಂದ ತೆಗೆದ 207 ಸಾಲುಗಳ ಮಾನದಂಡ ಸಂಗ್ರಹದಲ್ಲಿ, ನುಡಿ ಮತ್ತು ಬರಹದ ಎಲ್ಲ 207 ಸಾಲುಗಳು ಪರಿವರ್ತಕದ ಪರಿಶೀಲಿತ ಔಟ್‌ಪುಟ್‌ಗೆ ಹೊಂದುತ್ತವೆ, ಮತ್ತು 1 ಸಾಲನ್ನು ಗುರುತಿಸಲಾಗಿದೆ. 100 ಸಾಲುಗಳನ್ನು ಕನ್ನಡ ಓದುಗರೊಬ್ಬರು ಪರಿಶೀಲಿಸುವ ಕೆಲಸ ನಡೆಯುತ್ತಿದೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
-    { fact: "ಯೂನಿಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ನುಡಿಗೆ: 2002ರ ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳ 9,047 ಪದಗಳಲ್ಲಿ 9,029 ಪದಗಳು, ಮೂಲದಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಿಗೇ ನಿಖರವಾಗಿ ಬದಲಾಗುತ್ತವೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
-    { fact: "ಆಕೃತಿ: 33 ಕರ್ನಾಟಕ ಕಾಯ್ದೆ ಮತ್ತು ಅಧ್ಯಾದೇಶಗಳು ಹಾಗೂ 2 ಬಜೆಟ್ ದಾಖಲೆಗಳ 908,075 ಗ್ಲಿಫ್‌ಗಳಲ್ಲಿ 6 ಅಪರಿಚಿತ ಗ್ಲಿಫ್‌ಗಳು ಮತ್ತು 22 ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ಮೂಲ ಪುಟದೊಂದಿಗೆ ಓದಿ ನೋಡಲಾಗಿದೆ.", source: `${KANNADI}/blob/main/docs/akruti.md`, label: "ಆಕೃತಿ ಟಿಪ್ಪಣಿಗಳು" },
+    { fact: "ಯೂನಿಕೋಡ್‌ನಿಂದ ಮತ್ತೆ ನುಡಿಗೆ: ಗ್ಲಿಫ್ ಆಯ್ಕೆಗಳನ್ನು 2002ರಲ್ಲಿ 35 ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ 9,047 ಪದಗಳನ್ನು ಬಳಸಿ ಪರಿವರ್ತಕವನ್ನು ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ; ಅವುಗಳಲ್ಲಿ 9,029 ಪದಗಳು ಟೈಪ್ ಮಾಡಿದ ಬೈಟ್‌ಗಳಂತೆಯೇ ಬರುತ್ತವೆ.", source: `${KANNADI}#measured-results`, label: "ಅಳೆದ ಫಲಿತಾಂಶಗಳು" },
+    { fact: "ಆಕೃತಿ: 33 ಕರ್ನಾಟಕ ಕಾಯ್ದೆ ಮತ್ತು ಅಧ್ಯಾದೇಶಗಳು ಹಾಗೂ 2 ಬಜೆಟ್ ದಾಖಲೆಗಳ 908,075 ಗ್ಲಿಫ್‌ಗಳಲ್ಲಿ 6 ಅಪರಿಚಿತ ಗ್ಲಿಫ್‌ಗಳು ಮತ್ತು 15 ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ಮೂಲ ಪುಟದೊಂದಿಗೆ ಓದಿ ನೋಡಲಾಗಿದೆ.", source: `${KANNADI}/blob/main/docs/akruti.md`, label: "ಆಕೃತಿ ಟಿಪ್ಪಣಿಗಳು" },
     { fact: "ಶ್ರೀಲಿಪಿ: 2003 ಮತ್ತು 2004ರ 173 ಉದಯವಾಣಿ ಪತ್ರಿಕೆ ಪುಟಗಳ 233,346 ಗ್ಲಿಫ್‌ಗಳಲ್ಲಿ 0 ಅಪರಿಚಿತ ಗ್ಲಿಫ್‌ಗಳು ಮತ್ತು 20 ತಪ್ಪು ರಚನೆಯ ಅಕ್ಷರಗಳು. ಪ್ರತಿಯೊಂದನ್ನೂ ಫಾಂಟ್‌ನಲ್ಲಿ ಮೂಡಿದ ಪಠ್ಯದೊಂದಿಗೆ ಓದಿ ನೋಡಲಾಗಿದೆ.", source: `${KANNADI}/blob/main/docs/shree-lipi.md`, label: "ಶ್ರೀಲಿಪಿ ಟಿಪ್ಪಣಿಗಳು" },
     { fact: "ಕನ್ನಡ ಫಾಂಟ್‌ಗಳ ಅಕ್ಷರ ಜೋಡಣೆ ಪರೀಕ್ಷೆಗಳು, 41 ಫಾಂಟ್‌ಗಳ ಫಲಿತಾಂಶಗಳೊಂದಿಗೆ.", source: `${KANNADI}/tree/main/tools/fontqa`, label: "fontqa" },
     { fact: "Google Fonts ನ shaperglot ನಲ್ಲಿ ಓಪನ್ ಕನ್ನಡ ಬರೆದ ಒತ್ತಕ್ಷರ ಮತ್ತು ಅರ್ಕಾವೊತ್ತು ಪರೀಕ್ಷೆಗಳಿವೆ. ಅವು 17 ನವೆಂಬರ್ 2026ರಂದು ಸೇರಿದವು.", source: "https://github.com/googlefonts/shaperglot/pull/192", label: "shaperglot ಪುಲ್ ರಿಕ್ವೆಸ್ಟ್ 192" },

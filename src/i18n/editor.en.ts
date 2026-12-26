@@ -203,6 +203,9 @@ export const EDITOR_EN = {
     /** Fonts with no table, such as Shree-Kan-0851: their text stays as its codes, or is left out of a PDF's text. */
     keptFonts: "Some text in {fonts} could not be read and was left as it was.",
     skippedFonts: "Some text in {fonts} could not be read and was left out.",
+    /** Marks of the lines a header and a footer add after the text of a file. */
+    header: "Header:",
+    footer: "Footer:",
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {

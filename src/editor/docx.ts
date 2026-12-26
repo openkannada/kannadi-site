@@ -1,6 +1,7 @@
 // DOCX to text segments, and text to DOCX. The document text is read with its headings, lists, quotes, bold,
-// italic, underline and links, and its footnotes and endnotes after a blank line. Headers, footers, images and other
-// formatting are left out.
+// italic, underline and links, and its footnotes, endnotes, headers and footers after it. Images and other formatting are
+// left out.
+import { headerText, type HeaderPart, type PartText } from "./headers.ts";
 import { S } from "./strings.ts";
 import { type DocFont, docFont, escapeMarkup, type FontNames, fontSegment, type LineBlock, type RunFormat, type Segment, SYMBOL_CODES } from "./text.ts";
 import { tokens } from "./xml.ts";
@@ -114,25 +115,45 @@ const NOTES = ["word/footnotes.xml", "word/endnotes.xml"];
  * Reads a DOCX file as segments with their runs' formats, and the block of each line of the text they make: a line
  * starts with each paragraph and each line break.
  */
-export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise<{ segments: Segment[]; lines: LineBlock[] }> {
+export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise<PartText> {
   const entries = await readZip(bytes, ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels", ...NOTES]);
   const documentXml = entries.get("word/document.xml");
   if (!documentXml) throw new Error(S.files.errors.noDocument);
   const decoder = new TextDecoder();
   const stylesXml = entries.get("word/styles.xml");
   const styles = readStyles(stylesXml ? decoder.decode(stylesXml) : "", names);
-  const normalStyle = [...styles].find(([, s]) => s.normal)?.[0] ?? null;
-  const defaultFont = styles.get("")?.font ?? null;
   const numberingXml = entries.get("word/numbering.xml");
   const numbering = readNumbering(numberingXml ? decoder.decode(numberingXml) : "");
   const relsXml = entries.get("word/_rels/document.xml.rels");
   const rels = readRels(relsXml ? decoder.decode(relsXml) : "");
+  const text = [documentXml, ...NOTES.map((part) => entries.get(part))].map((part) => decoder.decode(part)).join("");
+  const { segments, lines, headers } = readText(text, { styles, numbering, rels }, names);
+  const pathOf = (id: string) => (rels.get(id) ?? "").replace(/^(?!\/)/, "word/").replace(/^\//, "");
+  const paths = new Map(headers.map(({ kind, id }) => [pathOf(id), kind]));
+  const files = await readZip(bytes, paths.keys());
+  // A header numbers its links in a part of its own.
+  const after = headerText([...paths].map(([path, kind]) => ({ kind, ...readText(decoder.decode(files.get(path)), { styles, numbering, rels: new Map() }, names) })));
+  return { segments: [...segments, ...after.segments], lines: [...lines, ...after.lines] };
+}
 
-  interface Run {
-    style: string | null;
-    font: DocFont | null;
-    format: RunFormat;
-  }
+interface Run {
+  style: string | null;
+  font: DocFont | null;
+  format: RunFormat;
+}
+
+/** What the text of a DOCX file refers to in its other parts. */
+interface Parts {
+  styles: Map<string, Style>;
+  numbering: Map<string, string[]>;
+  rels: Map<string, string>;
+}
+
+/** Reads the text of a part, and the headers and footers it names, by their relationship ids. */
+function readText(xml: string, { styles, numbering, rels }: Parts, names: FontNames): PartText & { headers: { kind: HeaderPart["kind"]; id: string }[] } {
+  const normalStyle = [...styles].find(([, s]) => s.normal)?.[0] ?? null;
+  const defaultFont = styles.get("")?.font ?? null;
+  const headers: { kind: HeaderPart["kind"]; id: string }[] = [];
   const segments: Segment[] = [];
   const lines: LineBlock[] = [];
   let line: LineBlock = { block: "p" };
@@ -161,7 +182,7 @@ export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise
 
   let inNotes = false;
   let inOther = false;
-  for (const t of tokens([documentXml, ...NOTES.map((part) => entries.get(part))].map((part) => decoder.decode(part)).join(""))) {
+  for (const t of tokens(xml)) {
     if (t.name === "w:footnote" || t.name === "w:endnote") {
       // The other types are the lines Word draws above notes.
       const isNote = /^(normal)?$/.test(t.attrs["w:type"] ?? "");
@@ -214,6 +235,10 @@ export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise
         }
         if (t.close || t.empty) numId = null;
         if (!t.close) level = 0;
+        break;
+      case "w:headerReference":
+      case "w:footerReference":
+        if (!t.close) headers.push({ kind: t.name === "w:headerReference" ? "header" : "footer", id: t.attrs["r:id"] ?? "" });
         break;
       case "w:pStyle":
         if (inParagraphProps) {
@@ -272,7 +297,7 @@ export async function readDocxRich(bytes: Uint8Array, names: FontNames): Promise
         break;
     }
   }
-  return { segments, lines };
+  return { segments, lines, headers };
 }
 
 const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

@@ -402,6 +402,32 @@ test("a Word file's hyphens that keep a line together stay, and its notes come a
   assert.equal((await openFile(file(await writeZip(parts("")), "plain.docx"), io)).text, text);
 });
 
+test("a Word file's headers and footers come after its text, marked, and once each", async () => {
+  const part = (tag: string, own: string) => `<w:${tag} ${W}>${own}</w:${tag}>`;
+  const p = (text: string) => `<w:p>${text}</w:p>`;
+  const refs = (...ids: string[]) => `<w:sectPr>${ids.map((id) => `<w:${id[0] === "h" ? "header" : "footer"}Reference w:type="default" r:id="${id}"/>`).join("")}</w:sectPr>`;
+  const link = `<w:hyperlink r:id="h1">${typed("Arial", "Office")}</w:hyperlink>`;
+  const targets = { f1: "/word/footer1.xml", h1: "header1.xml", h2: "header2.xml", h3: "header3.xml", f2: "footer2.xml", f3: "footer3.xml" };
+  const parts = (body: string): [string, string][] => [
+    ["word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`],
+    ["word/_rels/document.xml.rels", `<Relationships>${Object.entries(targets).map(([id, target]) => `<Relationship Id="${id}" Target="${target}"/>`).join("")}</Relationships>`],
+    ["word/header1.xml", part("hdr", p(run("Arial", "<w:tab/>") + typed("Nudi 01 e", "PÀ£ÀßqÀ")) + p(typed("Arial", "Line 2")) + p(""))],
+    ["word/header2.xml", part("hdr", p(typed("Nudi 01 e", "PÀ£ÀßqÀ")) + p(typed("Arial", "Line 2")))],
+    ["word/header3.xml", part("hdr", p(""))],
+    ["word/footer1.xml", part("ftr", p(link + typed("Shree-Kan-0851", " PÜ")))],
+    ["word/footer2.xml", part("ftr", p(typed("Arial", "Page 1 of 3")))],
+    ["word/footer3.xml", part("ftr", p(typed("Arial", "Unused")))],
+  ];
+  const heading = '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p>';
+  const letter = file(await writeZip(parts(p(refs("f1", "h1") + typed("Arial", "One")) + heading + refs("h2", "h3", "f2"))), "letter.docx");
+  const text = "One\nTitle\n\nHeader: ಕನ್ನಡ\nLine 2\nFooter: Office PÜ";
+  const opened = await openFile(letter, io);
+  assert.deepEqual([opened.text, opened.keptFonts], [text, ["Shree-Kan-0851"]]);
+  const rich = (await openRich(letter, io))!;
+  assert.deepEqual([rich.text, rich.lines.length, rich.spans], [text, 6, []]);
+  assert.equal((await openFile(file(await writeZip(parts(p(typed("Arial", "One")) + refs("h3", "f2"))), "plain.docx"), io)).text, "One");
+});
+
 test("a paragraph that names no style has the font of the Normal style", async () => {
   const fonts = (font: string) => `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
   const styles = `<w:styles ${W}><w:docDefaults><w:rPrDefault>${fonts("Calibri")}</w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal">${fonts("Nudi 01 e")}</w:style><w:style w:type="paragraph" w:styleId="Plain">${fonts("Arial")}</w:style></w:styles>`;
@@ -486,10 +512,10 @@ const ODF = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xml
 const FACES = `<office:font-face-decls><style:font-face style:name="F1" svg:font-family="&apos;Nudi 01 e&apos;"/><style:font-face style:name="F2" svg:font-family="Shree-Kan-0851"/></office:font-face-decls>`;
 const odtStyle = (name: string, family: string, font: string, parent = "") =>
   `<style:style style:name="${name}" style:family="${family}"${parent && ` style:parent-style-name="${parent}"`}>${font && `<style:text-properties style:font-name="${font}"/>`}</style:style>`;
-const odt = (styles: string, text: string, manifest = "") =>
+const odt = (styles: string, text: string, manifest = "", pages = "") =>
   writeZip([
     ["mimetype", "application/vnd.oasis.opendocument.text"],
-    ["styles.xml", `<office:document-styles ${ODF}>${FACES}<office:styles><style:default-style style:family="paragraph"><style:text-properties style:font-name="Arial"/></style:default-style>${odtStyle("Standard", "paragraph", "")}${odtStyle("Kan", "paragraph", "F1", "Standard")}</office:styles></office:document-styles>`],
+    ["styles.xml", `<office:document-styles ${ODF}>${FACES}<office:styles><style:default-style style:family="paragraph"><style:text-properties style:font-name="Arial"/></style:default-style>${odtStyle("Standard", "paragraph", "")}${odtStyle("Kan", "paragraph", "F1", "Standard")}</office:styles>${pages}</office:document-styles>`],
     ["content.xml", `<office:document-content ${ODF}>${FACES}<office:automatic-styles>${styles}</office:automatic-styles><office:body><office:text>${text}</office:text></office:body></office:document-content>`],
     ["META-INF/manifest.xml", `<manifest:manifest>${manifest}</manifest:manifest>`],
   ]);
@@ -510,6 +536,16 @@ test("an .odt opens converted by its fonts, which styles take from the styles th
   }
   const plain = await odt('<style:default-style style:family="paragraph"><style:text-properties style:font-name="F1"/></style:default-style>', '<text:p text:style-name="Standard">PÀ</text:p>');
   assert.equal((await openFile(file(plain, "plain.odt"), io)).text, "ಕ", "a style that sets no font takes the document's default");
+});
+
+test("an .odt's headers and footers come after its text, in the fonts of their own styles", async () => {
+  const page = (own: string) => `<style:master-page style:name="Standard">${own}</style:master-page>`;
+  const header = '<text:p text:style-name="P1">PÀ£ÀßqÀ</text:p>';
+  const own = `<office:automatic-styles>${odtStyle("P1", "paragraph", "F1")}</office:automatic-styles><office:master-styles>${page(
+    `<style:header>${header}</style:header><style:header-left>${header}</style:header-left><style:footer><text:p>Office<text:note><text:note-citation>1</text:note-citation></text:note></text:p></style:footer><style:footer-first/><style:footer-left><text:p>Left</text:p></style:footer-left><style:header-first><text:p>First</text:p></style:header-first>`,
+  )}${page("<style:footer><text:p>Page <text:page-number>1</text:page-number></text:p></style:footer>")}</office:master-styles>`;
+  const bytes = await odt(odtStyle("P1", "paragraph", "Arial"), '<text:p text:style-name="P1">PÀ, a letter</text:p>', "", own);
+  assert.equal((await openFile(file(bytes, "letter.odt"), io)).text, "PÀ, a letter\n\nHeader: ಕನ್ನಡ\nHeader: First\nFooter: Office\nFooter: Left");
 });
 
 test("an .odt with a password or with no document in it says so", async () => {

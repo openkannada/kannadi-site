@@ -1,8 +1,10 @@
 // OpenDocument text (.odt), which LibreOffice saves, to text segments: 1 line per paragraph, with the notes after the
-// text and a blank line. Headers, footers, comments, tracked deletions and formats are left out.
+// text and a blank line. Its headers and footers come last. Comments, tracked deletions
+// and formats are left out.
+import { headerText, type HeaderPart } from "./headers.ts";
 import { S } from "./strings.ts";
 import { type DocFont, docFont, type FontNames, fontSegment, type Segment } from "./text.ts";
-import { tokens } from "./xml.ts";
+import { type Token, tokens } from "./xml.ts";
 import { readZip } from "./zip.ts";
 
 const SKIPPED = new Set(["text:note-citation", "office:annotation", "text:tracked-changes", "svg:title", "svg:desc"]);
@@ -58,9 +60,29 @@ export async function readOdt(bytes: Uint8Array, names: FontNames): Promise<Segm
   if (!entries.has("content.xml")) throw new Error(S.files.errors.damaged);
   const content = part("content.xml");
   const styles = new Map<string, Style>();
-  readStyles(part("styles.xml"), names, styles);
+  const stylesXml = part("styles.xml");
+  readStyles(stylesXml, names, styles);
+  // The text's own styles can reuse the names of those the headers have.
+  const headers = headerText(readHeaders(stylesXml, new Map(styles)));
   readStyles(content, names, styles);
+  return [...readText(tokens(content), styles), ...headers.segments];
+}
 
+/** The headers and footers, which the page styles hold. */
+function readHeaders(xml: string, styles: Map<string, Style>): HeaderPart[] {
+  const parts: { kind: HeaderPart["kind"]; content: Token[] }[] = [];
+  let content: Token[] | null = null;
+  for (const t of tokens(xml)) {
+    const kind = t.name?.match(/^style:(header|footer)(-left|-first)?$/)?.[1];
+    if (t.text !== undefined || !kind) content?.push(t);
+    else if (t.close || t.empty) content = null;
+    else parts.push({ kind: kind as HeaderPart["kind"], content: (content = []) });
+  }
+  return parts.map(({ kind, content }) => ({ kind, segments: readText(content, styles), lines: [] }));
+}
+
+/** Reads the paragraphs of a part as segments, with the notes after them. */
+function readText(content: Iterable<Token>, styles: Map<string, Style>): Segment[] {
   const body: Segment[] = [];
   const notes: Segment[] = [];
   let segments = body;
@@ -75,7 +97,7 @@ export async function readOdt(bytes: Uint8Array, names: FontNames): Promise<Segm
     segments.push({ text: "\n", legacy: false });
     spaced = true;
   };
-  for (const t of tokens(content)) {
+  for (const t of content) {
     if (t.text === undefined && SKIPPED.has(t.name) && !t.empty) {
       skipDepth += t.close ? -1 : 1;
       continue;

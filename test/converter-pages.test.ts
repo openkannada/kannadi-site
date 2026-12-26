@@ -1,5 +1,7 @@
 // Tests that each converter page says which way it converts, in its copy, its links and its structured data: npm test
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import { CONVERTERS } from "../src/content/converters.ts";
@@ -109,4 +111,32 @@ test("every converter page shows a result from our own published test on real do
     assert.match(method, /^https:\/\/github\.com\/openkannada\//, `${page.slug}: the method is our own write-up`);
     assert.doesNotMatch(text, others, `${page.slug} names another converter`);
   }
+});
+
+test("each measured result matches the library's stored result, and says the words were also used to set up the converter", () => {
+  const kannadi = process.env.KANNADI_DIR ?? new URL("../.kannadi", import.meta.url).pathname;
+  const doc = (name: string) => readFileSync(join(kannadi, "docs", name), "utf8");
+  const typed = doc("legacy-converter.md").match(/counted from ([\d,]+) words typed on (\d+) Karnataka government pages from (\d{4})[\s\S]*?\. On those words, ([\d,]+) encode to the exact bytes/);
+  assert.ok(typed, "legacy-converter.md still states the result");
+  const [, words, pages, year, exact] = typed;
+  const akruti = doc("akruti.md");
+  const glyphs = akruti.match(/\| Text lines and glyphs \| [\d,]+ lines, ([\d,]+) glyphs \|/)![1];
+  const unknown = akruti.match(/\| Unknown glyphs \| (\d+) \|/)![1];
+  const [, lines, docs] = akruti.match(/\| Fixture lines read against the page image \| (\d+) lines from (\d+) documents, all equal \|/)!;
+  const english = `glyph choices were counted from ${words} words typed on ${pages} Karnataka government pages in ${year}`;
+  const kannada = `${year}ರಲ್ಲಿ ${pages} ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ಪುಟಗಳಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ${words} ಪದಗಳಿಂದ ಎಣಿಸಲಾಗಿದೆ`;
+  for (const page of ALL_PAGES.filter(isBoxPage)) {
+    const { text } = page.converter.measured;
+    if (page.converter.direction === "to-unicode" && /akruti/.test(page.slug)) {
+      assert.ok(text.includes(`${unknown} of their ${glyphs} glyphs had no Kannada letter`), text);
+      assert.ok(text.includes(`${lines} lines from ${docs} of them`), text);
+      continue;
+    }
+    assert.ok(text.includes(page.lang === "kn" ? kannada : english), `${page.slug}: ${text}`);
+    assert.ok(text.includes(exact!), `${page.slug}: ${text}`);
+    assert.match(text, page.lang === "kn" ? /ಯೂನಿಕೋಡ್‌ಗೆ, ನಂತರ ಮತ್ತೆ/ : /to Unicode and then to (Nudi|Baraha) again/, `${page.slug} says it is a round trip`);
+  }
+  // Everywhere else the site gives the figure, it describes the same words the same way.
+  const everywhere = [JSON.stringify(ALL_PAGES), readFileSync(new URL("../src/content/press.ts", import.meta.url), "utf8")].join("\n");
+  for (const said of everywhere.match(/[^".]*9,047[^".]*/g) ?? []) assert.ok(said.includes(`${words} words typed on ${pages} Karnataka government pages in ${year}`) || said.includes(kannada), said);
 });

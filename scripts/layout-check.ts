@@ -4,7 +4,7 @@
 // its toolbar is out of reach, the home page's paste box is below the first screen, or a converter page's boxes start
 // below it. It fails when the header is wider than a narrow phone or a menu does not scroll in a short window. On
 // paper it fails when any page has no text, or a page of words or lessons takes too many A4 sheets or has a table
-// that runs out of its column. With --shots DIR it also saves a screenshot of each:
+// that runs out of its column. It fails when a word in an illustration is wider than its tile. With --shots DIR it also saves a screenshot of each:
 // node scripts/layout-check.ts [dist] [--shots DIR] [--phones]
 import { mkdirSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -14,7 +14,7 @@ import puppeteer from "puppeteer-core";
 import { isLibraryPath, layoutSample } from "../src/content/literature/library.ts";
 import { PAGES } from "../src/content/pages.ts";
 import { pagePath } from "../src/content/site.ts";
-import { MENU_SCREENS, NARROW, PHONES, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, menuProblems, misaligned, phoneProblems, printProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
+import { MENU_SCREENS, NARROW, PHONES, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, menuProblems, misaligned, phoneProblems, printProblems, tileProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
 import { chrome, serve } from "./browser.ts";
 
 const args = process.argv.slice(2);
@@ -90,6 +90,14 @@ try {
         }));
         m.clippedKannada = seen.filter((t) => isClipped(t.box, t.clippers)).map((t) => t.text);
         for (const p of layoutProblems(m)) problems.push(`${path} ${width}px ${scheme}: ${p}`);
+        const tiles = await page.evaluate(() =>
+          [...document.querySelectorAll(".illo-tile")].map((t) => ({
+            text: t.textContent!.trim(),
+            textWidth: t.querySelector("text")!.getBoundingClientRect().width,
+            width: t.querySelector("rect")!.getBoundingClientRect().width,
+          })),
+        );
+        for (const p of tileProblems(tiles)) problems.push(`${path} ${width}px ${scheme}: ${p}`);
         const rows: { name: string; cards: Card[] }[] = await page.evaluate(() =>
           [...document.querySelectorAll<HTMLElement>("[data-cards]")].map((list) => ({
             name: list.dataset.cards || list.className,

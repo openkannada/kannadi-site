@@ -21,6 +21,11 @@ export function layoutProblems(m: Measure): string[] {
   return out;
 }
 
+/** The words on an illustration's tiles that are wider than their tile. */
+export function tileProblems(tiles: { text: string; textWidth: number; width: number }[]): string[] {
+  return tiles.filter((t) => t.textWidth > t.width).map((t) => `"${t.text}" is ${Math.round(t.textWidth - t.width)}px wider than its tile`);
+}
+
 /** Phone screens as width and the height left once the browser's own bars show, from a small Android to a large iPhone. */
 export const PHONES = [
   [360, 640],

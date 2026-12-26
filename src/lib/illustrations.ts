@@ -1,6 +1,6 @@
 import type { Page } from "../content/pages.ts";
 
-export type IllustrationName = "convert" | "typing" | "letters" | "font" | "spell" | "scan" | "dictionary" | "benchmark";
+export type IllustrationName = "convert" | "typing" | "letters" | "font" | "spell" | "scan" | "dictionary" | "benchmark" | "library";
 
 export interface IllustrationProps {
   name: IllustrationName;

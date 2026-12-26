@@ -25,6 +25,7 @@ if (route.type === "text") {
 const text = route.type === "text" ? route.text : null;
 const author = text ? authorOf(text) : route.type === "author" ? route.author : undefined;
 const authors = route.type === "shelf" && shelf.byAuthor ? authorsOn(shelf) : [];
+const work = text ? { name: heading(text), author: author?.en, source: sourceUrl(text.source.wiki, text.source.title, text.source.revid) } : undefined;
 const groups = route.type === "shelf" && !shelf.byAuthor && route.items.some((t) => t.group) && shelf.id === "kumaravyasa-bharata"
   ? [...new Set(route.items.map((t) => t.group!))].map((g) => ({ name: g, items: route.items.filter((t) => t.group === g) }))
   : null;
@@ -36,7 +37,7 @@ const share = text ? shareText(text) : "";
 const canonical = Astro.site ? new URL(path.slice(1), new URL(import.meta.env.BASE_URL, Astro.site)).href : path;
 const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canonical}`)}`;
 ---
-<LibraryPage path={path} title={meta.title} description={meta.description} trail={trail} h1={meta.h1} h1Lang={text ? "kn" : undefined} h1Kn={meta.h1Kn} serif={!!text}>
+<LibraryPage path={path} title={meta.title} description={meta.description} trail={trail} h1={meta.h1} h1Lang={text ? "kn" : undefined} h1Kn={meta.h1Kn} text={!!text} work={work}>
   <Fragment slot="lead">
     {text && (
       <p class="byline">
@@ -82,7 +83,7 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
     </p>
   )}
   {route.type === "text" && (route.prev || route.next) && (
-    <nav class="neighbors" aria-label="More texts">
+    <nav class="neighbors" aria-label="More texts" data-md-skip>
       {route.prev ? <a href={href(`/${route.prev.id}/`)} rel="prev"><span>Previous</span><span lang="kn">{heading(route.prev)}</span></a> : <span />}
       {route.next && <a href={href(`/${route.next.id}/`)} rel="next" class="next"><span>Next</span><span lang="kn">{heading(route.next)}</span></a>}
     </nav>

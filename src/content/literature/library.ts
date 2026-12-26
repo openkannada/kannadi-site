@@ -165,7 +165,7 @@ export function routeMeta(route: Route): PageWords {
     const word = authorWord(author);
     return {
       title: `${author.en} ${word}s in Kannada (${author.kn})${onPage}`,
-      description: clip(`${pagePrefix}Read ${count(n, word)} by ${author.en} (${author.kn}), ${author.lived}, in Kannada script. Copy any of them, or share one on WhatsApp.`, 160),
+      description: clip(`${pagePrefix}Read ${count(n, word)} by ${author.en} (${author.kn}), ${author.lived}, in Kannada script. ${n === 1 ? "Copy it, or share it on WhatsApp." : "Copy any of them, or share one on WhatsApp."}`, 160),
       h1: `${author.en}'s ${word}s`,
       h1Kn: author.kn,
       lead: `${count(n, word)} by ${author.en}, ${author.lived}.`,
@@ -174,7 +174,7 @@ export function routeMeta(route: Route): PageWords {
   const n = onShelf(shelf).length;
   return {
     title: `${shelf.en} in Kannada (${shelf.kn})${onPage}`,
-    description: clip(`${pagePrefix}${shelf.intro} ${count(n, shelf.one)} in Kannada script, each to read, copy and share.`, 160),
+    description: clip(`${pagePrefix}${shelf.short ?? shelf.intro} ${count(n, shelf.one)} in Kannada script, each to read, copy and share.`, 160),
     h1: shelf.en,
     h1Kn: shelf.kn,
     lead: `${shelf.intro} ${count(n, shelf.one)}.`,

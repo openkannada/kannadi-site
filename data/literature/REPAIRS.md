@@ -18,7 +18,7 @@ Nudi draws a letter from glyphs in visual order: the consonant, its vowel sign, 
 | anusvara after a virama | ಜ್ಂಗಮ, ಭ್೦ಡ | ಜಂಗಮ, ಭಂಡ | ಂ typed as a virama and ಂ, or the digit ೦. After ರ the virama is a misplaced repha, as in "ಸವಾರ್ಂಗವು" for ಸರ್ವಾಂಗವು, so that text waits for a person. |
 | Nudi a mark | ಕÀಂಠ | ಕಂಠ | À is the inherent a of a Nudi consonant and adds nothing after a Kannada letter or a bracket. Before a consonant it marks a lost glyph, as in "ಕÀಠ" for ಕಂಠ, so that text waits for a person. |
 | au in Nudi glyphs | Zõ್ಞರಾಸಿ, ¸õ್ಞಖ್ಯ | ಚೌರಾಸಿ, ಸೌಖ್ಯ | A Nudi consonant, typed as a Latin letter or a Latin-1 glyph, then õ್ಞ, which an old conversion made of Nudi's ೌ. |
-| avagraha typed as s | ಸೋ[s]ಹಂ, ತಥಾsಹ್ವಾನಂ | ಸೋಽಹಂ, ತಥಾಽಹ್ವಾನಂ | ಽ follows ಾ, ೇ or ೋ. After any other letter the s is part of a lost glyph, as in "ಆರೂಡಿsಯ" for ಆರೂಢಿಯ, so that text waits for a person. |
+| avagraha typed as s | ಸೋ[s]ಹಂ, ತಥಾsಹ್ವಾನಂ | ಸೋಽಹಂ, ತಥಾಽಹ್ವಾನಂ | ಽ follows ಾ, ೇ or ೋ, or a consonant at a word's end, as in a song's ಮತ್ತಽ. After a short vowel sign the s is part of a lost glyph, as in "ಆರೂಡಿsಯ" for ಆರೂಢಿಯ and "?)ರೂಡಿs", so that text waits for a person. |
 | joiner before a vowel sign | ಇದ್ದರ‍ೇ | ಇದ್ದರೇ | A zero-width joiner changes only a virama; before a vowel sign it does nothing. |
 | nya typed as na and a quote | ಯಜ್ನ‘ದ | ಯಜ್ಞದ | Some Kumaravyasa pages type ಞ after ಜ್ as ನ and a quote mark. |
 

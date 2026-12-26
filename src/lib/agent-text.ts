@@ -74,9 +74,10 @@ export interface SiteInfo {
 }
 
 /** llms.txt: the site in a paragraph, then every page with a link to its markdown. */
-export function llmsIndex(pages: BuiltPage[], site: SiteInfo): string {
+export function llmsIndex(pages: BuiltPage[], site: SiteInfo, library: BuiltPage[] = []): string {
   const [home, ...rest] = pages;
   const line = (p: BuiltPage) => `- [${p.title}](${site.url(markdownPath(p.path))}): ${p.description}`;
+  const shelves = library.length ? ["## Kannada literature", "", ...library.map(line), ""] : [];
   return [
     `# ${site.name}`,
     "",
@@ -92,6 +93,7 @@ export function llmsIndex(pages: BuiltPage[], site: SiteInfo): string {
     "",
     ...rest.map(line),
     "",
+    ...shelves,
     "## Optional",
     "",
     `- [Full text of every page](${site.url("/llms-full.txt")})`,

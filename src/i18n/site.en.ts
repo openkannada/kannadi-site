@@ -9,6 +9,8 @@ export const SITE_EN = {
     converters: "Converters",
     typing: "Typing and letters",
     org: "Open Kannada",
+    literature: "Literature",
+    library: "Kannada literature",
     allPages: "All pages",
     more: "More",
     less: "Less",

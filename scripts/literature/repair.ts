@@ -61,6 +61,8 @@ const SURE: Rule[] = [
   // ಂ typed as a virama and ಂ or the digit ೦: "ಜ್ಂಗಮ" is ಜಂಗಮ. After ರ the virama is a misplaced repha, as in "ಸವಾರ್ಂಗವು"
   // for ಸರ್ವಾಂಗವು, which needs a person.
   { name: "anusvara after a virama", find: /(?<!ರ)\u0CCD[\u0C82\u0CE6]/gu, to: () => "\u0C82" },
+  // A vowel letter only begins a word, so a ? before one ends a question whose space was lost: "ವಿರಕ್ತನೆ?ಅಲ್ಲ".
+  { name: "space after a question", find: new RegExp(`(?<=[\u0C80-\u0CFF])\\?(?=[${VOWEL}])|(?<=ಲಿಂಗವೆಂಬೆನೆ|ಬಲ್ಲರೊ|ಫಲವಹುದೆ)\\?(?=ತರಿದಲ್ಲಿ|ಹೊರಗೊಳಗೆ|ಬೇರಿಂಗೆ)`, "gu"), to: () => "? " },
 ];
 
 // The Nudi consonants drawn with a Latin-1 glyph, which a Latin-1 step could turn into ?.
@@ -91,16 +93,16 @@ const CHECKED: Checked[] = [
   { name: "subscript or ya", find: new RegExp(`([${CONS}])([${SIGN}])\u0CCD([${CONS}])`, "gu"), readings: (m) => [`${m[1]}${m[2]}ಯ\u0CCD${m[3]}`, `${m[1]}\u0CCD${m[3]}${m[2]}`] },
   // A Latin-1 Nudi glyph turned into ?: "ಕೊ?್ಳದೆ" is ಕೊಳ್ಳದೆ. Nudi draws ಮ as ª, À and ು, ಯಿ as ¬ and ು, and ಮಿ as « and ು,
   // so "?ು" can be any of them too.
-  { name: "consonant as ?", find: new RegExp(`\\?\u0CC1(?![${SIGN}])|\\?(?=[${SIGN}\u0CCD\u0C82])`, "gu"), readings: (m) => (m[0].length > 1 ? [...LATIN1_CONSONANTS.map((c) => `${c}\u0CC1`), "ಮ", "ಯಿ", "ಮಿ"] : LATIN1_CONSONANTS) },
+  { name: "consonant as ?", find: new RegExp(`\\?\u0CC1(?![${SIGN}])|\\?(?=[${SIGN}\u0CCD\u0C82])|(?<=[\u0C80-\u0CFF])\\?(?=[${CONS}])`, "gu"), readings: (m) => (m[0].length > 1 ? [...LATIN1_CONSONANTS.map((c) => `${c}\u0CC1`), "ಮ", "ಯಿ", "ಮಿ"] : LATIN1_CONSONANTS) },
   // ಮೀ typed as ವಿ and ೂ, which draw the same shape: "ವಿೂರಿ" is ಮೀರಿ.
   { name: "mii typed as vi and uu", find: /ವಿೂ/gu, readings: () => ["ಮೀ"] },
 ];
 
 const LATIN1 = /[\u00A0-\u00FF]/u;
 // A word, with a ? in it only where it stands for a lost letter.
-const WORD = new RegExp(`(?:[^\\s।॥|,.;:!?()[\\]"'‘’“”-]|\\?(?=[${SIGN}\u0CCD\u0C82\u0CC1]))+`, "gu");
+const WORD = new RegExp(`(?:[^\\s।॥|,.;:!?()[\\]"'‘’“”-]|\\?(?=[${SIGN}\u0CCD\u0C82\u0CC1])|(?<=[\u0C80-\u0CFF])\\?(?=[${CONS}]))+`, "gu");
 /** A line that may hold a dropped glyph even though its aksharas are well formed. */
-const SUSPECT = new RegExp(`\\*|\\?[${SIGN}\u0CCD\u0C82]`, "u");
+const SUSPECT = new RegExp(`\\*|\\?[${SIGN}\u0CCD\u0C82]|[\u0C80-\u0CFF]\\?[${CONS}]`, "u");
 
 export const isBroken = (line: string, k: Letters) => k.malformed(line).length > 0 || LATIN1.test(line) || /[A-Za-z]/.test(line);
 export const isClean = (line: string, k: Letters) => !isBroken(line, k) && !SUSPECT.test(line);
@@ -188,7 +190,8 @@ export class Attested {
     this.k = k;
     const add = (key: string) => this.counts.set(key, (this.counts.get(key) ?? 0) + 1);
     for (const line of lines)
-      for (const word of line.split(/[^\u0C80-\u0CFF\u200C\u200D]+/u).filter(Boolean)) {
+      // A word before "ಗ?" may have lost its last letter, so it attests nothing.
+      for (const word of line.replace(PLURAL, " ").split(/[^\u0C80-\u0CFF\u200C\u200D]+/u).filter(Boolean)) {
         add(`w:${word}`);
         const a = k.aksharas(word);
         for (let i = 0; i < a.length; i++) {
@@ -196,6 +199,10 @@ export class Attested {
           if (i + 3 <= a.length) add(a.slice(i, i + 3).join(""));
         }
       }
+  }
+  /** How often clean texts have this whole word. */
+  word(word: string): number {
+    return this.counts.get(`w:${word}`) ?? 0;
   }
   /**
    * How well clean texts attest a word whose characters from..to were repaired: how often the word itself appears, then
@@ -257,9 +264,74 @@ export function checked(line: string, title: string, k: Letters, attested: Attes
   return out;
 }
 
+// A word ending in ಗ and ?, which may be a question or a plural whose ಳ became ?: "ತೀರ್ಥಂಗ? ಮೆಟ್ಟಿದವರೆಲ್ಲ" is ತೀರ್ಥಂಗಳ.
+const PLURAL = /[\u0C80-\u0CFF]*ಗ\?(?=\s|$)/gu;
+
+/**
+ * Reads each word that ends in "ಗ?". It is a question when clean texts have the word without the ?, as "ಲಿಂಗ?" is, and a
+ * plural when the consonant readings settle on ಳ. Returns null when neither holds, so a person reads the line first.
+ */
+export function plural(line: string, title: string, attested: Attested, repairs: Repair[]): string | null {
+  let ok = true;
+  const found: Repair[] = [];
+  const out = line.replace(PLURAL, (word) => {
+    const stem = word.slice(0, -1);
+    if (attested.word(stem) > 0) return word;
+    const r = pick(LATIN1_CONSONANTS, stem, "", attested);
+    if (r !== "ಳ") {
+      ok = false;
+      return word;
+    }
+    found.push({ title, rule: "plural ending as ?", from: word, to: `${stem}ಳ` });
+    return `${stem}ಳ`;
+  });
+  if (!ok) return null;
+  repairs.push(...found);
+  return out;
+}
+
+/** A rule for a well-formed word an old conversion got wrong, applied only where the corrected word is known. */
+const KNOWN_ONLY: Rule[] = [
+  // Nudi draws ರ್ after the cluster it begins, and some conversions kept it there: "ಊಧ್ರ್ವ" is ಊರ್ಧ್ವ, "ಮತ್ರ್ಯ" is ಮರ್ತ್ಯ.
+  { name: "ra moved after its cluster", find: new RegExp(`([${CONS}])\u0CCDರ\u0CCD(?=[${CONS}])`, "gu"), to: (m) => `ರ\u0CCD${m[1]}\u0CCD` },
+  // ಧ split into ದ and a subscript ಥ: "ವಿದ್ಥಿ" is ವಿಧಿ, "ಸಮಾದ್ಥಿ" is ಸಮಾಧಿ.
+  { name: "dha as da and tha", find: /ದ\u0CCDಥ/gu, to: () => "ಧ" },
+];
+
+/**
+ * Applies the rules that need the corrected word to be known, from the clean texts or the word list, word by word.
+ * The corrected word, or its stem up to and past the change ("ಊರ್ಧ್ವ" for "ಊರ್ಧ್ವನೊಬ್ಬ"), must be known. A word they
+ * would change but cannot confirm stays as it is; it is added to `unsettled` for a person to read, unless the word list
+ * has it as it stands, as it has ದಾರಿದ್ರ್ಯ. The library's own texts do not clear a word, since broken ones repeat it.
+ */
+export function knownOnly(line: string, title: string, known: (word: string) => boolean, repairs: Repair[], unsettled: Repair[], listed: (word: string) => boolean = known): string {
+  return line.replace(/[\u0C80-\u0CFF\u200C\u200D]+/gu, (word) => {
+    let w = word;
+    for (const rule of KNOWN_ONLY) {
+      const to = w.replace(rule.find, (...args) => rule.to(args.slice(0, -2) as unknown as RegExpExecArray));
+      if (to === w) continue;
+      const change = { title, rule: rule.name, from: w, to };
+      if (stemKnown(w, to, known)) {
+        repairs.push(change);
+        w = to;
+      } else if (!listed(w)) unsettled.push(change);
+    }
+    return w;
+  });
+}
+
+/** Whether `to`, or a stem of it that covers every character that differs from `from`, is a known word. */
+function stemKnown(from: string, to: string, known: (word: string) => boolean): boolean {
+  let same = 0;
+  while (same < from.length && same < to.length && from.at(-1 - same) === to.at(-1 - same)) same++;
+  for (let end = to.length; end >= to.length - same; end--) if (known(to.slice(0, end))) return true;
+  return false;
+}
+
 /** The first broken spot in a line, with a few letters around it, for the list a person reads. */
 export function brokenAt(line: string, k: Letters): string {
   const r = k.malformed(line);
-  const at = r.length ? r[0]! : line.search(/[\u00A0-\u00FFA-Za-z]/u);
+  const latin = line.search(/[\u00A0-\u00FFA-Za-z]/u);
+  const at = r.length ? r[0]! : latin >= 0 ? latin : Math.max(0, line.search(SUSPECT));
   return line.slice(Math.max(0, at - 12), at + 8);
 }

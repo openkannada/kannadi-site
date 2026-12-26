@@ -1,5 +1,6 @@
 ---
 import { HOME_COPY } from "../content/home.ts";
+import { HUB, isLibraryPath } from "../content/literature/shelves.ts";
 import { HOMES, NAV, PAGES, inLanguage, type Page } from "../content/pages.ts";
 import { ORG, pagePath } from "../content/site.ts";
 import { PRIMARY_TOOLS, toolFor } from "../content/tools.ts";
@@ -32,11 +33,23 @@ const englishSlug = (lang === "en" ? current : PAGES.find((p) => p.slug === curr
 const here = toolFor(englishSlug);
 const names = new Map(HOME_COPY[lang].tools.items.map((t) => [t.slug, t.name]));
 const tools = PRIMARY_TOOLS.map((slug) => ({ slug, page: inLanguage(slug, lang), name: names.get(slug) ?? slug })).filter((t) => t.page);
-const more = [
-  { label: T.nav.typing, pages: pages(NAV.typing) },
-  { label: T.nav.converters, pages: pages(NAV.converters) },
-  { label: T.nav.org, pages: pages(["ai-benchmark", ...NAV.org]) },
+interface MenuLink {
+  href: string;
+  name: string;
+  /** "page" on the page itself, "true" on a page inside its section. */
+  current: "page" | "true" | undefined;
+  lang?: string | undefined;
+}
+const links = (slugs: readonly string[]): MenuLink[] =>
+  pages(slugs).map((p) => ({ href: href(pagePath(p.slug)), name: p.name, current: p.slug === current ? "page" : undefined, lang: otherLang(p) }));
+const more: { label: string; links: MenuLink[] }[] = [
+  { label: T.nav.typing, links: links(NAV.typing) },
+  { label: T.nav.converters, links: links(NAV.converters) },
+  { label: T.nav.literature, links: [{ href: href(HUB), name: T.nav.library, current: `/${current}/` === HUB ? "page" : isLibraryPath(`/${current}/`) ? "true" : undefined }] },
+  { label: T.nav.org, links: links(["ai-benchmark", ...NAV.org]) },
 ];
+// The menu has 3 columns; the library's one link sits above Open Kannada's pages.
+const columns = [[more[0]!], [more[1]!], [more[2]!, more[3]!]];
 const themeLabels = JSON.stringify({ ...T.theme });
 ---
 <header class="site-header wrap-page">
@@ -54,11 +67,15 @@ const themeLabels = JSON.stringify({ ...T.theme });
     </button>
   </nav>
   <div id="nav-more" popover class="menu nav-menu nav-more">
-    {more.map((g) => (
+    {columns.map((col) => (
       <div class="nav-group">
-        <p class="menu-label">{g.label}</p>
-        {g.pages.map((p) => (
-          <a class="menu-item" href={href(pagePath(p.slug))} aria-current={p.slug === current ? "page" : undefined} lang={otherLang(p)}>{p.name}</a>
+        {col.map((g) => (
+          <>
+            <p class="menu-label">{g.label}</p>
+            {g.links.map((l) => (
+              <a class="menu-item" href={l.href} aria-current={l.current} lang={l.lang}>{l.name}</a>
+            ))}
+          </>
         ))}
       </div>
     ))}
@@ -93,8 +110,8 @@ const themeLabels = JSON.stringify({ ...T.theme });
       <>
         <div class="menu-sep" role="separator"></div>
         <p class="menu-label">{g.label}</p>
-        {g.pages.map((p) => (
-          <a class="menu-item" href={href(pagePath(p.slug))} aria-current={p.slug === current ? "page" : undefined} lang={otherLang(p)}>{p.name}</a>
+        {g.links.map((l) => (
+          <a class="menu-item" href={l.href} aria-current={l.current} lang={l.lang}>{l.name}</a>
         ))}
       </>
     ))}
@@ -277,6 +294,9 @@ const themeLabels = JSON.stringify({ ...T.theme });
     grid-template-columns: repeat(3, minmax(0, 12rem));
     gap: 0.25rem;
   }
+  .nav-group .menu-item + .menu-label {
+    margin-top: 0.5rem;
+  }
   .nav-more:popover-open {
     display: grid;
   }
@@ -285,7 +305,7 @@ const themeLabels = JSON.stringify({ ...T.theme });
     max-height: calc(100dvh - 5rem);
     overflow-y: auto;
   }
-  .nav-menu [aria-current="page"] {
+  .nav-menu [aria-current] {
     font-weight: 600;
     color: var(--primary);
   }

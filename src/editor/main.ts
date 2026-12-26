@@ -133,7 +133,7 @@ ui.toast.addEventListener("focusout", () => {
 const convert = (text: string, layout: Layout | "auto" = "auto", kannadaDigits = false) =>
   kannadi.convertLegacy(text, { zeroAsAnusvara: settings.zero, kannadaDigits: settings.digits || kannadaDigits, layout });
 
-const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, readWord: kannadi.readWord, readPdf: kannadi.readPdf };
+const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, drawsKannadaDigits: kannadi.drawsKannadaDigits, syllableStarts: kannadi.syllableStarts, readWord: kannadi.readWord, readPdf: kannadi.readPdf };
 
 function layoutNames(layouts: Layout[] = []): string {
   const names = layouts.map((l) => S.convert.layouts[l] ?? l);

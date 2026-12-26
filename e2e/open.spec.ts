@@ -60,6 +60,17 @@ test.describe("real formats", () => {
     });
   }
 
+  test("a web page and a Word file give Kannada digits where the font draws them", async ({ page }) => {
+    const expected = "ಕನ್ನಡ ೨೦೨೬\nಕನ್ನಡ 2026";
+    const typed = "PÀ£ÀßqÀ 2026";
+    const html = `<html><head><style>.k { font-family: 'Nudi 01 k'; }</style></head><body><p class="k">${typed}</p><p><font face="Nudi 01 e">${typed}</font></p></body></html>`;
+    await openFile(page, "tender.html", cp1252(html), "text/html");
+    await expect.poll(() => docText(page)).toBe(expected);
+    await newDocument(page);
+    await openFile(page, "tender.docx", Buffer.from(await docx(`<w:p>${run(typed, "Nudi 01 k")}</w:p><w:p>${run(typed, "Nudi 01 e")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(expected);
+  });
+
   const texts: [string, Buffer][] = [
     ["Windows-1252", cp1252(`${NUDI}\r\n${LINE}\r\n`)],
     ["UTF-8", Buffer.from(`${NUDI}\n${LINE}\n`)],

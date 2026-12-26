@@ -17,7 +17,8 @@ import modelUrl from "./typing/kn.typing.gz?url";
 import { SpellerStopped, Spelling, workerBackend } from "./spell.ts";
 import { SuggestStrip } from "./strip.ts";
 import { View } from "./view.ts";
-import type { Plural } from "../i18n/core.ts";
+import { pageLang, type Plural } from "../i18n/core.ts";
+import { blanks, LETTER_TEMPLATES } from "../content/letter-templates.ts";
 import { count, type EditorStrings, fmt, nodes, num, pick, S } from "./strings.ts";
 import { convertPlan, countWords, type Layout, looksLegacy, nudiNotes, type TypingMode } from "./text.ts";
 import { recognitionClass, Voice } from "./voice.ts";
@@ -486,6 +487,12 @@ const ACTIONS: Record<string, () => void> = {
   normalize: () => transform(kannadi.normalize, S.edit.normalize),
   modernize: () => transform(kannadi.modernize, S.edit.modernize),
   new: () => void newDocument(),
+  templates: () => byId<HTMLDialogElement>("templates").showModal(),
+  print: () => {
+    issues.flush();
+    say(S.save.pdfHint);
+    print();
+  },
   shortcuts: () => ui.shortcuts.showModal(),
   copy: () => {
     issues.flush();
@@ -675,6 +682,13 @@ function wire(): void {
     fileName = S.files.sampleName;
     say(S.convert.sample);
   });
+  const templates = byId<HTMLDialogElement>("templates");
+  // The dialog gives focus back to the menu as it closes, so the letter opens after that.
+  templates.addEventListener("close", () => {
+    const id = templates.returnValue;
+    templates.returnValue = "";
+    if (id) void useTemplate(id);
+  });
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
     b.addEventListener("click", () => {
       b.closest<HTMLElement>("[popover]")?.hidePopover();
@@ -814,6 +828,19 @@ async function newDocument(): Promise<void> {
   }
   editor.focus();
   say(keeps ? S.edit.newDocumentKept : S.edit.newDocument);
+}
+
+/** A letter template as a new document, with its first blank selected for typing over. */
+async function useTemplate(id: string): Promise<void> {
+  const letter = LETTER_TEMPLATES.find((l) => l.id === id);
+  if (!letter) return;
+  await newDocument();
+  editor.setText(letter.text);
+  const [first] = blanks(letter.text);
+  if (first) editor.select(first.start, first.end);
+  fileName = letter.file;
+  editor.focus();
+  say(fmt(S.templates.used, { name: letter.name[pageLang()] }));
 }
 
 /** Find and replace, on the ProseMirror editor: a bar that stays open while the text is edited. */

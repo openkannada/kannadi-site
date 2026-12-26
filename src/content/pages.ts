@@ -1042,7 +1042,7 @@ export const ALL_PAGES: Page[] = [
       "Opposite words in Kannada with English meanings: ದೊಡ್ಡ and ಚಿಕ್ಕ, ಹಗಲು and ರಾತ್ರಿ, ನ್ಯಾಯ and ಅನ್ಯಾಯ. 51 pairs, the prefixes that make opposites, and a short test.",
     h1: "Opposite words in Kannada",
     intro:
-      'These are 51 pairs of opposite words in Kannada, each with its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>.',
+      'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>.',
     table: "opposites",
     tiles: ["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"],
     faq: [
@@ -1071,7 +1071,7 @@ export const ALL_PAGES: Page[] = [
       "Synonyms in Kannada for 38 everyday words: the sun is ಸೂರ್ಯ, ರವಿ and ನೇಸರು, and a flower is ಹೂವು, ಪುಷ್ಪ and ಕುಸುಮ. With how to say each word and a short test.",
     h1: "Synonyms in Kannada",
     intro:
-      'These are the synonyms in Kannada for 38 everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The first word in each group is the everyday one.',
+      'These synonyms in Kannada are for everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The everyday word comes first in each group.',
     table: "synonyms",
     tiles: ["ರವಿ", "ಶಶಿ", "ಜಲ", "ವನ"],
     faq: [
@@ -1097,7 +1097,7 @@ export const ALL_PAGES: Page[] = [
     name: "Sandhi",
     title: "Kannada sandhi: the 10 kinds, with rules and examples",
     description:
-      "Kannada sandhi explained in plain English: ಲೋಪ, ಆಗಮ and ಆದೇಶ, and the 7 Sanskrit sandhis, each with its rule, 3 or 4 worked examples and a short test.",
+      "Kannada sandhi explained in plain English: ಲೋಪ, ಆಗಮ and ಆದೇಶ, and the 7 Sanskrit sandhis, each with its rule, worked examples and a short test.",
     h1: "Kannada sandhi",
     intro:
       'Kannada sandhi is the change in sound when 2 words or parts of words join: <span lang="kn">ಮಳೆ</span>, rain, and <span lang="kn">ಕಾಲ</span>, season, make <span lang="kn">ಮಳೆಗಾಲ</span>. School grammar has 10 kinds, 3 Kannada and 7 Sanskrit.',
@@ -1126,7 +1126,7 @@ export const ALL_PAGES: Page[] = [
     name: "Samasa",
     title: "Kannada samasa: the 8 kinds, with rules and examples",
     description:
-      "Kannada samasa explained in plain English: the 8 kinds from ತತ್ಪುರುಷ to ಗಮಕ, how to split a compound word, 3 worked examples of each and a short test.",
+      "Kannada samasa explained in plain English: the 8 kinds from ತತ್ಪುರುಷ to ಗಮಕ, how to split a compound word, worked examples and a short test.",
     h1: "Kannada samasa",
     intro:
       'A Kannada samasa is 2 or more words joined into 1 by their meaning: <span lang="kn">ಅರಸನ ಮನೆ</span>, the king\'s house, becomes <span lang="kn">ಅರಮನೆ</span>, a palace. School grammar has 8 kinds.',

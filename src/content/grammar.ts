@@ -261,9 +261,9 @@ export const LESSONS: Record<LessonTopic, Lesson> = {
           `If both words are from Sanskrit, it is a Sanskrit sandhi. If 1 or both are Kannada, it is a Kannada sandhi.`,
         ],
       },
-      { title: "The 3 Kannada sandhis", kinds: some("lopa", "agama", "adesha") },
-      { title: "The 4 Sanskrit vowel sandhis", kinds: some("savarna", "guna", "vriddhi", "yan") },
-      { title: "The 3 Sanskrit consonant sandhis", kinds: some("jashtva", "shchutva", "anunasika") },
+      { title: "Kannada sandhis", kinds: some("lopa", "agama", "adesha") },
+      { title: "Sanskrit vowel sandhis", kinds: some("savarna", "guna", "vriddhi", "yan") },
+      { title: "Sanskrit consonant sandhis", kinds: some("jashtva", "shchutva", "anunasika") },
       {
         title: "When there is no sandhi",
         text: [
@@ -287,7 +287,7 @@ export const LESSONS: Record<LessonTopic, Lesson> = {
         ],
       },
       {
-        title: "The 8 kinds of samasa",
+        title: "The kinds of samasa",
         kinds: [
           samasa("tatpurusha", "Tatpurusha", "ತತ್ಪುರುಷ", "2 nouns, and an ending drops", "The case ending of the first noun drops. The meaning rests on the second noun.", [
             join("ತಲೆಯಲ್ಲಿ + ನೋವು", "ತಲೆನೋವು", "headache"), join("ಅರಸನ + ಮನೆ", "ಅರಮನೆ", "palace, the king's house"), join("ಹಗಲಿನಲ್ಲಿ + ಕನಸು", "ಹಗಲುಗನಸು", "daydream"),

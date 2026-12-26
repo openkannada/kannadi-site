@@ -101,8 +101,8 @@ test("each grammar page is in the menu, names its sources, has a test, and count
     assert.match(LESSONS[topic].sources, /archive\.org\/details\/ktbs-/);
     assert.ok(LESSONS[topic].test.length >= 6, topic);
   }
-  for (const text of [pageOf("opposites").description, pageOf("opposites").intro]) assert.equal(Number(text.match(/(\d+) pairs/)![1]), pairs.length);
-  for (const text of [pageOf("synonyms").description, pageOf("synonyms").intro]) assert.equal(Number(text.match(/(\d+) everyday words/)![1]), sets.length);
+  assert.equal(Number(pageOf("opposites").description.match(/(\d+) pairs/)![1]), pairs.length);
+  assert.equal(Number(pageOf("synonyms").description.match(/(\d+) everyday words/)![1]), sets.length);
 });
 
 test("no word is listed twice, and the self-test asks about words the page has", () => {

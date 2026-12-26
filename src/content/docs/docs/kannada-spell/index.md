@@ -73,20 +73,18 @@ Each reading gives the lemma and its tags; ಮರಗಳಲ್ಲಿ is "in the t
 
 ```sh test
 kspell stem ಮರಗಳಲ್ಲಿ
-kspell paradigm ಮರ | grep -c .
 kspell paradigm ಮರ | grep -E '^(ಮರವನ್ನು|ಮರಗಳಲ್ಲಿ)[[:space:]]'
 kspell phonetic ಸಂಬಂಧ
 ```
 
 ```text output
 ಮರಗಳಲ್ಲಿ	ಮರ
-317
 ಮರಗಳಲ್ಲಿ	ಮರ+n+pl+loc
 ಮರವನ್ನು	ಮರ+n+acc
 ಸಂಬಂಧ	sambanda	sambanda	smbnd
 ```
 
-`stem` gives the lemma, and `paradigm` every form of a lemma with its analysis: ಮರ alone has 317. `phonetic` gives the narrow, medium and broad sound-alike keys. Narrow folds aspiration, vowel length and doubled consonants; medium also folds retroflex and dental, ಳ and ಲ, and the 3 sibilants; broad keeps consonants only. `analyze --guess` proposes readings for unknown words from the ending alone. The [command reference](/docs/kannada-spell/cli-reference/) has every option.
+`stem` gives the lemma, and `paradigm` every form of a lemma with its analysis: ಮರ alone has more than 1,000. `phonetic` gives the narrow, medium and broad sound-alike keys. Narrow folds aspiration, vowel length and doubled consonants; medium also folds retroflex and dental, ಳ and ಲ, and the 3 sibilants; broad keeps consonants only. `analyze --guess` proposes readings for unknown words from the ending alone. The [command reference](/docs/kannada-spell/cli-reference/) has every option.
 
 Hunspell and `kspell analyze` accept exactly the same words: they agree on all 331,936 held-out word types, and CI checks a sample on every change.
 

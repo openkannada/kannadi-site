@@ -1,7 +1,7 @@
 // Thin wrapper over the WebAssembly bindings: plain values in and out, and
 // every wasm object freed before returning.
 import init, * as wasm from "./wasm/kannadi_wasm.js";
-import { type Converted, fontSegment, type Layout, layoutSample, PDF_READER_LOAD, type Segment } from "./text.ts";
+import { type Converted, docFont, fontSegment, type Layout, layoutSample, PDF_READER_LOAD, type Segment } from "./text.ts";
 
 export { init };
 
@@ -46,19 +46,14 @@ export function bestLayout(text: string): Layout {
 
 // Pages also ask for the fonts by the name of their program, which the converter's list of fonts leaves out.
 const PROGRAM_NAME = /^nudi$/i;
-// Baraha's fonts from before BRH Kannada, whose codes are not Nudi's.
-const OLD_BARAHA = /^(baraha[\s_-]*(kan|vijay)|kai[\s_-]*baraha)(?!.*uni)/i;
-// Baraha's fonts for other scripts, some of which the converter's list takes for Kannada.
-const OTHER_SCRIPT = /^(brh|baraha)[\s_-]*(latin|kalidasa|braille|devanagari|sanskrit|hindi|marathi|tamil|telugu|malayalam|bengali|assamese|gujarati|gur[mu]+khi|punjabi|oriya|odia)/i;
 
 /** The layout of the font named `name`, or undefined for a font the converter has no table for. */
 export function fontLayout(name: string): Layout | undefined {
-  if (OTHER_SCRIPT.test(name)) return undefined;
   return (wasm.fontLayout(name) as Layout | undefined) ?? (PROGRAM_NAME.test(name) ? "nudi" : undefined);
 }
 
 /** Whether a font stores Kannada as glyph codes, with or without a table. */
-export const isLegacyFont = (name: string): boolean => fontLayout(name) !== undefined || OLD_BARAHA.test(name) || (wasm.isLegacyFont(name) && !OTHER_SCRIPT.test(name));
+export const isLegacyFont = (name: string): boolean => fontLayout(name) !== undefined || wasm.isLegacyFont(name);
 
 /** Whether a font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
 export const drawsKannadaDigits = (name: string): boolean => wasm.drawsKannadaDigits(name);
@@ -91,9 +86,10 @@ export function convertLegacy(text: string, { kannadaDigits = false, zeroAsAnusv
   return out;
 }
 
-/** The runs a reader of the library gives, as segments: "" is the layout of text to keep. */
-function segmentsOf(texts: string[], layouts: string[], kannadaDigits: Uint8Array): Segment[] {
-  return texts.map((text, i) => fontSegment(text, layouts[i] ? { name: "", layout: layouts[i] as Layout, legacy: true, kannadaDigits: !!kannadaDigits[i] } : null));
+/** The runs a reader of the library gives, as segments: "" is the layout of text to keep, in the font `fonts` names. */
+function segmentsOf(texts: string[], layouts: string[], kannadaDigits: Uint8Array, fonts: string[] = []): Segment[] {
+  const names = { fontLayout, isLegacyFont, drawsKannadaDigits };
+  return texts.map((text, i) => fontSegment(text, layouts[i] ? { name: "", layout: layouts[i] as Layout, legacy: true, kannadaDigits: !!kannadaDigits[i] } : docFont(fonts[i], names)));
 }
 
 /**
@@ -103,8 +99,8 @@ function segmentsOf(texts: string[], layouts: string[], kannadaDigits: Uint8Arra
 export function readWord(bytes: Uint8Array): Segment[] {
   const word = wasm.readWord(bytes);
   try {
-    const { texts, layouts, kannadaDigits } = word;
-    return segmentsOf(texts, layouts, kannadaDigits);
+    const { texts, layouts, kannadaDigits, fonts } = word;
+    return segmentsOf(texts, layouts, kannadaDigits, fonts);
   } finally {
     word.free();
   }

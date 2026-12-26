@@ -175,7 +175,8 @@ test("a file names the fonts it could not read, and keeps their text as it was",
   const french = await openFile(await docx(`<w:p>${run("Où êtes-vous né ? À Orléans.", "Garamond")}${run(NUDI, "Nudi 01 e")}</w:p>`), io);
   assert.deepEqual([french.keptFonts, french.unread], [undefined, undefined]);
   const rtf = rtfFile(["Arial", "AkrutiOfficeKannada"], [[{ font: 1, text: "PÜ®Ü°vÜ ®ÜävÜá" }]]);
-  assert.equal((await openFile(file(rtf, "letter.rtf"), io)).unread, true, "the RTF reader does not give the name");
+  const letter = await openFile(file(rtf, "letter.rtf"), io);
+  assert.deepEqual([letter.keptFonts, letter.unread], [["AkrutiOfficeKannada"], undefined]);
 });
 
 
@@ -366,10 +367,15 @@ test("a .docx and a web page read the fonts a .doc does, and leave other scripts
       assert.deepEqual([word?.text, page.text], [expected, expected], font);
     }
     for (const font of ["BRHVijay", "K-vanjre-10", "Nudi"]) assert.ok(fontLayout(font), font);
+    const program = rtfFile(["Arial", "Nudi"], [[{ font: 1, text: "PÀ£ÀßqÀ" }]]);
+    assert.equal((await openFile(file(program, "program.rtf"), io)).text, "ಕನ್ನಡ", "a .doc or RTF file takes the program's name too");
     for (const font of ["Baraha Kan", "Baraha Kan New", "BarahaKanVedic", "Baraha Vijay", "Kai Baraha"]) {
       const word = await openFile(await docx(typed(font, "PÜ")), io);
       const page = await openFile(file(`<html><body><p><font face="${font}">PÜ</font></p></body></html>`, "page.html"), io);
-      for (const opened of [word, page]) assert.deepEqual([opened.text, opened.keptFonts], ["PÜ", [font]], font);
+      const line = [[{ font: 1, text: "PÜ" }]];
+      const doc = await openFile(file(wordDoc({ fonts: ["Arial", font], body: line }), "old.doc"), io);
+      const rtf = await openFile(file(rtfFile(["Arial", font], line), "old.rtf"), io);
+      for (const opened of [word, page, doc, rtf]) assert.deepEqual([opened.text, opened.keptFonts], ["PÜ", [font]], font);
     }
     for (const font of ["Nudi Parijatha", "BRH Devanagari", "Baraha Unicode", "Baraha Kan Unicode", "BRH Latin", "BRH Kalidasa", "BRH Braille", "BRH Gurumukhi", "Baraha Tamil"]) {
       const opened = await openFile(await docx(typed(font, "café on 12 March")), io);
@@ -458,7 +464,8 @@ test("a file names the fonts it could not read, and says their text was left as 
   const read = await openFile(await docx(typed("Nudi 01 e", "PÀ£ÀßqÀ") + typed("Arial", " café")), io);
   assert.deepEqual([read.keptFonts, read.unread], [undefined, undefined]);
   const doc = wordDoc({ fonts: ["Times New Roman", "BAkshara1"], body: [[{ font: 0, text: "Ward 12, Bengaluru: a long line of English." }, { font: 1, text: LINE.trim() }]] });
-  assert.equal((await openFile(file(doc, "ward.doc"), io)).unread, true, "a .doc gives no name for a font it does not convert");
+  const ward = await openFile(file(doc, "ward.doc"), io);
+  assert.deepEqual([ward.keptFonts, ward.unread], [["BAkshara1"], undefined]);
 });
 
 test("a font Word names for another script does not take the text from its own font", () =>

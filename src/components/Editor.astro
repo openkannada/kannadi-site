@@ -208,10 +208,20 @@ const counts = [
               <b>{l.name[lang]}</b>
               <span lang={lang === "en" ? "kn" : "en"}>{l.name[lang === "en" ? "kn" : "en"]}</span>
             </button>
-            {l.source ? <a class="template-source" href={l.source.url} title={`${l.source.title}, ${l.source.publisher}`}>{fmt(t.templates.source, { source: l.source.short[lang], where: l.source.where[lang] })}</a> : <span class="template-source">{t.templates.common}</span>}
+            {l.source ? <a class="template-source" href={l.source.url} target="_blank" rel="noopener" title={`${l.source.title}, ${l.source.publisher}`}>{fmt(t.templates.source, { source: l.source.short[lang], where: l.source.where[lang] })}</a> : <span class="template-source">{t.templates.common}</span>}
           </li>
         ))}
       </ul>
+    </form>
+  </dialog>
+
+  <dialog id="template-replace" class="glass shortcuts" aria-labelledby="template-replace-question">
+    <form method="dialog">
+      <p id="template-replace-question" class="font-semibold"></p>
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="submit" class="btn" value="keep">{t.templates.replaceNo}</button>
+        <button type="submit" class="btn btn-primary" value="replace">{t.templates.replaceYes}</button>
+      </div>
     </form>
   </dialog>
 

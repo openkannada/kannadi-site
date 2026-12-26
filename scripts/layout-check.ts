@@ -1,8 +1,10 @@
 // Loads every built page at 6 widths, light and dark, and fails on horizontal scroll (with and without
-// every answer open), layout shift,
-// Kannada text cut by an ancestor that hides overflow, or an illustration whose animation does not end
-// on its rest frame. Then, on 3 phone screens, it fails when the editor's writing area starts low, its toolbar is
-// out of reach, the home page's paste box is below the first screen, or a converter page's boxes start below it. With --shots DIR it also saves a screenshot of each:
+// every answer open), layout shift, Kannada text cut by an ancestor that hides overflow, or an illustration whose
+// animation does not end on its rest frame. On 3 phone screens it fails when the editor's writing area starts low,
+// its toolbar is out of reach, the home page's paste box is below the first screen, or a converter page's boxes start
+// below it. It fails when the header is wider than a narrow phone or a menu does not scroll in a short window. On
+// paper it fails when any page has no text, or a page of words or lessons takes too many A4 sheets or has a table
+// that runs out of its column. With --shots DIR it also saves a screenshot of each:
 // node scripts/layout-check.ts [dist] [--shots DIR] [--phones]
 import { mkdirSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -12,7 +14,7 @@ import puppeteer from "puppeteer-core";
 import { isLibraryPath, layoutSample } from "../src/content/literature/library.ts";
 import { PAGES } from "../src/content/pages.ts";
 import { pagePath } from "../src/content/site.ts";
-import { PHONES, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
+import { MENU_SCREENS, NARROW, PHONES, SHEETS_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, menuProblems, misaligned, phoneProblems, printProblems, type Card, type Measure, type PhoneMeasure } from "../src/lib/layout.ts";
 import { chrome, serve } from "./browser.ts";
 
 const args = process.argv.slice(2);
@@ -35,6 +37,7 @@ const pages = readdirSync(dist, { recursive: true, withFileTypes: true })
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
 const problems: string[] = [];
+let printed = 0;
 try {
   for (const path of phonesOnly ? [] : pages) {
     for (const scheme of ["light", "dark"] as const) {
@@ -155,6 +158,65 @@ try {
     }
   }
   await phone.close();
+  // The header is the same on every page, so the home page of each language stands for the rest.
+  const header = await browser.newPage();
+  for (const path of ["/", "/kn/"]) {
+    for (const width of NARROW) {
+      await header.setViewport({ width, height: 568 });
+      await header.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: "networkidle0" });
+      const over = await header.evaluate(() => {
+        const bar = document.querySelector(".site-header")!;
+        const edge = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight);
+        return Math.max(...[...bar.querySelectorAll("*")].map((e) => e.getBoundingClientRect().right)) - edge;
+      });
+      if (over > 0.5) problems.push(`${path} ${width}px: the header runs ${Math.round(over)}px into its margin`);
+    }
+    for (const [width, height, id] of MENU_SCREENS) {
+      await header.setViewport({ width, height });
+      await header.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: "networkidle0" });
+      const menu = await header.evaluate((name) => {
+        const pop = document.getElementById(name)!;
+        pop.showPopover();
+        // A script can scroll a menu that hides its overflow and a reader cannot, so the styles count too.
+        const { overflowY, overscrollBehaviorY: overscroll } = getComputedStyle(pop);
+        const items = [...pop.querySelectorAll(".menu-item")];
+        pop.scrollTop = pop.scrollHeight;
+        return { bottom: Math.max(...[pop, ...items].map((e) => e.getBoundingClientRect().bottom)), overflowY, overscroll };
+      }, id);
+      for (const p of menuProblems({ ...menu, height })) problems.push(`${path} ${width}x${height}: ${id} ${p}`);
+    }
+  }
+  await header.close();
+  const paper = await browser.newPage();
+  await paper.emulateMediaType("print");
+  await paper.setViewport({ width: 718, height: 1047 }); // A4 less its margins of 1 cm, at 96 px to the inch
+  for (const path of phonesOnly ? [] : pages) {
+    await paper.goto(`http://127.0.0.1:${port}${path}`, { waitUntil: "networkidle0" });
+    const seen = await paper.evaluate(() => {
+      // An empty editor prints an empty sheet, so it is measured with a word in it.
+      const doc = document.querySelector(".doc");
+      if (doc && !doc.textContent!.trim()) doc.textContent = "ಕನ್ನಡ";
+      const shown = [...document.querySelectorAll<HTMLElement>("main, main *")].filter((e) => {
+        const box = e.getBoundingClientRect();
+        return box.width > 1 && box.height > 1 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      });
+      const text = shown.flatMap((e) => [...e.childNodes]).filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent!.trim()).join("").length;
+      const tables = [...document.querySelectorAll<HTMLTableElement>("main .numbers")];
+      if (!tables.length) return { text, wide: null };
+      const prose = tables[0]!.closest(".prose-kn")!;
+      const column = (prose.clientWidth - parseFloat(getComputedStyle(prose).columnGap)) / 2;
+      // By the row, since a table that goes on in the next column measures as wide as both.
+      return { text, wide: tables.filter((t) => [...t.rows].some((r) => r.getBoundingClientRect().width > column + 1)).map((t) => t.textContent!.trim().slice(0, 30)) };
+    });
+    let sheets = 0;
+    if (seen.wide) {
+      const pdf = Buffer.from(await paper.pdf({ format: "A4", margin: { top: "1cm", bottom: "1cm", left: "1cm", right: "1cm" } })).toString("latin1");
+      sheets = pdf.match(/\/Type \/Page\b/g)?.length ?? Infinity;
+      printed++;
+    }
+    for (const p of printProblems({ text: seen.text, sheets, wide: seen.wide ?? [] })) problems.push(`${path} on paper: ${p}`);
+  }
+  await paper.close();
 } finally {
   await browser.close();
   server.close();
@@ -163,4 +225,4 @@ if (problems.length) {
   console.error(problems.join("\n"));
   process.exit(1);
 }
-console.log(`Layout: ${pages.length} pages at ${WIDTHS.length} widths in light and dark, with no horizontal scroll, layout shift, clipped Kannada or cards out of line, and every illustration ending on its rest frame; on ${PHONES.length} phone screens the editor, the paste box and the converter boxes show on the first screen.`);
+console.log(`Layout: ${pages.length} pages at ${WIDTHS.length} widths in light and dark, with no horizontal scroll, layout shift, clipped Kannada or cards out of line, and every illustration ending on its rest frame; on ${PHONES.length} phone screens the editor, the paste box and the converter boxes show on the first screen; the header fits ${NARROW.join(" and ")}px and its menus scroll in short windows; every page prints its text, and ${printed} pages of words print on ${SHEETS_MAX} A4 sheets or fewer.`);

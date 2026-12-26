@@ -21,32 +21,38 @@ test("a pack holds every page as it was, and a broken one is not read", () => {
   assert.deepEqual([...(unpackPages(pack) ?? [])].map(([d, h]) => [d, text(h)]).sort(), [...pages].map(([d, h]) => [d, text(h)]).sort());
   assert.equal(unpackPages(pack.subarray(0, pack.byteLength - 5)), null, "cut short");
   assert.equal(unpackPages(bytes("<!DOCTYPE html>")), null, "another file");
+  for (let i = 12; i < pack.byteLength; i += 7) {
+    const bad = Uint8Array.from(pack);
+    bad[i]! ^= 1;
+    const read = unpackPages(bad);
+    if (read) assert.deepEqual([...read].map(([d, h]) => [d, text(h)]).sort(), [...pages].map(([d, h]) => [d, text(h)]).sort(), `a changed byte at ${i} reads as other HTML`);
+  }
 });
 
-test("a page that answers anything but itself or a 404 stops the deploy, and a 429 is not asked again", async () => {
+test("a page that answers anything but itself or a 404 stops the deploy at once", async () => {
   const pages = await fetchPages(["", "new"], async (dir) => (dir ? { status: 404, html: null } : { status: 200, html: bytes("home") }));
   assert.deepEqual([...pages.keys()], [""]);
-
-  let tries = 0;
-  const flaky = await fetchPages(["a"], async () => (++tries === 1 ? { status: 503, html: null } : { status: 200, html: bytes("a") }));
-  assert.equal(text(flaky.get("a")), "a", "1 failure is tried again");
   await assert.rejects(fetchPages(["a"], async () => ({ status: 0, html: null })), /\/a\/ answered nothing/);
-
   const asked: string[] = [];
   const limited = fetchPages(["a", "b", "c"], async (dir) => (asked.push(dir), { status: 429, html: null }), 1);
   await assert.rejects(limited, /\/a\/ answered 429/);
   assert.deepEqual(asked, ["a"]);
 });
 
-/** A live site of `files`, path to body, that counts what it is asked; anything else is its 404 page, or `other`. */
-async function liveSite(t: TestContext, files: Map<string, string | Uint8Array>, other = 404) {
+type Reply = { status: number; body?: string | Uint8Array; type?: string };
+const ok = (body: string | Uint8Array): Reply => ({ status: 200, body });
+const LIVE_404: Reply = { status: 404, body: "live 404" };
+
+/** A live site of `files`, path to body, that counts what it is asked. `first` answers a path's first requests, and `other` any other path. */
+async function liveSite(t: TestContext, files: Record<string, string | Uint8Array>, { other = LIVE_404, first = {} as Record<string, number[]>, types = {} as Record<string, string> } = {}) {
   const asked: string[] = [];
   const server: Server = createServer((req, res) => {
     const path = req.url ?? "";
     asked.push(path);
-    const body = files.get(path);
-    const type = path.endsWith("/") || body === undefined ? "text/html; charset=utf-8" : "application/octet-stream";
-    res.writeHead(body === undefined ? other : 200, { "content-type": type }).end(body ?? "live 404");
+    const early = first[path]?.shift();
+    if (early === 0) return void req.socket.destroy();
+    const { status, body, type }: Reply = early ? { status: early } : path in files ? ok(files[path]!) : other;
+    res.writeHead(status, { "content-type": type ?? types[path] ?? (path.endsWith("/") ? "text/html; charset=utf-8" : "application/octet-stream") }).end(body);
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   t.after(() => server.close());
@@ -67,27 +73,29 @@ function build(t: TestContext, pages: Record<string, string>): string {
 
 const run = (cwd: string, name: string, ...args: string[]) =>
   new Promise<{ code: number; out: string }>((resolve) =>
-    execFile(process.execPath, [script(name), ...args], { cwd }, (e, stdout, stderr) => resolve({ code: e ? Number(e.code) : 0, out: stdout + stderr })),
+    execFile(process.execPath, [script(name), ...args], { cwd, env: { ...process.env, LIVE_HTML_PAUSE_MS: "1" } }, (e, stdout, stderr) => resolve({ code: e ? Number(e.code) : 0, out: stdout + stderr })),
   );
 
 const OLD = "/_astro/app.OLD12345.js";
 const page = (words: string) => `<script src="${OLD}"></script>${words}`;
 
+const oldPack = () => packPages(new Map([["", bytes(page("old home"))], ["about", bytes(page("old about"))], [NOT_FOUND, bytes("old 404")]]));
+
 test("a deploy reads every live page in 1 request, and stages the old HTML with the file that holds it", async (t) => {
-  const pack = packPages(new Map([["", bytes(page("old home"))], ["about", bytes(page("old about"))], [NOT_FOUND, bytes("old 404")]]));
-  const live = await liveSite(t, new Map<string, string | Uint8Array>([[`/${PACK_PATH}`, pack], [OLD, "old script"]]));
+  const live = await liveSite(t, { [`/${PACK_PATH}`]: oldPack(), [OLD]: "old script" });
   const root = build(t, { "": "new home", about: "new about", fresh: "new page" });
 
   for (const step of [["live-html.ts", "read", live.url], ["keep-assets.ts", live.url], ["live-html.ts", "pack"], ["stage.ts", "stage", live.url]] as const) {
     const { code, out } = await run(root, ...step);
     assert.equal(code, 0, out);
+    if (step[0] === "keep-assets.ts") assert.equal(readFileSync(join(root, "dist", OLD), "utf8"), "old script", "kept before the build is staged");
   }
   assert.deepEqual([...new Set(live.asked)].sort(), [OLD, `/${PACK_PATH}`], "no page is asked for");
 
   const stage = join(root, ".deploy/stage");
   assert.equal(readFileSync(join(stage, "about/index.html"), "utf8"), page("old about"));
+  assert.equal(readFileSync(join(stage, NOT_FOUND), "utf8"), "old 404");
   assert.throws(() => readFileSync(join(stage, "fresh/index.html")), "a new page waits for step 2");
-  assert.equal(readFileSync(join(root, "dist", OLD), "utf8"), "old script");
   const stagedPack = unpackPages(readFileSync(join(stage, PACK_PATH)));
   assert.equal(text(stagedPack?.get("about")), page("old about"), "step 1's file holds the HTML that step 1 leaves live");
   assert.equal(stagedPack?.has("fresh"), false);
@@ -97,7 +105,7 @@ test("a deploy reads every live page in 1 request, and stages the old HTML with 
 });
 
 test("without the file a deploy asks for each page once", async (t) => {
-  const live = await liveSite(t, new Map([["/", "old home"], ["/about/", "old about"]]));
+  const live = await liveSite(t, { "/": "old home", "/about/": "old about" });
   const root = build(t, { "": "new home", about: "new about", fresh: "new page" });
   const { code, out } = await run(root, "live-html.ts", "read", live.url);
   assert.equal(code, 0, out);
@@ -107,26 +115,63 @@ test("without the file a deploy asks for each page once", async (t) => {
   assert.equal(text(saved?.get(NOT_FOUND)), "live 404");
 });
 
-test("over the daily request limit a deploy stops before it publishes anything", async (t) => {
-  const live = await liveSite(t, new Map(), 429);
+test("a short failure of a live site is tried again, and never taken for a first deploy", async (t) => {
+  const probe = "/__a-page-that-does-not-exist__/";
+  const live = await liveSite(t, { "/": "old home" }, { first: { [`/${PACK_PATH}`]: [503, 0], [probe]: [503], "/": [0] } });
+  const root = build(t, { "": "new home" });
+  const { code, out } = await run(root, "live-html.ts", "read", live.url);
+  assert.equal(code, 0, out);
+  assert.equal(text(unpackPages(readFileSync(join(root, LIVE_HTML_FILE)))?.get("")), "old home");
+});
+
+test("a live site that does not answer stops the deploy, unless it is said to be the first", async (t) => {
+  const root = build(t, { "": "new home" });
+  for (const live of [await liveSite(t, {}, { other: { status: 530 } }), await liveSite(t, {}, { other: { status: 404, body: "no such host", type: "text/plain" } })]) {
+    rmSync(join(root, ".deploy"), { recursive: true, force: true });
+    const { code, out } = await run(root, "live-html.ts", "read", live.url);
+    assert.equal(code, 1, "a site that should be live");
+    assert.match(out, /--first/);
+    const unread = await run(root, "stage.ts", "stage", live.url);
+    assert.equal(unread.code, 1, "nothing is staged without the live HTML");
+
+    assert.equal((await run(root, "live-html.ts", "read", live.url, "dist", "--first")).code, 0);
+    const staged = await run(root, "stage.ts", "stage", live.url);
+    assert.equal(staged.code, 0, staged.out);
+    assert.equal(readFileSync(join(root, ".deploy/stage/index.html"), "utf8"), "new home");
+  }
+});
+
+test("a page that answers 200 with something other than HTML stops the deploy", async (t) => {
+  const live = await liveSite(t, { "/": "a login page" }, { types: { "/": "application/json" } });
   const { code, out } = await run(build(t, { "": "new home" }), "live-html.ts", "read", live.url);
+  assert.equal(code, 1);
+  assert.match(out, /\/ answered 200/);
+});
+
+test("over the daily request limit a deploy stops before it publishes anything", async (t) => {
+  const live = await liveSite(t, {}, { other: { status: 429 } });
+  const { code, out } = await run(build(t, { "": "new home" }), "live-html.ts", "read", live.url, "dist", "--first");
   assert.equal(code, 1);
   assert.match(out, /daily Worker requests/);
 });
 
-test("with no live site the new build goes out as it is", async (t) => {
-  const live = await liveSite(t, new Map(), 530);
-  const root = build(t, { "": "new home" });
-  assert.equal((await run(root, "live-html.ts", "read", live.url)).code, 0);
-  const staged = await run(root, "stage.ts", "stage", live.url);
-  assert.equal(staged.code, 0, staged.out);
-  assert.equal(readFileSync(join(root, ".deploy/stage/index.html"), "utf8"), "new home");
+test("step 1 stops when a build file the live HTML names does not answer, and goes on when it is gone", async (t) => {
+  for (const [other, want] of [[{ status: 503 }, 1], [LIVE_404, 0]] as const) {
+    const live = await liveSite(t, { [`/${PACK_PATH}`]: oldPack() }, { other });
+    const root = build(t, { "": "new home", about: "new about" });
+    assert.equal((await run(root, "live-html.ts", "read", live.url)).code, 0);
+    assert.equal((await run(root, "stage.ts", "stage", live.url)).code, want);
+  }
 });
 
 test("the file with the live HTML skips the Worker, and is read, then packed, before anything is published", () => {
   const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
   assert.match(config, /"run_worker_first": \[[^\]]*"!\/_deploy\/\*"/);
   assert.ok(PACK_PATH.startsWith("_deploy/"));
+  const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+  assert.match(headers, /^\/_deploy\/\*\n  Content-Type: application\/zstd\n  X-Robots-Tag: noindex$/m);
+  const reads = (launched: boolean) => deploySteps(new URL("https://openkannada.org/"), launched).some((s) => s.args.includes("--first"));
+  assert.deepEqual([reads(true), reads(false)], [false, true], "only a site before launch may be missing");
   const lines = deploySteps(new URL("https://openkannada.org/"), true).map((s) => s.args.join(" "));
   const at = (start: string) => lines.findIndex((l) => l.startsWith(start));
   const order = ["scripts/live-html.ts read", "scripts/keep-assets.ts", "scripts/live-html.ts pack", "scripts/stage.ts stage", "--no -- wrangler deploy"].map(at);

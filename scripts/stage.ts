@@ -6,7 +6,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { dirname, join, relative, sep } from "node:path";
 
 import { assetRefs, keepAssets } from "../src/lib/assets.ts";
-import { LIVE_HTML_FILE, NOT_FOUND, PACK_PATH, packPages, type Pages, unpackPages } from "../src/lib/live-html.ts";
+import { LIVE_HTML_FILE, NOT_FOUND, PACK_PATH, packPages, type Pages, settled, unpackPages } from "../src/lib/live-html.ts";
 
 const [step, siteArg, distArg = "dist", ...rest] = process.argv.slice(2);
 const site = new URL(siteArg ?? "");
@@ -63,8 +63,9 @@ if (step === "stage") {
   mkdirSync(folder, { recursive: true });
   const refs = [...staged.values()].flatMap((html) => assetRefs(new TextDecoder().decode(html)));
   const { files, failed } = await keepAssets(refs, new Set(readdirSync(folder)), async (ref) => {
-    const res = await get(ref.slice(1));
-    return res?.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+    const res = await settled(new URL(ref, site), 4, Number(process.env.LIVE_HTML_PAUSE_MS ?? 1000));
+    if (res?.status !== 200 && res?.status !== 404) stop(`${ref} answered ${res?.status ?? "nothing"}, so step 1 would name a build file it does not carry. Deploy again.`);
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
   });
   for (const [name, body] of files) {
     writeFileSync(join(folder, name), body);

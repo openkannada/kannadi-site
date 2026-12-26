@@ -8,8 +8,6 @@ export const PACK_PATH = "_deploy/live-html.zst";
 export const LIVE_HTML_FILE = ".deploy/live-html.zst";
 /** The key of the 404 page in a pack; every other key is a page's folder, "" for the home page. */
 export const NOT_FOUND = "404.html";
-/** Cloudflare refuses a static file over 25 MiB. */
-export const MAX_PACK_BYTES = 25 * 1024 * 1024;
 
 const MAGIC = "live-html 1\n";
 // Pages repeat the same header and footer, so a window far wider than 1 page shrinks them about 50 times.
@@ -27,6 +25,7 @@ export function packPages(pages: Pages): Uint8Array {
       [constants.ZSTD_c_compressionLevel]: 9,
       [constants.ZSTD_c_enableLongDistanceMatching]: 1,
       [constants.ZSTD_c_windowLog]: WINDOW_LOG,
+      [constants.ZSTD_c_checksumFlag]: 1,
     },
   });
 }
@@ -51,6 +50,16 @@ export function unpackPages(pack: Uint8Array): Pages | null {
   }
 }
 
+/** What `url` answers once it is 200, 404 or 429; after `tries` other answers, the last of them, or null for none. */
+export async function settled(url: URL, tries = 4, pause = 1000): Promise<Response | null> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url).catch(() => null);
+    if ((res && [200, 404, 429].includes(res.status)) || attempt >= tries) return res;
+    await res?.body?.cancel();
+    await new Promise((r) => setTimeout(r, pause * attempt));
+  }
+}
+
 /** What a page's address answered: its HTML, or null when the live site has no such page. */
 export type Answer = { status: number; html: Uint8Array | null };
 
@@ -63,8 +72,7 @@ export async function fetchPages(dirs: string[], ask: (dir: string) => Promise<A
   const queue = [...dirs];
   const worker = async () => {
     for (let dir = queue.shift(); dir !== undefined; dir = queue.shift()) {
-      let answer = await ask(dir);
-      if (!answer.html && answer.status !== 404 && answer.status !== 429) answer = await ask(dir);
+      const answer = await ask(dir);
       if (answer.html) pages.set(dir, answer.html);
       else if (answer.status !== 404) {
         queue.length = 0;

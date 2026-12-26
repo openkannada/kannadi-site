@@ -100,7 +100,7 @@ export function deploySteps(url: URL, launched: boolean): Step[] {
     { phase: "build", label: "Check the writing", command: "npm", args: ["run", "voice-lint"] },
     { phase: "build", label: "Check that no placeholder is left", command: "node", args: ["scripts/placeholders.ts", "dist"], launched: true },
     { phase: "publish", label: "Save the live sitemap for IndexNow", command: "node", args: ["scripts/indexnow.ts", "snapshot", url.href], launched: true },
-    { phase: "publish", label: "Read the live HTML", command: "node", args: ["scripts/live-html.ts", "read", url.href, "dist"] },
+    { phase: "publish", label: "Read the live HTML", command: "node", args: ["scripts/live-html.ts", "read", url.href, "dist", ...(launched ? [] : ["--first"])] },
     { phase: "publish", label: "Keep the live build files that pages still open may ask for", command: "node", args: ["scripts/keep-assets.ts", url.href, "dist"] },
     { phase: "publish", label: "Pack the new HTML for the next deploy to read", command: "node", args: ["scripts/live-html.ts", "pack", "dist"] },
     { phase: "publish", label: "Stage the new build with the live HTML", command: "node", args: ["scripts/stage.ts", "stage", url.href, "dist", ".deploy/stage"] },

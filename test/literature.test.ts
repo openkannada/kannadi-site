@@ -414,6 +414,27 @@ test("the library stays unlisted until it is indexed", () => {
   assert.equal(isUnlisted("/editor/"), false);
 });
 
+test("once indexed, a held shelf stays unlisted, lists and all, and a lists-only shelf lists only its list pages", () => {
+  const proverbs = SHELVES.find((s) => s.id === "gadegalu")!;
+  assert.ok(proverbs.held && proverbs.listsOnly, "the proverbs wait for a reading, and a proverb is too short for a page in search");
+  assert.ok(SHELVES.every((s) => !s.listsOnly || !s.byAuthor), "lists-only reads list pages by their path, which only a shelf of texts has");
+  assert.equal(isUnlisted(HUB, true), false);
+  assert.equal(isUnlisted("/vachanagalu/", true), false);
+  assert.equal(isUnlisted("/vachanagalu/basavanna/2/", true), false);
+  assert.equal(isUnlisted("/kumaravyasa-bharata/adi-parva/1/", true), false);
+  assert.equal(isUnlisted("/gadegalu/", true), true);
+  assert.equal(isUnlisted("/gadegalu/3/", true), true);
+  const reviewed = SHELVES.map((s) => (s === proverbs ? { ...s, held: undefined } : s));
+  assert.equal(isUnlisted("/gadegalu/", true, reviewed), false);
+  assert.equal(isUnlisted("/gadegalu/3/", true, reviewed), false);
+  assert.equal(isUnlisted("/gadegalu/kalla-bamdu/", true, reviewed), true);
+  assert.equal(isUnlisted("/editor/", true, reviewed), false);
+  assert.equal(isUnlisted("/gadegalu", false), true, "a path without its last slash");
+  assert.equal(isUnlisted("/gadegalu/kalla-bamdu", true, reviewed), true);
+  for (const { path, route } of shelfRoutes(proverbs)) assert.equal(isUnlisted(path, true, reviewed), route.type === "text", path);
+  for (const { path } of shelfRoutes(SHELVES.find((s) => s.id === "kumaravyasa-bharata")!)) assert.equal(isUnlisted(path, true), false, path);
+});
+
 test("the layout sample covers the hub, every shelf, a long author list and each kind of text page, in at most 30 pages", () => {
   const sample = layoutSample();
   assert.ok(sample.includes(HUB));

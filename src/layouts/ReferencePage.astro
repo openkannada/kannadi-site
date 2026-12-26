@@ -1,6 +1,7 @@
 ---
 import AlphabetTables from "../components/AlphabetTables.astro";
 import KagunitaTable from "../components/KagunitaTable.astro";
+import PrintableChart from "../components/PrintableChart.astro";
 import type { ReferencePage } from "../content/pages.ts";
 import { illustrationFor } from "../lib/illustrations.ts";
 import Base from "./Base.astro";
@@ -16,6 +17,7 @@ const illo = illustrationFor(page);
 <Base page={page}>
   <PageHero page={page} illo={illo} />
   <div class="prose-kn wrap-column">
+    {page.chart && <PrintableChart chart={page.chart} />}
     {page.table === "alphabet" && <AlphabetTables />}
     {page.table === "kagunita" && <KagunitaTable />}
     <Faq faq={page.faq} lang={page.lang ?? "en"} />

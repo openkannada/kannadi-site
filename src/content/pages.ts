@@ -4,6 +4,7 @@
 import type { TypingMode } from "../editor/text.ts";
 import type { Lang } from "../i18n/core.ts";
 import type { IllustrationName } from "../lib/illustrations.ts";
+import type { PageChart } from "./charts.ts";
 import { TAGLINE } from "./story.ts";
 import { SPELLER_CREDITS } from "./credits.ts";
 import { CONSONANTS, SIGNS, VOWELS, YOGAVAHAS } from "./letters.ts";
@@ -68,6 +69,7 @@ export interface PracticePage extends PageBase {
 export interface ReferencePage extends PageBase {
   kind: "reference";
   table: "alphabet" | "kagunita";
+  chart?: PageChart;
 }
 
 /** A page about Open Kannada itself, with no editor or chart. */
@@ -206,7 +208,7 @@ const SOON_KN = "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ.";
 const MIT = "https://opensource.org/license/mit";
 const APACHE = "https://www.apache.org/licenses/LICENSE-2.0";
 const ODBL = "https://opendatacommons.org/licenses/odbl/1-0/";
-const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
+export const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
 const OFL = "https://openfontlicense.org/open-font-license-official-text/";
 
 const NEHA_RELEASE = "https://github.com/openkannada/neha-fonts/releases";
@@ -697,14 +699,24 @@ export const ALL_PAGES: Page[] = [
     slug: "kannada-alphabet",
     kind: "reference",
     name: "Kannada alphabet",
-    title: "Kannada alphabet: vowels, consonants and how to type each letter",
+    title: "Kannada alphabet (varnamale): vowels, consonants and a chart to print",
     description:
-      "The Kannada alphabet in 1 page: 13 vowels, 2 yogavahas and 34 consonants, each with its Baraha and ISO 15919 spelling, plus Kannada digits.",
+      "The Kannada alphabet in 1 page: 13 vowels (swaragalu), 2 yogavahas and 34 consonants (vyanjanagalu), with a chart to print as a PDF or image.",
     h1: "Kannada alphabet",
     intro:
-      'The Kannada alphabet, <span lang="kn">ವರ್ಣಮಾಲೆ</span>, has 49 letters in common use: 13 vowels, 2 yogavahas written <span lang="kn">ಅಂ</span> and <span lang="kn">ಅಃ</span>, and 34 consonants. Each letter below shows how to type it in Baraha letters and how it is written in ISO 15919.',
+      'The Kannada alphabet, or varnamale (<span lang="kn">ವರ್ಣಮಾಲೆ</span>), has 49 letters in common use: 13 vowels, 2 yogavahas written <span lang="kn">ಅಂ</span> and <span lang="kn">ಅಃ</span>, and 34 consonants. Each letter below shows how to type it in Baraha letters and how it is written in ISO 15919.',
     table: "alphabet",
+    chart: {
+      file: "kannada-alphabet-chart",
+      heading: "Kannada alphabet chart to print",
+      text: "All 49 letters and the 10 digits on 1 A4 page, each letter with its ISO 15919 spelling. Free to print and share.",
+      alt: "Kannada alphabet chart (varnamale): 13 vowels, 2 yogavahas, 34 consonants in their groups and the digits 0 to 9, each with its spelling in English letters",
+    },
     faq: [
+      {
+        q: "What is the Kannada alphabet called in Kannada?",
+        a: 'Varnamale, written <span lang="kn">ವರ್ಣಮಾಲೆ</span>. The vowels are the swaragalu (<span lang="kn">ಸ್ವರಗಳು</span>) and the consonants are the vyanjanagalu (<span lang="kn">ವ್ಯಂಜನಗಳು</span>).',
+      },
       {
         q: "How many letters are in the Kannada alphabet?",
         a: "49 in common use: 13 vowels (<span lang=\"kn\">ಸ್ವರಗಳು</span>), 2 yogavahas (<span lang=\"kn\">ಯೋಗವಾಹಗಳು</span>) and 34 consonants (<span lang=\"kn\">ವ್ಯಂಜನಗಳು</span>). Older lists add letters that are rare today, such as <span lang=\"kn\">ೠ</span>, <span lang=\"kn\">ಌ</span>, <span lang=\"kn\">ೞ</span> and <span lang=\"kn\">ಱ</span>.",
@@ -733,13 +745,19 @@ export const ALL_PAGES: Page[] = [
     slug: "kagunita",
     kind: "reference",
     name: "Kagunita",
-    title: "Kannada kagunita chart: every consonant with every vowel sign",
+    title: "Kannada kagunita chart: every letter, with a PDF to print",
     description:
-      "The full Kannada kagunita chart: all 34 consonants with every vowel sign, ಂ, ಃ and the virama, each with its Baraha spelling for typing.",
+      "The full Kannada kagunita chart: all 34 consonants with every vowel sign, ಂ, ಃ and the virama. Print it as an A4 PDF or save the image.",
     h1: "Kannada kagunita",
     intro:
       'The Kannada kagunita, <span lang="kn">ಕಾಗುಣಿತ</span>, is the table of every consonant joined with every vowel sign and the yogavahas: <span lang="kn">ಕ</span>, <span lang="kn">ಕಾ</span>, <span lang="kn">ಕಿ</span>, <span lang="kn">ಕೀ</span> and on to <span lang="kn">ಕಃ</span> and <span lang="kn">ಕ್</span>. The chart below has all 34 consonants, each letter with its Baraha spelling for typing.',
     table: "kagunita",
+    chart: {
+      file: "kannada-kagunita-chart",
+      heading: "Kagunita chart to print",
+      text: "All 34 consonants with every vowel sign on 1 A4 page. Read across for 1 consonant and down for 1 vowel. Free to print and share.",
+      alt: "Kannada kagunita chart: 34 rows, 1 for each consonant from ಕ to ಳ, and 16 columns, 1 for each vowel sign, ಂ, ಃ and the virama",
+    },
     faq: [
       {
         q: "What is kagunita?",

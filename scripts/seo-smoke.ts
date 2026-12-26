@@ -6,6 +6,7 @@ import { join, relative, sep } from "node:path";
 import { parseHTML } from "linkedom";
 
 import { HUB, INDEXED, SHELVES, isLibraryPath, shelfRoutes } from "../src/content/literature/library.ts";
+import { chartPath } from "../src/content/charts.ts";
 import { PAGES, isDraft, isHome, type Page } from "../src/content/pages.ts";
 import { PRIVATE_PAGES } from "../src/content/review.ts";
 import { AUTHOR, LIVE, pagePath } from "../src/content/site.ts";
@@ -174,6 +175,10 @@ if (site !== null) {
   }
   const locs = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1] ?? "");
   const docsCount = readdirSync(dist, { recursive: true }).filter((n) => /^docs[/\\](.+[/\\])?index\.html$/.test(String(n))).length;
+  for (const page of PAGES) {
+    const chart = page.kind === "reference" && page.chart ? new URL(chartPath(page.chart, "png").slice(1), site).href : null;
+    if (chart && !map.includes(`<image:loc>${chart}</image:loc>`)) fail("/sitemap.xml", `lacks the chart ${chart}`);
+  }
   if (locs.length !== PAGES.length + docsCount) fail("/sitemap.xml", `${locs.length} URLs for ${PAGES.length + docsCount} pages`);
   for (const loc of locs) if (/\.md$|\/404/.test(loc)) fail("/sitemap.xml", `lists ${loc}, which is not an indexable page`);
 } else if (existsSync(file("/sitemap.xml"))) {

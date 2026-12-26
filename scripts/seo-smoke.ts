@@ -89,6 +89,8 @@ for (const page of PAGES) {
     const input = document.querySelector("textarea.conv-in")?.textContent;
     const result = document.querySelector(".conv-out")?.textContent;
     if (input !== page.converter.sample || result !== page.converter.result) fail(where, "the converter boxes and their sample are not in the page before script runs");
+    const measured = document.querySelector(".conv-measured");
+    if (!measured?.textContent?.startsWith(page.converter.measured.text) || measured.querySelector("a")?.getAttribute("href") !== page.converter.measured.method) fail(where, "the converter's measured result or its method link is missing");
   }
   const faq = graph.find((n: { "@type": string }) => n["@type"] === "FAQPage")?.mainEntity ?? [];
   const visible = [...document.querySelectorAll(".faq summary")].map((s) => plainText(s.innerHTML));

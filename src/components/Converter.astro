@@ -58,6 +58,7 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     <p class="conv-status" aria-live="polite"></p>
     <a class="btn btn-quiet conv-editor" href={href(pagePath(lang === "en" ? "editor" : lang))}><Icon name="edit" />{S.editor}</a>
   </div>
+  <p class="conv-measured">{boxes.measured.text} <a href={boxes.measured.method}>{S.method}</a></p>
 </section>
 
 <script>
@@ -188,5 +189,11 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   }
   .conv-editor {
     text-decoration: none;
+  }
+  .conv-measured {
+    margin: 0.75rem 0.5rem 0;
+    color: var(--muted-foreground);
+    font-size: var(--type-ui);
+    line-height: 1.5;
   }
 </style>

@@ -99,3 +99,14 @@ test("a converter page's file and Nudi messages come from its own strings, over 
   assert.deepEqual(S.nudi, nudi);
   assert.ok(S.editor, "keys the page did not give stay English");
 });
+
+test("every converter page shows a result from our own published test on real documents, and names no other converter", () => {
+  const others = /aravind|nudityping|justnodu|sanchaya|sanka|kagapa|google|ascii2unicode|converter\.in/i;
+  for (const page of ALL_PAGES.filter(isBoxPage)) {
+    const { text, method } = page.converter.measured;
+    assert.match(text, /\d{1,3}(,\d{3})+/, `${page.slug}: the result has its counts`);
+    assert.match(text, /2002|2001/, `${page.slug}: the result says which documents`);
+    assert.match(method, /^https:\/\/github\.com\/openkannada\//, `${page.slug}: the method is our own write-up`);
+    assert.doesNotMatch(text, others, `${page.slug} names another converter`);
+  }
+});

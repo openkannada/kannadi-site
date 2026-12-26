@@ -20,6 +20,8 @@ export interface ConverterStrings {
   saved: string;
   loadFailed: string;
   handoffFailed: string;
+  /** The link to a converter's measured result's method. */
+  method: string;
   /** What each kind of converter page does, for its structured data; {from} names the input. */
   features: Record<"to-unicode" | "to-nudi", string[]>;
 }
@@ -44,6 +46,7 @@ export const CONVERTER_EN: ConverterStrings = {
   saved: "Saved {name} to your downloads.",
   loadFailed: "The converter did not load. Reload the page to try again.",
   handoffFailed: "The text could not be carried to the editor. Copy it, then paste it there.",
+  method: "How it was measured",
   features: {
     "to-unicode": [
       "Converts {from} text to Unicode Kannada as you type",
@@ -81,6 +84,7 @@ export const CONVERTER_KN: ConverterStrings = {
   saved: "{name} ನಿಮ್ಮ ಡೌನ್‌ಲೋಡ್‌ಗಳಲ್ಲಿ ಉಳಿದಿದೆ.",
   loadFailed: "ಪರಿವರ್ತಕ ತೆರೆಯಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಪುಟವನ್ನು ರೀಲೋಡ್ ಮಾಡಿ.",
   handoffFailed: "ಪಠ್ಯವನ್ನು ಸಂಪಾದಕಕ್ಕೆ ಒಯ್ಯಲು ಆಗಲಿಲ್ಲ. ಅದನ್ನು ನಕಲಿಸಿ, ಅಲ್ಲಿ ಅಂಟಿಸಿ.",
+  method: "ಅಳೆದ ವಿಧಾನ",
   features: {
     "to-unicode": [
       "{from} ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ಯೂನಿಕೋಡ್ ಕನ್ನಡಕ್ಕೆ ಬದಲಿಸುತ್ತದೆ",

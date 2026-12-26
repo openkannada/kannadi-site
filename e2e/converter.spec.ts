@@ -516,3 +516,65 @@ test("typing over selected text is a step of its own", async ({ page }) => {
   await expect(input(page)).toHaveValue("d");
   await presses(page, "ControlOrMeta+z", ["abc"]);
 });
+
+test("undo puts the cursor back where you typed in a long text, so the next letter goes there", async ({ page }) => {
+  const long = Array.from({ length: 200 }, (_, i) => `PÀ£ÀßqÀ ${i + 1}`).join("\n");
+  await fakeClipboard(page, { plain: long, html: "" });
+  await page.goto("/nudi-to-unicode/");
+  await act(page, "paste");
+  await expect(input(page)).toHaveValue(long);
+  const at = long.indexOf("\n", long.indexOf("PÀ£ÀßqÀ 20"));
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement, at) => el.setSelectionRange(at, at), at);
+  await page.keyboard.type("q");
+  await expect(input(page)).toHaveValue(long.slice(0, at) + "q" + long.slice(at));
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(long);
+  expect(await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([at, at]);
+  await page.keyboard.type("w");
+  await expect(input(page)).toHaveValue(long.slice(0, at) + "w" + long.slice(at));
+});
+
+test("undo while composing takes away only the text being composed", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "ab");
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    el.value = "ab kan";
+    el.dispatchEvent(new InputEvent("input", { inputType: "insertCompositionText", data: "kan", isComposing: true, bubbles: true }));
+    el.dispatchEvent(new InputEvent("beforeinput", { inputType: "historyUndo", bubbles: true, cancelable: true }));
+  });
+  await expect(input(page)).toHaveValue("ab");
+});
+
+test("undo works with a Kannada keyboard layout on, where the Z key gives a Kannada letter", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "abc");
+  await act(page, "clear");
+  await expect(input(page)).toHaveValue("");
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.dispatchEvent(new KeyboardEvent("keydown", { key: "ೆ", code: "KeyZ", ctrlKey: true, bubbles: true, cancelable: true }));
+  });
+  await expect(input(page)).toHaveValue("abc");
+});
+
+test("Clear on an empty box adds no step, so the next undo brings the text back", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "abc");
+  await act(page, "clear");
+  await act(page, "clear");
+  await presses(page, "ControlOrMeta+z", ["abc"]);
+});
+
+test("composing over the sample, with the input event after the composition ends, is 1 step", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const sample = await input(page).inputValue();
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    el.focus();
+    el.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
+    el.value = "kan";
+    el.dispatchEvent(new CompositionEvent("compositionend", { data: "kan", bubbles: true }));
+    el.dispatchEvent(new InputEvent("input", { inputType: "insertCompositionText", data: "kan", bubbles: true }));
+  });
+  await expect(input(page)).toHaveValue("kan");
+  await presses(page, "ControlOrMeta+z", [sample]);
+});

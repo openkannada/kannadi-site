@@ -105,16 +105,28 @@ function wire(root: HTMLElement): void {
   type State = { clip: typeof clip; opened: Opened | null; source: string | null; pristine: boolean };
   const snapshot = (): Snapshot<State> => ({ value: input.value, selection: [input.selectionStart, input.selectionEnd], state: { clip, opened, source, pristine } });
   const history = new BoxHistory<State>({ ...snapshot(), selection: [0, input.value.length] });
+  /** Where the selection was before the change in hand, so undo puts the cursor back there. */
+  let from: [number, number] | undefined;
+  const mark = () => (from = [input.selectionStart, input.selectionEnd]);
   /** Takes the box as it is now, unless nothing in it changed. */
   const keep = (edit?: Edit) => {
     const was = history.current;
     const now = snapshot();
-    const same = now.value === was.value && (Object.keys(now.state) as (keyof State)[]).every((k) => now.state[k] === was.state[k]);
-    if (!same) history.record(now, edit);
+    const same =
+      now.value === was.value &&
+      now.state.clip.html === was.state.clip.html &&
+      now.state.clip.plain === was.state.clip.plain &&
+      now.state.opened === was.state.opened &&
+      now.state.source === was.state.source &&
+      now.state.pristine === was.state.pristine;
+    if (!same) history.record(now, edit, from);
+    from = undefined;
   };
 
   /** Puts text in place of the whole box as 1 step in the history, with what it converts by; the caller converts it. */
   const take = (text: string, next: Partial<Pick<State, "clip" | "opened" | "source">>) => {
+    keep();
+    mark();
     if (next.clip) clip = next.clip;
     if ("opened" in next) opened = next.opened ?? null;
     if ("source" in next) source = next.source ?? null;
@@ -135,10 +147,17 @@ function wire(root: HTMLElement): void {
     soon();
   };
 
+  /** Undoes or redoes 1 step, after taking any change not yet in the history, such as text still being composed. */
+  const move = (back: boolean) => {
+    keep();
+    show(back ? history.undo() : history.redo());
+  };
+
   /** Set for the rest of a key press that moved the history, so a history event from the same press does not move it again. */
   let keyed = false;
   input.addEventListener("keydown", (event) => {
-    const key = event.key.toLowerCase();
+    // A Kannada keyboard layout gives a Kannada letter as the key, so the key's place on the keyboard counts then.
+    const key = (/^[a-z]$/i.test(event.key) ? event.key : event.code.replace(/^Key/, "")).toLowerCase();
     const mod = (event.ctrlKey || event.metaKey) && !event.altKey;
     const undo = mod && !event.shiftKey && key === "z";
     const redo = (mod && event.shiftKey && key === "z") || (event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && key === "y");
@@ -146,13 +165,16 @@ function wire(root: HTMLElement): void {
     event.preventDefault();
     keyed = true;
     setTimeout(() => (keyed = false));
-    show(undo ? history.undo() : history.redo());
+    move(undo);
   });
   input.addEventListener("beforeinput", (event) => {
     if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
       event.preventDefault();
-      if (!keyed) show(event.inputType === "historyUndo" ? history.undo() : history.redo());
-    } else if (input.selectionStart !== input.selectionEnd) history.pause();
+      if (!keyed) move(event.inputType === "historyUndo");
+    } else {
+      if (!event.isComposing) mark();
+      if (input.selectionStart !== input.selectionEnd) history.pause();
+    }
   });
 
   /** How the browser changed the box, so typing groups into words and deleting into runs. */
@@ -184,7 +206,13 @@ function wire(root: HTMLElement): void {
     if (!(event as InputEvent).isComposing) keep(event instanceof InputEvent ? editOf(event) : undefined);
     soon();
   });
+  input.addEventListener("compositionstart", mark);
   input.addEventListener("compositionend", () => {
+    // Firefox ends the composition before its input event, so the box is marked edited here too.
+    if (input.value !== history.current.value) {
+      pristine = false;
+      opened = null;
+    }
     history.pause();
     keep();
   });

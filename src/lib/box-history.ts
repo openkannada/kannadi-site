@@ -48,8 +48,11 @@ export class BoxHistory<State> {
     return this.steps.length;
   }
 
-  /** Takes the box as it is after a change; a change after an undo drops what redo would have brought back. */
-  record(snapshot: Snapshot<State>, edit: Edit = { kind: "other" }): void {
+  /**
+   * Takes the box as it is after a change; a change after an undo drops what redo would have brought back. `from` is
+   * where the selection was just before the change, so undo puts the cursor back where the change was made.
+   */
+  record(snapshot: Snapshot<State>, edit: Edit = { kind: "other" }, from?: readonly [number, number]): void {
     this.drop(this.at + 1);
     const typing = edit.kind === "other" ? null : edit;
     const joins =
@@ -62,6 +65,7 @@ export class BoxHistory<State> {
       this.chars += snapshot.value.length - this.current.value.length;
       this.steps[this.at] = snapshot;
     } else {
+      if (from) this.steps[this.at] = { ...this.current, selection: from };
       this.steps.push(snapshot);
       this.at++;
       this.chars += snapshot.value.length;

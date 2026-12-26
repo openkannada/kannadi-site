@@ -97,3 +97,12 @@ test("the oldest snapshots go past 100 steps, or sooner when their text adds up 
   assert.equal(huge.size, 1);
   assert.equal(huge.current.value, "too long for the limit");
 });
+
+test("undo puts the cursor back where the change was made, not where the step before it ended", () => {
+  const h = new BoxHistory(at("sample"));
+  h.record(at("one two"));
+  h.record({ value: "onex two", selection: [4, 4], state: "" }, { kind: "insert", text: "x", time: 0 }, [3, 3]);
+  h.record({ value: "onexy two", selection: [5, 5], state: "" }, { kind: "insert", text: "y", time: 50 }, [4, 4]);
+  assert.deepEqual(h.undo()?.selection, [3, 3]);
+  assert.deepEqual(h.redo()?.selection, [5, 5]);
+});

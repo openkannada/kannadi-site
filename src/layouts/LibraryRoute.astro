@@ -83,7 +83,7 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${share}\n\n${canoni
     </p>
   )}
   {route.type === "text" && (route.prev || route.next) && (
-    <nav class="neighbors" aria-label="More texts">
+    <nav class="neighbors" aria-label="More texts" data-md-skip>
       {route.prev ? <a href={href(`/${route.prev.id}/`)} rel="prev"><span>Previous</span><span lang="kn">{heading(route.prev)}</span></a> : <span />}
       {route.next && <a href={href(`/${route.next.id}/`)} rel="next" class="next"><span>Next</span><span lang="kn">{heading(route.next)}</span></a>}
     </nav>

@@ -111,6 +111,14 @@ test("moved pages answer 301 to their new path, with the query kept, before laun
   }
   assert.equal(movedTo(new URL("https://openkannada.org/brand/")), null);
   assert.equal(movedTo(new URL("https://openkannada.org/names-and-logos-old/")), null, "only the path itself and what is under it");
+  const library = new Map([["/vachanagalu/basavanna/adiyalagali/", "/vachanagalu/basavanna/aratavadagittenna/"]]);
+  for (const [from, to] of [
+    ["https://openkannada.org/vachanagalu/basavanna/adiyalagali/", "/vachanagalu/basavanna/aratavadagittenna/"],
+    ["https://openkannada.org/vachanagalu/basavanna/adiyalagali", "/vachanagalu/basavanna/aratavadagittenna/"],
+    ["https://openkannada.org/vachanagalu/basavanna/adiyalagali/index.md?q=1", "/vachanagalu/basavanna/aratavadagittenna/index.md?q=1"],
+  ]) assert.equal(movedTo(new URL(from), library), to, from);
+  assert.equal(movedTo(new URL("https://openkannada.org/vachanagalu/basavanna/adiyalagali-2/"), library), null, "only that text");
+  assert.equal(movedTo(new URL("https://openkannada.org/vachanagalu/basavanna/"), library), null);
   const other = await get("https://www.openkannada.org/names-and-logos/?q=1");
   assert.equal(other.headers.get("location"), "https://openkannada.org/names-and-logos/?q=1", "the host is fixed first, then the path");
 });

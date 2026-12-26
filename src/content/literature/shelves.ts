@@ -18,6 +18,8 @@ export interface Shelf {
   one: string;
   /** The answer-first line under the shelf's heading. */
   intro: string;
+  /** A shorter intro for the search description, when the intro would not fit in it whole. */
+  short?: string;
   /** Lists authors first, each with a page of their texts; otherwise the shelf lists its texts. */
   byAuthor: boolean;
   /** English and Latin words a search treats as this shelf. */
@@ -35,6 +37,7 @@ export const SHELVES: Shelf[] = [
     en: "Vachanas",
     one: "vachana",
     intro: "Vachanas of Basavanna, Allama Prabhu, Akka Mahadevi and the other 12th-century sharanas, and of later poets such as Tontada Siddalinga and Shanmukhaswami. The shelf also holds Sarvajna's tripadis.",
+    short: "Vachanas of Basavanna, Allama Prabhu, Akka Mahadevi and other sharanas, and Sarvajna's tripadis.",
     byAuthor: true,
     aliases: ["vachana", "vachanas", "vachanagalu", "vachanagal", "tripadi", "tripadigalu", "ವಚನ", "ವಚನಗಳು", "ತ್ರಿಪದಿ"],
   },
@@ -62,6 +65,7 @@ export const SHELVES: Shelf[] = [
     en: "Kumaravyasa Bharata",
     one: "sandhi",
     intro: "Kumaravyasa's Karnata Bharata Kathamanjari, the Mahabharata in Kannada, written in the 15th century. 1 page per sandhi.",
+    short: "Kumaravyasa's Mahabharata in Kannada, from the 15th century.",
     byAuthor: false,
     aliases: ["kumaravyasa", "bharata", "gadugina bharata", "karnata bharata kathamanjari", "mahabharata", "ಕುಮಾರವ್ಯಾಸ", "ಗದುಗಿನ ಭಾರತ"],
   },

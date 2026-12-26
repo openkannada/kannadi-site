@@ -12,9 +12,11 @@ import { libraryJsonLd } from "../src/literature/json-ld.ts";
 import { indexFiles, indexVersion, nodeAnalyzer, searchIndex } from "../src/literature/library-index.ts";
 import { markRanges, search } from "../src/literature/search.ts";
 import { CHUNK, buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
-import { type Kannadi, keptRepairs, assertPublicDomain, assertWellFormed, dedupe, repairTexts, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
+import { type Kannadi, keptRepairs, headingFits, slashes, wordList, assertPublicDomain, assertWellFormed, dedupe, repairTexts, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
 import type { RawPage } from "../scripts/literature/fetch.ts";
-import { Attested, type Repair, checked, isClean, marks, pick, sure } from "../scripts/literature/repair.ts";
+import { moves } from "../scripts/literature/moves.ts";
+import { Attested, type Repair, checked, isClean, knownOnly, marks, pick, plural, sure } from "../scripts/literature/repair.ts";
+import moved from "../data/literature/moved.json" with { type: "json" };
 import { param, plain, stanzas } from "../scripts/literature/wikitext.ts";
 
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
@@ -76,6 +78,11 @@ test("a vachana loses a number before it, one stuck to its end, and the copy of 
   assert.equal(vachanaText("ಬಾಗಿಲ ಕಾದಂತಹದಯ್ಯಾ.|146"), "ಬಾಗಿಲ ಕಾದಂತಹದಯ್ಯಾ.");
   assert.equal(vachanaText("ಆಸೆ ಆಮಿಷ ತಾಮಸ, ಕೂಡಲಸಂಗಮದೇವಾ. 46 ಆಸೆ ಆಮಿಷ ತಾಮಸ ಕೂಡಲಸಂಗಮದೇವಾ"), "ಆಸೆ ಆಮಿಷ ತಾಮಸ, ಕೂಡಲಸಂಗಮದೇವಾ.");
   assert.equal(vachanaText("ಹರಿ ಹತ್ತು ಭವವೆತ್ತಿದ. ಅಜ 21 ಭವವೆತ್ತಿ ಶಿರ ಕಳಕೊಂಡ."), "ಹರಿ ಹತ್ತು ಭವವೆತ್ತಿದ. ಅಜ 21 ಭವವೆತ್ತಿ ಶಿರ ಕಳಕೊಂಡ.", "a number that is part of the text stays");
+  const whole = "ಉಣಲುಡಲು ಮಾರಿಯಲ್ಲದೆ, ಕೊಲಲು ಕಾಯಲು ಮಾರಿಯೆ ತನ್ನ ಮಗನ ಜವನೊಯ್ದಲ್ಲಿ ಅಂದೆತ್ತ ಹೋದಳು ಮಾರಿಕವ್ವೆ.";
+  assert.equal(vachanaText(`${whole} ಉಣಲುಡಲು ಮಾರಿಯಲ್ಲದೆ ಕೊಲಲು ಕಾಯಲು ಮಾರಿಯೆ ತನ್ನ ಮಗನ ಜವನೊಯ್ದಲ್ಲಿ ಅಂದೆತ್ತ ಹೋದಳು ಮಾರಿಕವ್ವೆ.`), whole, "a second copy, punctuated differently, goes");
+  assert.equal(vachanaText(`${whole} ಕೊಲಲು ಕಾಯಲು ಮಾರಿಯೆ ತನ್ನ ಮಗನ ಜವನೊಯ್ದಲ್ಲಿ ಅಂದೆತ್ತ ಹೋದಳು ಮಾರಿಕವ್ವೆ`), whole, "so does a copy that lacks the opening words");
+  const refrain = "ಕಲ್ಲ ನಾಗರ ಕಂಡರೆ ಹಾಲನೆರೆಯೆಂಬರು, ದಿಟದ ನಾಗರ ಕಂಡರೆ ಕೊಲ್ಲೆಂಬರಯ್ಯಾ. ಕೂಡಲಸಂಗಮದೇವಾ";
+  assert.equal(vachanaText(refrain), refrain, "a short ending that echoes a phrase stays");
 });
 
 test("a song's stanza number ends its stanza, and a cue after it stays with it", () => {
@@ -652,4 +659,134 @@ test("a text page's JSON-LD names the text, its author, source and license, and 
   assert.equal(proverbGraph.find((n) => n["@type"] === "CreativeWork")!.author, undefined, "a proverb has no author");
   const shelf = libraryJsonLd({ path: "/vachanagalu/", title: "t", description: "d", trail: trail.slice(0, 3) }, url)["@graph"] as Record<string, any>[];
   assert.deepEqual(shelf.map((n) => n["@type"]), ["CollectionPage", "BreadcrumbList"]);
+});
+
+test("a vachana whose heading is not its text's takes its title from its opening words", () => {
+  const out = vachanas([page("ಎಲ್ಲರ ಪ್ರಾಣಲಿಂಗ ಒಂದೆ ಕಂಡಯ್ಯಾ", "{{PoemHeader\n|Author=ಬಸವಣ್ಣ\n|Pages=ಎರದೆಲೆಯಂತೆ ಒಳಗೊಂದು ಹೊರಗೊಂದಾದಡೆ ಮೆಚ್ಚುವನೆ, ಕೂಡಲಸಂಗಮದೇವಾ.\n}}")], k, []);
+  assert.equal(out[0]!.title, "ಎರದೆಲೆಯಂತೆ ಒಳಗೊಂದು ಹೊರಗೊಂದಾದಡೆ");
+  assert.equal(out[0]!.slug, "eradeleyamte-olagomdu-horagomdadade");
+  const kept = vachanas([page("ಕಳಬೇಡ ಕೊಲಬೇಡ", "{{PoemHeader\n|Author=ಬಸವಣ್ಣ\n|Pages=ಕಳಬೇಡ, ಕೊಲಬೇಡ, ಹುಸಿಯ ನುಡಿಯಲು ಬೇಡ, ಕೂಡಲಸಂಗಮದೇವಾ.\n}}")], k, []);
+  assert.equal(kept[0]!.title, "ಕಳಬೇಡ ಕೊಲಬೇಡ", "a heading made of the text's words stays");
+});
+
+test("a page with another vachana's heading and that vachana's text is left out as a copy", () => {
+  const text = "ಆರತವಡಗಿತ್ತೆನ್ನ, ಬಯಕೆ ಸಮನಿಸಿತ್ತೆನ್ನ, ಸಂಕಲ್ಪ ಸಮನಿಸಿತ್ತೆನ್ನ, ಕೂಡಲಸಂಗಮದೇವಾ.";
+  const dropped: { title: string; why: string }[] = [];
+  const out = vachanas([page("ಆರತವಡಗಿತ್ತೆನ್ನ", `{{PoemHeader\n|Author=ಬಸವಣ್ಣ\n|Pages=${text.replace("ಆ", "ಅ")}\n}}`), page("ಆದಿಯಲಾಗಲಿ", `{{PoemHeader\n|Author=ಬಸವಣ್ಣ\n|Pages=${text}\n}}`)], k, dropped);
+  assert.deepEqual(out.map((t) => t.source.title), ["ಆರತವಡಗಿತ್ತೆನ್ನ"]);
+  assert.match(dropped[0]!.why, /over the text of ಆರತವಡಗಿತ್ತೆನ್ನ/);
+});
+
+test("a ? between 2 Kannada letters is a lost letter, read as clean texts attest it, and the address follows the title", () => {
+  const attested = new Attested(["ಒಡಲೊಳಗೆ ಒಡಲೊಳಗೆ ಕೊಳಲಾಗದು ಕೊಳಲಾಗದು", ...Array(50).fill("ಜಂಗಮವ")], k);
+  const fix = (line: string) => checked(line, "t", k, attested, []);
+  assert.equal(isClean("ಒಡಲೊ?ಗೆ", k), false, "the ? makes the line suspect");
+  assert.equal(fix("ಒಡಲೊ?ಗೆ ಕೊ?ಲಾಗದು"), "ಒಡಲೊಳಗೆ ಕೊಳಲಾಗದು");
+  assert.equal(fix("ಸೀತಾ?ಮಂ"), null, "a reading clean texts do not settle holds the text");
+  assert.equal(sure("ವಿರಕ್ತನೆ?ಅಲ್ಲ.", "t", []), "ವಿರಕ್ತನೆ? ಅಲ್ಲ.", "a ? before a vowel letter is a question missing its space");
+  const d = { base: "vachanagalu/chennabasavanna", slug: slugify("ಈರೇಳುಭುವನವನು ಒಡಲೊ?ಗೆ ಇಂಬಿಟ್ಟುಕೊಂಡು", k), kind: "vachana" as const, author: "chennabasavanna", title: "ಈರೇಳುಭುವನವನು ಒಡಲೊ?ಗೆ ಇಂಬಿಟ್ಟುಕೊಂಡು", stanzas: [["ಈರೇಳುಭುವನವನು ಒಡಲೊ?ಗೆ ಇಂಬಿಟ್ಟುಕೊಂಡು ಇದ್ದ"]], source: { wiki: "kn.wikisource.org", title: "t", revid: 1 } };
+  const [out] = repairTexts([d], k, new Attested(["ಈರೇಳುಭುವನವನು ಈರೇಳುಭುವನವನು ಒಡಲೊಳಗೆ ಒಡಲೊಳಗೆ ಇಂಬಿಟ್ಟುಕೊಂಡು ಇಂಬಿಟ್ಟುಕೊಂಡು"], k), [], []);
+  assert.equal(out!.title, "ಈರೇಳುಭುವನವನು ಒಡಲೊಳಗೆ ಇಂಬಿಟ್ಟುಕೊಂಡು");
+  assert.equal(out!.slug, "irelubhuvanavanu-odalolage-imbittukomdu");
+  const cut = { ...d, slug: slugify("ದ್ವೈತಿಯಲ್ಲ ಅದ್ವೆ", k), title: "ದ್ವೈತಿಯಲ್ಲ ಅದ್ವೆ", stanzas: [["ದ್ವೈತಿಯಲ್ಲ ಅದ್ವೈತಿಯಲ್ಲ ಕಾಣಿಭೋ ಶರಣ. ದ್ವೈತಾದ್ವೈತವೆಂಬ ಉಭಯ ಕಲ್ಪನೆಯನಳಿದುಳಿದ"]] };
+  const [whole] = repairTexts([cut], k, new Attested([], k), [], []);
+  assert.equal(whole!.title, "ದ್ವೈತಿಯಲ್ಲ ಅದ್ವೈತಿಯಲ್ಲ ಕಾಣಿಭೋ", "a heading cut short in the source gives way to the opening words");
+  assert.equal(whole!.slug, "dvaitiyalla-advaitiyalla-kanibho");
+});
+
+test("a word ending in ಗ? is a question when the word is known, a plural ending in ಳ when the readings settle, and held otherwise", () => {
+  const attested = new Attested(["ಲಿಂಗ ಲಿಂಗ ಪುರಾಣಂಗಳ ಪುರಾಣಂಗಳ ಪುರಾಣಂಗಳ", ...Array(50).fill("ಜಂಗಮವ")], k);
+  const repairs: Repair[] = [];
+  assert.equal(plural("ಇದೇ ಲಿಂಗ?", "t", attested, repairs), "ಇದೇ ಲಿಂಗ?");
+  assert.equal(plural("ಪುರಾಣಂಗ? ಓದಿ", "t", attested, repairs), "ಪುರಾಣಂಗಳ ಓದಿ");
+  assert.deepEqual(repairs.map((r) => r.rule), ["plural ending as ?"]);
+  assert.equal(plural("ನರಜೀವಿಗ? ಏನು", "t", attested, repairs), null);
+  assert.equal(new Attested(["ಪುರಾಣಂಗ? ಪುರಾಣಂಗ?"], k).word("ಪುರಾಣಂಗ"), 0, "a word with a lost ending does not attest itself as a question");
+});
+
+test("ra after its cluster and dha as da and tha are repaired only where the corrected word is known", () => {
+  const known = (w: string) => ["ಊರ್ಧ್ವ", "ಮರ್ತ್ಯ", "ವಿಧಿ", "ದಾರಿದ್ರ್ಯ"].includes(w);
+  const repairs: Repair[] = [];
+  const unsettled: Repair[] = [];
+  assert.equal(knownOnly("ಊಧ್ರ್ವ ಮತ್ರ್ಯ ವಿದ್ಥಿ", "t", known, repairs, unsettled), "ಊರ್ಧ್ವ ಮರ್ತ್ಯ ವಿಧಿ");
+  assert.deepEqual(repairs.map((r) => r.rule), ["ra moved after its cluster", "ra moved after its cluster", "dha as da and tha"]);
+  assert.equal(knownOnly("ಸಾಮಥ್ರ್ಯವಿಲ್ಲದೆ", "t", known, repairs, unsettled), "ಸಾಮಥ್ರ್ಯವಿಲ್ಲದೆ", "an unknown word stays");
+  assert.deepEqual(unsettled.map((r) => r.to), ["ಸಾಮರ್ಥ್ಯವಿಲ್ಲದೆ"], "and is listed for a reader");
+  assert.equal(knownOnly("ದಾರಿದ್ರ್ಯ", "t", known, repairs, unsettled), "ದಾರಿದ್ರ್ಯ", "a known word is not changed");
+  assert.equal(unsettled.length, 1, "nor listed");
+  assert.equal(knownOnly("ಊಧ್ರ್ವನೊಬ್ಬ", "t", known, repairs, unsettled), "ಊರ್ಧ್ವನೊಬ್ಬ", "a known stem past the change is enough");
+  assert.equal(knownOnly("ಮತ್ರ್ಯ", "t", (w) => w === "ಮ" || w === "ಮತ್ರ್ಯ", repairs, unsettled), "ಮತ್ರ್ಯ", "a stem that stops before the change is not");
+  assert.deepEqual([...wordList("# words\nಊರ್ಧ್ವ\t12\nವಿಧಿ\t9\n")], ["ಊರ್ಧ್ವ", "ವಿಧಿ"]);
+});
+
+test("slashes around a refrain cue become bars, a slash ending a half line goes, and a vachana keeps none", () => {
+  assert.equal(slashes("ತೊರೆದು ಜೀವಿಸಬಹುದೆ ಹರಿ ನಿನ್ನ ಚರಣಗಳ /ಪ/"), "ತೊರೆದು ಜೀವಿಸಬಹುದೆ ಹರಿ ನಿನ್ನ ಚರಣಗಳ||ಪ||");
+  assert.equal(slashes("ಬರಿದೆ ಮಾತೆಗಿನ್ನು ಅರಿತು ಪೆಳುವೆನಯ್ಯಾ /ಅ.ಪ/"), "ಬರಿದೆ ಮಾತೆಗಿನ್ನು ಅರಿತು ಪೆಳುವೆನಯ್ಯಾ||ಅ.ಪ||");
+  assert.equal(slashes("ದಾಯಾದಿ ಬಂಧುಗಳ ಬಿಡಲು ಬಹುದು/"), "ದಾಯಾದಿ ಬಂಧುಗಳ ಬಿಡಲು ಬಹುದು");
+  assert.equal(vachanaText("ಆದಿಯೆ ಲಿಂಗವು/; ಅನಾದಿಯೇ ಜಂಗಮವು."), "ಆದಿಯೆ ಲಿಂಗವು; ಅನಾದಿಯೇ ಜಂಗಮವು.");
+  assert.equal(proverb("ಇದ್ದಿಯ ಮುಳುಗಿದವನಿಗೆ ಚಳಿಯೇನು?ಮಳೆಯೇನು"), "ಇದ್ದಿಯ ಮುಳುಗಿದವನಿಗೆ ಚಳಿಯೇನು? ಮಳೆಯೇನು", "a typed proverb's ? is a question");
+});
+
+test("a text that left its address points to where it went: its new address, a near copy, or the list it was on", () => {
+  const t = (id: string, source: string, line: string): Text => ({ id, kind: "vachana", author: "basavanna", title: source, stanzas: [[line]], source: { wiki: "kn.wikisource.org", title: source, revid: 1 } });
+  const previous = [
+    t("vachanagalu/basavanna/matryaloka", "ಮತ್ರ್ಯಲೋಕ", "ಮತ್ರ್ಯಲೋಕವೆಂಬುದು ಕರ್ತಾರನ ಕಮ್ಮಟವಯ್ಯಾ"),
+    t("vachanagalu/basavanna/adiyalagali", "ಆದಿಯಲಾಗಲಿ", "ಆರತವಡಗಿತ್ತೆನ್ನ ಬಯಕೆ ಸಮನಿಸಿತ್ತೆನ್ನ ಸಂಕಲ್ಪ"),
+    t("vachanagalu/basavanna/held", "ಹಿಡಿದ", "ಓದಬೇಕಾದ ಅಕ್ಷರಗಳು"),
+    t("vachanagalu/basavanna/stays", "ಇರುವ", "ಇರುವುದು ಇಲ್ಲೇ"),
+    t("vachanagalu/basavanna/refrain-old", "ಎರಡನೆಯ", "ಕೂಡಲಸಂಗಮದೇವಾ ನೀನೇ ಗತಿ ನೀನೇ ಮತಿ"),
+  ];
+  const next = [
+    t("vachanagalu/basavanna/refrain-other", "ಮೊದಲನೆಯ", "ಕೂಡಲಸಂಗಮದೇವಾ ನೀನೇ ಗತಿ ನೀನೇ ಮತಿ"),
+    t("vachanagalu/basavanna/refrain-new", "ಎರಡನೆಯ", "ಕೂಡಲಸಂಗಮದೇವಾ ನೀನೇ ಗತಿ ನೀನೇ ಮತಿ"),
+    t("vachanagalu/basavanna/martyaloka", "ಮತ್ರ್ಯಲೋಕ", "ಮರ್ತ್ಯಲೋಕವೆಂಬುದು ಕರ್ತಾರನ ಕಮ್ಮಟವಯ್ಯಾ"),
+    t("vachanagalu/basavanna/aratavadagittenna", "ಆರತವಡಗಿತ್ತೆನ್ನ", "ಅರತವಡಗಿತ್ತೆನ್ನ ಬಯಕೆ ಸಮನಿಸಿತ್ತೆನ್ನ ಸಂಕಲ್ಪ"),
+    t("vachanagalu/basavanna/stays", "ಇರುವ", "ಇರುವುದು ಇಲ್ಲೇ"),
+  ];
+  assert.deepEqual(moves(previous, next, { "/vachanagalu/basavanna/older/": "/vachanagalu/basavanna/matryaloka/", "/vachanagalu/basavanna/stays/": "/vachanagalu/basavanna/" }), {
+    "/vachanagalu/basavanna/adiyalagali/": "/vachanagalu/basavanna/aratavadagittenna/",
+    "/vachanagalu/basavanna/held/": "/vachanagalu/basavanna/",
+    "/vachanagalu/basavanna/matryaloka/": "/vachanagalu/basavanna/martyaloka/",
+    "/vachanagalu/basavanna/older/": "/vachanagalu/basavanna/martyaloka/",
+    "/vachanagalu/basavanna/refrain-old/": "/vachanagalu/basavanna/refrain-new/",
+  });
+});
+
+test("every text in the library is whole and clean: no repeated copy, lost-letter ?, slash or heading from another text", () => {
+  const letters = (s: string) => s.replace(/[^\u0C80-\u0CE5\u0CF0-\u0CFF]/g, "");
+  // Real questions written without a space, each read in the source.
+  const questions = new Set(["vachanagalu/akka-mahadevi/bayalu-limgavembene", "vachanagalu/akka-mahadevi/virakti-virakti-embaru", "vachanagalu/allama-prabhu/jaladolagirda-kichchu-jalava", "vachanagalu/chennabasavanna/shriguru-sahityasambamdhava-maduvalli"]);
+  const problems: string[] = [];
+  for (const t of TEXTS) {
+    const lines = [...t.stanzas.flat(), ...(t.verses ?? []).flatMap((v) => v.lines)];
+    const body = letters(lines.join(" "));
+    const half = body.slice(Math.floor(body.length / 2));
+    if (t.kind === "vachana" && half.length >= 20 && body.slice(0, body.length - half.length).endsWith(half)) problems.push(`${t.id} repeats itself`);
+    if (!questions.has(t.id) && [t.title, ...lines].some((l) => /[\u0C80-\u0CFF]\?[\u0C80-\u0CFF]/u.test(l))) problems.push(`${t.id} has a ? between letters`);
+    // A proverb's slash offers a second word, as "ಪರರಿಗೆ/ಮಂದಿಗೆ".
+    if (t.kind !== "proverb" && [t.title, ...lines].some((l) => l.includes("/"))) problems.push(`${t.id} has a slash`);
+    if (t.kind === "vachana" && !headingFits(t.title, lines.join(" "))) problems.push(`${t.id} has a heading from another text`);
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("every moved address points at a page that exists, and no page that exists is moved", () => {
+  const ids = new Set(TEXTS.map((t) => `/${t.id}/`));
+  const lists = new Set(TEXTS.map((t) => `/${t.id.split("/").slice(0, -1).join("/")}/`));
+  for (const [from, to] of Object.entries(moved as Record<string, string>)) {
+    assert.ok(!ids.has(from), `${from} is still a text`);
+    assert.ok(ids.has(to) || lists.has(to), `${from} points at ${to}, which is not a page`);
+  }
+  assert.ok(Object.keys(moved).length > 0);
+});
+
+test("each shelf's search description ends where a sentence ends, not cut off", () => {
+  for (const shelf of SHELVES) {
+    const meta = routeMeta({ type: "shelf", shelf, page: 1 } as Parameters<typeof routeMeta>[0]);
+    assert.ok(!meta.description.endsWith("…"), `${shelf.id}: ${meta.description}`);
+  }
+});
+
+test("a text page's links to its neighbors stay out of its mirror, so removing 1 text does not re-date the 2 beside it", () => {
+  assert.match(readFileSync(new URL("../src/layouts/LibraryRoute.astro", import.meta.url), "utf8"), /<nav class="neighbors" aria-label="More texts" data-md-skip>/);
 });

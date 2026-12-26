@@ -45,7 +45,7 @@ test("a practice page is its own app, with its own features and no claim to the 
 });
 
 test("/editor/ is named for what people search, and the home page links to it by name", () => {
-  for (const want of ["Kannada editor", "Nudi to Unicode"]) assert.ok(EDITOR.title.includes(want), `the editor title lacks ${want}`);
+  assert.ok(EDITOR.title.includes("Kannada editor"), "the editor title lacks Kannada editor");
   assert.ok(EDITOR.description.includes("online Kannada editor"));
   assert.equal(HOME_COPY.en.paste.open, "Open the Kannada editor", "the home button names the editor");
   assert.equal(HOME_COPY.en.tools.items.find((t) => t.slug === "editor")!.name, "Kannada editor");
@@ -55,7 +55,7 @@ test("the editor moved to /editor/ as it was, and the home page is Open Kannada'
   assert.equal(HOME.slug, "");
   assert.equal(HOME.kind, "home");
   assert.equal(HOME.h1, "Kannada should be as easy to use on a computer as English.");
-  assert.equal(EDITOR.title, "Kannada editor online: type Kannada, convert Nudi to Unicode");
+  assert.equal(EDITOR.title, "Kannada editor online: type, convert and save Kannada as Word");
   assert.equal(EDITOR.h1, "Kannada editor and converter");
   assert.equal(EDITOR.faq.length, 9);
   assert.ok(EDITOR.faq.some((f) => f.q === "How does spell check work?" && f.a.includes("Open Database License 1.0") && f.a.includes("CC BY 4.0")), "the editor page credits the speller's data");

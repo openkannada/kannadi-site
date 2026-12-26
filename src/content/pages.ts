@@ -52,6 +52,8 @@ export interface ConverterBoxes {
   result: string;
   /** The page that converts the other way. */
   reverse?: string;
+  /** Other names people search for this converter by, for the structured data. */
+  aka: string[];
 }
 
 interface ToolBase extends PageBase {
@@ -220,13 +222,6 @@ const OPEN_SOURCE: Faq = {
   a: 'Prasad Subrahmanya, on <a href="https://github.com/openkannada/kannadi">kannadi</a>, his open-source Rust library for Kannada text, released under MIT OR Apache-2.0. The Kannada fonts are <a href="/fonts/">Neha Sans and Neha Serif</a>, with Noto Sans for Latin, all under the SIL Open Font License.',
 };
 
-/** The steps on a page that converts legacy text in its 2 boxes; `from` names the input box. */
-const boxSteps = (from: string) => [
-  `Paste the text into the <b>${from}</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. Word and web files keep their fonts, so only the text set in a legacy font is converted.`,
-  "The Unicode appears as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to see each mark and pick a fix.",
-  "Choose <b>Copy</b>, or <b>Download</b> for a Word file.",
-];
-
 const TYPING_LINK = '<a href="/english-to-kannada-typing/">English to Kannada typing</a>';
 
 /** The credit Alar's ODbL asks for, word for word, on every page and download that uses it. */
@@ -317,7 +312,7 @@ export const ALL_PAGES: Page[] = [
     twin: "kn/home",
     kind: "home",
     name: "Home",
-    title: "Open Kannada: free Kannada typing, Nudi to Unicode converter and fonts",
+    title: "Open Kannada: free Kannada typing, converters and fonts",
     description:
       "Free, open-source Kannada tools: type Kannada in English letters, convert Nudi text to Unicode and Unicode to Nudi, download Kannada fonts and check spelling.",
     h1: TAGLINE.en,
@@ -332,7 +327,7 @@ export const ALL_PAGES: Page[] = [
     twin: "kn",
     kind: "tool",
     name: "Editor",
-    title: "Kannada editor online: type Kannada, convert Nudi to Unicode",
+    title: "Kannada editor online: type, convert and save Kannada as Word",
     description:
       "A free online Kannada editor. Type Kannada in English letters, convert Nudi, Baraha and Akruti text to Unicode, and save Word files. Nothing is uploaded.",
     h1: "Kannada editor and converter",
@@ -373,12 +368,12 @@ export const ALL_PAGES: Page[] = [
     slug: "nudi-to-unicode",
     kind: "tool",
     name: "Nudi to Unicode",
-    title: "Nudi to Unicode converter: Nudi Kannada text and Word files",
+    title: "Nudi to Unicode converter: Kannada ASCII to Unicode online",
     description:
-      "Convert Nudi Kannada text and Word files to Unicode in your browser. Anything that did not convert is marked with a fix, and your files stay on your device.",
+      "Convert Nudi and Baraha Kannada ASCII text to Unicode as you type, or upload a Word or PDF file. Anything left unconverted is marked, and files stay with you.",
     h1: "Nudi to Unicode converter",
     intro:
-      'A Nudi to Unicode converter turns Kannada typed in the Nudi fonts, which store Latin symbols such as <code>PÀ£ÀßqÀ</code>, into Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span> that every phone, website and search engine can read.',
+      'Convert Nudi text, the Kannada ASCII that shows as <code>PÀ£ÀßqÀ</code>, to Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span>, which reads the same on every phone and website.',
     converter: {
       direction: "to-unicode",
       from: "Nudi",
@@ -386,9 +381,14 @@ export const ALL_PAGES: Page[] = [
       sample: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
       result: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
       reverse: "unicode-to-nudi",
+      aka: ["Kannada ASCII to Unicode converter", "Nudi converter", "Nudi font to Unicode converter"],
     },
     howTitle: "How to convert a Nudi file to Unicode",
-    steps: boxSteps("Nudi"),
+    steps: [
+      "Paste the Nudi text into the <b>Nudi</b> box, or choose <b>Upload</b> for a Word, PDF, text or web page file. In a file, only the text set in a Nudi, Baraha or Akruti font is converted, so English stays English.",
+      "Read the Unicode in the other box as you type. A glyph with no Kannada letter is marked in rose; choose <b>Open in the editor</b> to fix it.",
+      "Choose <b>Copy</b> to paste the Unicode anywhere, or <b>Download</b> for a Word file.",
+    ],
     faq: [
       {
         q: "How do I convert a Nudi Word file to Unicode?",
@@ -426,12 +426,12 @@ export const ALL_PAGES: Page[] = [
     slug: "unicode-to-nudi",
     kind: "tool",
     name: "Unicode to Nudi",
-    title: "Unicode to Nudi converter: Kannada Unicode to Nudi and Baraha",
+    title: "Unicode to Nudi converter: Kannada Unicode to Nudi ASCII",
     description:
-      "Convert Unicode Kannada to Nudi and Baraha ANSI font codes in your browser, for the forms, templates and offices that still need Nudi.",
+      "Convert Unicode Kannada to Nudi ASCII as you type, for the Word files, forms and office templates still set in Nudi or Baraha fonts. It runs in your browser.",
     h1: "Unicode to Nudi converter",
     intro:
-      'A Unicode to Nudi converter turns Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span> into the glyph codes the Nudi and Baraha ANSI fonts use, such as <code>PÀ£ÀßqÀ</code>, for forms, printer templates and office systems that still expect Nudi.',
+      'Convert Unicode Kannada such as <span lang="kn">ಕನ್ನಡ</span> to Nudi ASCII such as <code>PÀ£ÀßqÀ</code>, for the forms, templates and offices that still use Nudi or Baraha fonts.',
     converter: {
       direction: "to-nudi",
       from: "Unicode",
@@ -439,6 +439,7 @@ export const ALL_PAGES: Page[] = [
       sample: "ಎಲ್ಲಾ ಮಾನವರೂ ಸ್ವತಂತ್ರರಾಗಿಯೇ ಜನಿಸಿದ್ದಾರೆ. ಘನತೆ ಮತ್ತು ಹಕ್ಕುಗಳಲ್ಲಿ ಸಮಾನರಾಗಿದ್ದಾರೆ.",
       result: "J¯Áè ªÀiÁ£ÀªÀgÀÆ ¸ÀévÀAvÀægÁVAiÉÄÃ d¤¹zÁÝgÉ. WÀ£ÀvÉ ªÀÄvÀÄÛ ºÀPÀÄÌUÀ¼À°è ¸ÀªÀiÁ£ÀgÁVzÁÝgÉ.",
       reverse: "nudi-to-unicode",
+      aka: ["Kannada Unicode to ASCII converter", "Unicode to Nudi font converter", "Unicode to Baraha converter"],
     },
     howTitle: "How to convert Unicode to Nudi",
     steps: [
@@ -477,16 +478,21 @@ export const ALL_PAGES: Page[] = [
       "Convert Kannada typed in Baraha ANSI fonts such as BRH Kannada to Unicode in your browser. Old government pages and Word files convert whole.",
     h1: "Baraha to Unicode converter",
     intro:
-      "A Baraha to Unicode converter turns Kannada typed in Baraha's older ANSI fonts, such as BRH Kannada, into Unicode Kannada that any phone or website can show. Baraha ANSI fonts share the Nudi glyph layout, so 1 converter handles both.",
+      "Convert Kannada typed in Baraha's ANSI fonts, such as BRH Kannada, to Unicode. Baraha ANSI fonts share the Nudi layout, so old government pages and Word files convert whole.",
     converter: {
       direction: "to-unicode",
       from: "Baraha",
       to: "Unicode",
       sample: "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.",
       result: "ಸರ್ಕಾರಿ ಪ್ರಾಥಮಿಕ ಶಾಲೆಗಳಲ್ಲಿ ಶಿಕ್ಷಕರಿಗೆ ತರಬೇತಿ ನೀಡುವುದು.",
+      aka: ["BRH Kannada to Unicode converter", "Baraha ANSI to Unicode converter"],
     },
     howTitle: "How to convert Baraha text to Unicode",
-    steps: boxSteps("Baraha"),
+    steps: [
+      "Save the old page or document, or copy its text. Karnataka government pages from the early 2000s are often set in BRH Kannada.",
+      "Paste the text into the <b>Baraha</b> box, or choose <b>Upload</b> and pick the saved page. Only the text set in a Baraha or Nudi font is converted.",
+      "Choose <b>Copy</b>, or <b>Download</b> for a Word file. Anything marked in rose can be fixed in the editor.",
+    ],
     faq: [
       {
         q: "Which Baraha fonts does it convert?",
@@ -515,16 +521,21 @@ export const ALL_PAGES: Page[] = [
       "Convert Kannada typed in Akruti fonts such as AkrutiKndPadma to Unicode in your browser. Word files, web pages and pasted text all work.",
     h1: "Akruti to Unicode converter",
     intro:
-      "An Akruti to Unicode converter turns Kannada typed in the Akruti fonts, such as AkrutiKndPadma, into Unicode Kannada. Akruti stores each glyph as a Latin symbol in a layout different from Nudi's, and the editor tells the 2 apart by itself.",
+      "Convert Kannada typed in Akruti fonts, such as AkrutiKndPadma, to Unicode. Akruti stores glyphs in a layout different from Nudi's, and the converter tells the 2 apart by itself.",
     converter: {
       direction: "to-unicode",
       from: "Akruti",
       to: "Unicode",
       sample: "dâ½¸ Àâ°yâ°K Éâª±ªºyâ Àâ·Ìâ°gâÔâ°",
       result: "ಕೃಷಿ ಮತ್ತು ಸಂಬಂಧಿತ ವಲಯಗಳು",
+      aka: ["AkrutiKndPadma to Unicode converter", "Akruti font converter"],
     },
     howTitle: "How to convert Akruti text to Unicode",
-    steps: boxSteps("Akruti"),
+    steps: [
+      "Paste the Akruti text into the <b>Akruti</b> box, or choose <b>Upload</b> for a Word file, PDF or web page set in AkrutiKndPadma.",
+      "Pasted text is converted the way it reads best, as Akruti or as Nudi; in a file, each run of text is converted by its font.",
+      "Choose <b>Copy</b>, or <b>Download</b> for a Word file.",
+    ],
     faq: [
       {
         q: "Which Akruti fonts does it convert?",

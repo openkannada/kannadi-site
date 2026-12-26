@@ -20,6 +20,8 @@ export interface ConverterStrings {
   saved: string;
   loadFailed: string;
   handoffFailed: string;
+  /** What each kind of converter page does, for its structured data; {from} names the input. */
+  features: Record<"to-unicode" | "to-nudi", string[]>;
 }
 
 export const CONVERTER_EN: ConverterStrings = {
@@ -42,6 +44,22 @@ export const CONVERTER_EN: ConverterStrings = {
   saved: "Saved {name} to your downloads.",
   loadFailed: "The converter did not load. Reload the page to try again.",
   handoffFailed: "The text could not be carried to the editor. Copy it, then paste it there.",
+  features: {
+    "to-unicode": [
+      "Converts {from} text to Unicode Kannada as you type",
+      "Opens Word, PDF, text and web page files, converting only the text set in a legacy font",
+      "Marks every glyph with no Kannada letter",
+      "Copies the Unicode or downloads it as a Word file",
+      "Runs in the browser, so files stay on the device",
+    ],
+    "to-nudi": [
+      "Converts Unicode Kannada to Nudi ASCII as you type",
+      "Opens Word, PDF, text and web page files",
+      "Counts the characters that have no Nudi glyph",
+      "Copies the Nudi text or downloads it as a Nudi text file",
+      "Runs in the browser, so files stay on the device",
+    ],
+  },
 };
 
 export const CONVERTER_STRINGS = { en: CONVERTER_EN };

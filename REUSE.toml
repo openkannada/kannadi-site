@@ -107,6 +107,13 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 The Open Kannada Authors"
 SPDX-License-Identifier = "MIT"
 
+# Where each vocabulary word is printed, with a few words of its meaning in Alar.
+[[annotations]]
+path = "test/fixtures/word-sources.tsv"
+precedence = "override"
+SPDX-FileCopyrightText = "V. Krishna"
+SPDX-License-Identifier = "ODbL-1.0"
+
 # Fonts on /fonts/ by other designers: their unmodified zips, and preview files, each under its own OFL 1.1 license.
 [[annotations]]
 path = ["public/fonts/download/noto-sans-kannada.zip", "src/fonts/preview/noto-sans-kannada*"]

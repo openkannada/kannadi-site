@@ -34,6 +34,7 @@ const names = new Map(HOME_COPY[lang].tools.items.map((t) => [t.slug, t.name]));
 const tools = PRIMARY_TOOLS.map((slug) => ({ slug, page: inLanguage(slug, lang), name: names.get(slug) ?? slug })).filter((t) => t.page);
 const more = [
   { label: T.nav.typing, pages: pages(NAV.typing) },
+  { label: T.nav.learn, pages: pages(NAV.learn) },
   { label: T.nav.converters, pages: pages(NAV.converters) },
   { label: T.nav.org, pages: pages(["ai-benchmark", ...NAV.org]) },
 ];
@@ -274,7 +275,7 @@ const themeLabels = JSON.stringify({ ...T.theme });
     margin-top: 0.5rem;
   }
   .nav-more {
-    grid-template-columns: repeat(3, minmax(0, 12rem));
+    grid-template-columns: repeat(4, minmax(0, 12rem));
     gap: 0.25rem;
   }
   .nav-more:popover-open {

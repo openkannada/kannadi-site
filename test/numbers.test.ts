@@ -64,6 +64,6 @@ test("a word is said with the nasal that fits the next consonant", () => {
 });
 
 test("the numbers page is in the letters menu and shows digits in its illustration", () => {
-  assert.ok(NAV.typing.includes("kannada-numbers"));
+  assert.ok(NAV.learn.includes("kannada-numbers"));
   assert.deepEqual(illustrationFor(PAGES.find((p) => p.slug === "kannada-numbers")), { name: "letters", tiles: ["೧", "೨", "೩", "೪"] });
 });

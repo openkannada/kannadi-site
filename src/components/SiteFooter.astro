@@ -20,6 +20,7 @@ const groups = [
   { label: nav.tools, pages: pages(NAV.tools) },
   { label: nav.converters, pages: pages(NAV.converters) },
   { label: nav.typing, pages: pages(NAV.typing) },
+  { label: nav.learn, pages: pages(NAV.learn) },
   { label: nav.org, pages: pages(NAV.org) },
 ];
 const brand = inLanguage("brand", lang);
@@ -72,7 +73,7 @@ const otherLang = (p: Page) => ((p.lang ?? "en") === lang ? undefined : (p.lang 
   }
   @media (min-width: 48rem) {
     .footer-nav {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
   .footer-label {

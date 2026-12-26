@@ -7,6 +7,7 @@ import type { IllustrationName } from "../lib/illustrations.ts";
 import type { PageChart } from "./charts.ts";
 import { TAGLINE } from "./story.ts";
 import { SPELLER_CREDITS } from "./credits.ts";
+import type { Topic } from "./words.ts";
 import { CONSONANTS, SIGNS, VOWELS, YOGAVAHAS } from "./letters.ts";
 import { FONTQA, FONTQA_DATA, FONTS, LETTER_NAMES, NUDI_ZIP, SHAPING_CASES, STYLE_NAMES, weightText, type Font } from "./fonts.ts";
 
@@ -68,7 +69,7 @@ export interface PracticePage extends PageBase {
 /** A page to read and look things up in, with no editor. */
 export interface ReferencePage extends PageBase {
   kind: "reference";
-  table: "alphabet" | "kagunita" | "ottakshara" | "numbers";
+  table: "alphabet" | "kagunita" | "ottakshara" | "numbers" | Topic;
   /** The 4 characters in the illustration, when the page is not about vowel signs. */
   tiles?: string[];
   chart?: PageChart;
@@ -849,9 +850,183 @@ export const ALL_PAGES: Page[] = [
         q: "Where are the Kannada letters?",
         a: 'The vowels and consonants are on the <a href="/kannada-alphabet/">Kannada alphabet</a> page, and every consonant with every vowel sign is on the <a href="/kagunita/">kagunita</a> page.',
       },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/days-in-kannada/">days</a>, <a href="/months-in-kannada/">months</a>, <a href="/colors-in-kannada/">colors</a>, <a href="/fruits-in-kannada/">fruits</a>, <a href="/vegetables-in-kannada/">vegetables</a> and <a href="/animals-in-kannada/">animals</a>.',
+      },
     ],
     og: { from: "1 2 3 100", to: "೧ ೨ ೩ ೧೦೦" },
     keywords: "kannada numbers 22,200; kannada numbers 1 to 100 5,400",
+  },
+  {
+    slug: "months-in-kannada",
+    kind: "reference",
+    name: "Months",
+    title: "Months in Kannada: January to December and the Hindu months",
+    description:
+      "The 12 months in Kannada, January to December, and the 12 months of the Hindu calendar from Chaitra to Phalguna, each in Kannada script with how to say it.",
+    h1: "Months in Kannada",
+    intro:
+      'The months in Kannada are the English names written in Kannada script, from <span lang="kn">ಜನವರಿ</span>, January, to <span lang="kn">ಡಿಸೆಂಬರ್</span>, December. The 12 months of the Hindu calendar are listed after them. A month is <span lang="kn">ತಿಂಗಳು</span>, said tiṅgaḷu.',
+    table: "months",
+    tiles: ["ಚೈತ್ರ", "ವೈಶಾಖ", "ಶ್ರಾವಣ", "ಕಾರ್ತಿಕ"],
+    faq: [
+      {
+        q: "How do I say this month in Kannada?",
+        a: 'Say <span lang="kn">ಈ ತಿಂಗಳು</span>, ī tiṅgaḷu.',
+      },
+      {
+        q: "Which Hindu month is Ugadi in?",
+        a: 'Ugadi is the first day of <span lang="kn">ಚೈತ್ರ</span>, the first month, in March or April.',
+      },
+      {
+        q: "What are the days of the week?",
+        a: 'They are on the <a href="/days-in-kannada/">days in Kannada</a> page, from Sunday to Saturday.',
+      },
+    ],
+    og: { from: "January", to: "ಜನವರಿ" },
+    keywords: "months in kannada 4,400",
+  },
+  {
+    slug: "days-in-kannada",
+    kind: "reference",
+    name: "Days of the week",
+    title: "Days of the week in Kannada, Sunday to Saturday",
+    description:
+      "The 7 days of the week in Kannada, from ಭಾನುವಾರ, Sunday, to ಶನಿವಾರ, Saturday, with how to say each one, what it is named after, and today, tomorrow and yesterday.",
+    h1: "Days of the week in Kannada",
+    intro:
+      'The days of the week in Kannada all end in <span lang="kn">ವಾರ</span>, from <span lang="kn">ಭಾನುವಾರ</span>, Sunday, to <span lang="kn">ಶನಿವಾರ</span>, Saturday. <span lang="kn">ವಾರ</span> by itself also means a week.',
+    table: "days",
+    tiles: ["ಭಾನು", "ಸೋಮ", "ಬುಧ", "ಶನಿ"],
+    faq: [
+      {
+        q: "What is the first day of the week?",
+        a: 'Sunday, <span lang="kn">ಭಾನುವಾರ</span>. The dictionary counts from it, so <span lang="kn">ಶನಿವಾರ</span>, Saturday, is the 7th.',
+      },
+      {
+        q: "Why does Sunday have 2 names?",
+        a: 'Both begin with a word for the sun: <span lang="kn">ಭಾನು</span> and <span lang="kn">ಆದಿತ್ಯ</span>. <span lang="kn">ಭಾನುವಾರ</span> is the one phones and calendars show.',
+      },
+      {
+        q: "What are the months?",
+        a: 'January to December and the 12 Hindu months are on the <a href="/months-in-kannada/">months in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Sunday", to: "ಭಾನುವಾರ" },
+    keywords: "days in kannada 1,900",
+  },
+  {
+    slug: "fruits-in-kannada",
+    kind: "reference",
+    name: "Fruits",
+    title: "Fruits names in Kannada and English, with how to say them",
+    description:
+      "Fruits names in Kannada and English: mango is ಮಾವು, apple is ಸೇಬು and watermelon is ಕಲ್ಲಂಗಡಿ. 19 fruits in Kannada script, each with how to say it.",
+    h1: "Fruits names in Kannada",
+    intro:
+      'These are the fruits names in Kannada for 19 fruits you will find in a market in Karnataka. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
+    table: "fruits",
+    tiles: ["ಮಾವು", "ಸೇಬು", "ಹಲಸು", "ನಿಂಬೆ"],
+    faq: [
+      {
+        q: "When do I add ಹಣ್ಣು to a name?",
+        a: 'To speak of the fruit rather than the tree: <span lang="kn">ಬಾಳೆ</span> is the banana plant or its fruit, and <span lang="kn">ಬಾಳೆಹಣ್ಣು</span> is the fruit. Mango becomes <span lang="kn">ಮಾವಿನ ಹಣ್ಣು</span>, māvina haṇṇu.',
+      },
+      {
+        q: "What is a raw fruit called?",
+        a: '<span lang="kn">ಕಾಯಿ</span>, said kāyi. The same word ends many vegetable names, such as <span lang="kn">ಸೌತೆಕಾಯಿ</span>, cucumber.',
+      },
+      {
+        q: "Where are the vegetables?",
+        a: 'On the <a href="/vegetables-in-kannada/">vegetables names in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Mango", to: "ಮಾವು" },
+    keywords: "fruits name in kannada 2,900",
+  },
+  {
+    slug: "vegetables-in-kannada",
+    kind: "reference",
+    name: "Vegetables",
+    title: "Vegetables names in Kannada and English, with how to say them",
+    description:
+      "Vegetables names in Kannada and English: onion is ಈರುಳ್ಳಿ, potato is ಆಲೂಗಡ್ಡೆ and okra is ಬೆಂಡೆಕಾಯಿ. 27 vegetables in Kannada script, each with how to say it.",
+    h1: "Vegetables names in Kannada",
+    intro:
+      'These are the vegetables names in Kannada for 27 vegetables, gourds and seasonings, from <span lang="kn">ಈರುಳ್ಳಿ</span>, onion, to <span lang="kn">ಮೆಂತ್ಯ</span>, fenugreek. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
+    table: "vegetables",
+    tiles: ["ಕೋಸು", "ಬದನೆ", "ಬೆಂಡೆ", "ಶುಂಠಿ"],
+    faq: [
+      {
+        q: "Why do so many names end in ಕಾಯಿ?",
+        a: '<span lang="kn">ಕಾಯಿ</span> is an unripe fruit or a pod. Vegetables that grow as one have it at the end: <span lang="kn">ಬದನೆಕಾಯಿ</span>, eggplant, and <span lang="kn">ನುಗ್ಗೆಕಾಯಿ</span>, drumstick. Many people also say the short name, such as <span lang="kn">ಬದನೆ</span>.',
+      },
+      {
+        q: "Where are the fruits?",
+        a: 'On the <a href="/fruits-in-kannada/">fruits names in Kannada</a> page.',
+      },
+    ],
+    og: { from: "Onion", to: "ಈರುಳ್ಳಿ" },
+    keywords: "vegetables name in kannada 2,400",
+  },
+  {
+    slug: "colors-in-kannada",
+    kind: "reference",
+    name: "Colors",
+    title: "Colors in Kannada and English, with how to say them",
+    description:
+      "Colors in Kannada and English: red is ಕೆಂಪು, blue is ನೀಲಿ and green is ಹಸಿರು. 12 color names in Kannada script, each with how to say it and use it.",
+    h1: "Colors in Kannada",
+    intro:
+      'These are 12 colors in Kannada, from <span lang="kn">ಕೆಂಪು</span>, red, to <span lang="kn">ಕೇಸರಿ</span>, saffron. A color is <span lang="kn">ಬಣ್ಣ</span>, said baṇṇa.',
+    table: "colors",
+    tiles: ["ಕೆಂಪು", "ನೀಲಿ", "ಬಿಳಿ", "ಕಪ್ಪು"],
+    faq: [
+      {
+        q: "How do I use a color with a noun?",
+        a: 'Put it before the noun, as in English: <span lang="kn">ಕೆಂಪು ಹೂವು</span>, kempu hūvu, is a red flower.',
+      },
+      {
+        q: "Which colors take the word ಬಣ್ಣ?",
+        a: 'The ones named after a fruit or a flower. <span lang="kn">ಕಿತ್ತಳೆ</span> is also the orange, <span lang="kn">ನೇರಳೆ</span> the jamun and <span lang="kn">ಗುಲಾಬಿ</span> the rose, so <span lang="kn">ಕಿತ್ತಳೆ ಬಣ್ಣ</span>, kittaḷe baṇṇa, makes it clear you mean the color.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/fruits-in-kannada/">fruits</a>, <a href="/animals-in-kannada/">animals</a>, <a href="/days-in-kannada/">days</a> and <a href="/kannada-numbers/">numbers</a>.',
+      },
+    ],
+    og: { from: "Red", to: "ಕೆಂಪು" },
+    keywords: "colours in kannada 1,300",
+  },
+  {
+    slug: "animals-in-kannada",
+    kind: "reference",
+    name: "Animals",
+    title: "Animal names in Kannada and English, with how to say them",
+    description:
+      "Animal names in Kannada and English: dog is ನಾಯಿ, cat is ಬೆಕ್ಕು and elephant is ಆನೆ. 38 animals and birds in Kannada script, each with how to say it.",
+    h1: "Animal names in Kannada",
+    intro:
+      'These are the animal names in Kannada for 38 animals, birds and fish, from <span lang="kn">ನಾಯಿ</span>, dog, to <span lang="kn">ಮೀನು</span>, fish. An animal is <span lang="kn">ಪ್ರಾಣಿ</span>, said prāṇi.',
+    table: "animals",
+    tiles: ["ಆನೆ", "ಹುಲಿ", "ನಾಯಿ", "ಹಸು"],
+    faq: [
+      {
+        q: "How do I say more than 1 animal?",
+        a: 'Add <span lang="kn">ಗಳು</span>: <span lang="kn">ಆನೆ</span> is an elephant and <span lang="kn">ಆನೆಗಳು</span>, ānegaḷu, are elephants.',
+      },
+      {
+        q: "What is a young animal called?",
+        a: '<span lang="kn">ಮರಿ</span>, said mari, for most animals: <span lang="kn">ಆನೆ ಮರಿ</span> is a baby elephant. A calf is <span lang="kn">ಕರು</span>, karu.',
+      },
+      {
+        q: "Where are more Kannada words?",
+        a: 'See <a href="/colors-in-kannada/">colors</a>, <a href="/fruits-in-kannada/">fruits</a>, <a href="/vegetables-in-kannada/">vegetables</a> and <a href="/kannada-numbers/">numbers</a>.',
+      },
+    ],
+    og: { from: "Elephant", to: "ಆನೆ" },
+    keywords: "animals name in kannada 1,000",
   },
   {
     slug: "fonts",
@@ -1773,7 +1948,8 @@ export function isEditor(page: Page): boolean {
 export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
-  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test", "kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers"],
+  typing: ["kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test"],
+  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

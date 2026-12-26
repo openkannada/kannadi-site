@@ -24,3 +24,10 @@ const NASALS: [RegExp, string][] = [[/ṁ(?=[kg])/g, "ṅ"], [/ṁ(?=[cj])/g, "�
 export function say(kannada: string): string {
   return NASALS.reduce((s, [at, nasal]) => s.replace(at, nasal), spellings(kannada).iso);
 }
+
+const ENGLISH: [RegExp, string][] = [[/c/g, "ch"], [/[śṣ]/g, "sh"], [/r̥/g, "ru"], [/ṁ/g, "m"]];
+
+/** How a word is said, with the consonants an English reader would misread written the English way: ಮಾರ್ಚ್ is mārch, not mārc. */
+export function sayPlain(kannada: string): string {
+  return ENGLISH.reduce((s, [at, plain]) => s.replace(at, plain), say(kannada));
+}

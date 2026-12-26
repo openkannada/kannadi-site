@@ -159,3 +159,24 @@
 .arkavattu {
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
 }
+
+/* Word lists: a second word for the same thing goes on its own line, level with how it is said. */
+.words .word {
+  @apply block;
+}
+.words .word-kn,
+.words .say {
+  @apply align-top;
+}
+.words .word-kn {
+  font-size: 1.375rem;
+}
+.words .word,
+.words tbody th,
+.words .where {
+  line-height: 2.25rem;
+}
+.words tbody th,
+.words .where {
+  @apply align-top;
+}

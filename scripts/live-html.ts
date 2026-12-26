@@ -7,6 +7,9 @@ import { dirname, join, relative, sep } from "node:path";
 
 import { type Answer, fetchPages, LIVE_HTML_FILE, NOT_FOUND, PACK_PATH, packPages, type Pages, settled, unpackPages } from "../src/lib/live-html.ts";
 
+/** The largest static file Cloudflare takes. */
+const MAX_FILE = Number(process.env.LIVE_HTML_MAX_BYTES ?? 25 * 1024 * 1024);
+
 const first = process.argv.includes("--first");
 const [step, ...args] = process.argv.slice(2).filter((a) => a !== "--first");
 
@@ -61,6 +64,7 @@ if (step === "read") {
   const pages: Pages = new Map(pageDirs(dist).map((dir) => [dir, readFileSync(join(dist, dir, "index.html"))]));
   pages.set(NOT_FOUND, readFileSync(join(dist, "404.html")));
   const pack = packPages(pages);
+  if (pack.byteLength > MAX_FILE) stop(`The packed HTML is ${pack.byteLength} bytes, over the 25 MiB Cloudflare takes for 1 file.`);
   save(join(dist, PACK_PATH), pack);
   console.log(`Packed the HTML of ${pages.size - 1} pages into ${(pack.byteLength / 1e6).toFixed(1)} MB.`);
 } else {

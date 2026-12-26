@@ -52,7 +52,7 @@ These are not in code and change rarely:
 
 ## Requests
 
-Pages and other files run the Worker first, so it can redirect and answer markdown requests. Hashed scripts, styles and fonts under `/_astro/` go straight to the asset server, which does not count as a Worker request; `_headers` marks them noindex, as it does the markdown mirrors at their own `index.md` addresses and `/fonts/OFL.txt`. The Workers free plan allows 100,000 Worker requests a day, counted over every Worker in the account and reset at 00:00 UTC; over it, pages can answer 429. Check pages in bulk against a local build, never against the live site.
+Pages run the Worker first, so it can redirect and answer markdown requests. Hashed scripts, styles and fonts under `/_astro/`, icons, share cards and search files go straight to the asset server, which does not count as a Worker request, so a visit to a page costs 1; `_headers` marks the hashed files noindex, as it does the markdown mirrors at their own `index.md` addresses and `/fonts/OFL.txt`. The Workers free plan allows 100,000 Worker requests a day, counted over every Worker in the account and reset at 00:00 UTC; over it, pages can answer 429. Check pages in bulk against a local build, never against the live site.
 
 A deploy needs the live HTML of every page. Each publish therefore puts all of it in 1 compressed file, `/_deploy/live-html.zst` (`scripts/live-html.ts`, about 6 MB for 9,000 pages), which also skips the Worker, and the next deploy reads that file. Without it, as on a first deploy, the deploy asks for each page once, and stops if any answers something other than the page or a 404. A launched site that does not answer stops the deploy too; `--first` is for a site that is not live yet.
 

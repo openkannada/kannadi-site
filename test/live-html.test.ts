@@ -153,6 +153,31 @@ test("over the daily request limit a deploy stops before it publishes anything",
   const { code, out } = await run(build(t, { "": "new home" }), "live-html.ts", "read", live.url, "dist", "--first");
   assert.equal(code, 1);
   assert.match(out, /daily Worker requests/);
+  assert.equal(live.asked.length, 1, "asking again only spends more requests");
+});
+
+test("a pack that answers with a server error stops the deploy, and is not read as a site without one", async (t) => {
+  const live = await liveSite(t, { "/": "old home" }, { first: { [`/${PACK_PATH}`]: [503, 503, 503, 503] } });
+  const { code, out } = await run(build(t, { "": "new home" }), "live-html.ts", "read", live.url);
+  assert.equal(code, 1);
+  assert.match(out, /The file with the live HTML answered 503/);
+  assert.ok(!live.asked.includes("/"), "no page is asked for");
+});
+
+test("stage stops when no live HTML was read", async (t) => {
+  const live = await liveSite(t, {});
+  const { code, out } = await run(build(t, { "": "new home" }), "stage.ts", "stage", live.url);
+  assert.equal(code, 1);
+  assert.match(out, /holds no live HTML/);
+});
+
+test("a pack too large for 1 static file stops the deploy", async (t) => {
+  const root = build(t, { "": "new home" });
+  process.env.LIVE_HTML_MAX_BYTES = "10";
+  t.after(() => delete process.env.LIVE_HTML_MAX_BYTES);
+  const { code, out } = await run(root, "live-html.ts", "pack");
+  assert.equal(code, 1);
+  assert.match(out, /over the 25 MiB/);
 });
 
 test("step 1 stops when a build file the live HTML names does not answer, and goes on when it is gone", async (t) => {

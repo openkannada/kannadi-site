@@ -447,6 +447,15 @@ test("every page runs the Worker first and none is marked noindex by path, so re
   }
 });
 
+test("icons, share cards and search files skip the Worker, so a visit costs 1 Worker request", () => {
+  const config = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+  const skips = [...config.matchAll(/"!(\/[^"]+)"/g)].map((m) => m[1]);
+  const skipped = (path) => skips.some((g) => (g.endsWith("*") ? path.startsWith(g.slice(0, -1)) : path === g));
+  const files = readdirSync(new URL("../public", import.meta.url)).filter((f) => /^(favicon|apple-touch-icon|icon-)/.test(f)).map((f) => `/${f}`);
+  assert.ok(files.length >= 5);
+  for (const path of [...files, "/site.webmanifest", "/og/home.png", "/pagefind/pagefind.js"]) assert.ok(skipped(path), `${path} runs the Worker`);
+});
+
 test("Open Graph cards exist only for published pages, so no draft Kannada is served", () => {
   const cards = readdirSync(new URL("../public/og", import.meta.url), { recursive: true }).filter((f) => String(f).endsWith(".png")).map((f) => String(f).replace(/\\/g, "/"));
   const wanted = new Set(PAGES.map((p) => `${p.slug || "home"}.png`));

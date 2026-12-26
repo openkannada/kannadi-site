@@ -1,0 +1,65 @@
+---
+import Faq from "../components/Faq.astro";
+import Icon from "../components/Icon.astro";
+import PageHero from "../components/PageHero.astro";
+import WhatsAppGuide from "../components/WhatsAppGuide.astro";
+import type { GuidePage } from "../content/pages.ts";
+import { LIVE, pagePath } from "../content/site.ts";
+import { SHEET, WHATSAPP, shareLink } from "../content/whatsapp.ts";
+import { href } from "../lib/paths.ts";
+import { absolute } from "../lib/seo.ts";
+import Base from "./Base.astro";
+
+interface Props {
+  page: GuidePage;
+}
+const { page } = Astro.props;
+const lang = page.lang ?? "en";
+const G = WHATSAPP[lang];
+const share = shareLink(G, absolute(pagePath(page.slug), Astro.site ?? new URL(LIVE.origin)));
+---
+<Base page={page}>
+  <div class="guide-hero">
+    <PageHero page={page} />
+  </div>
+  <div class="wrap-column prose-kn">
+    <WhatsAppGuide guide={G} />
+    <p class="guide-share" data-md-skip>
+      <a class="btn btn-primary guide-btn" href={share}><Icon name="external" />{G.share}</a>
+      <a class="btn btn-quiet guide-btn" href={href(SHEET)}><Icon name="save" />{G.sheet}</a>
+    </p>
+    <Faq faq={page.faq} lang={lang} />
+    <p class="guide-sources" set:html={G.sources} />
+  </div>
+</Base>
+
+<style>
+  .guide-hero :global(.page-intro) {
+    font-size: 1.375rem;
+    line-height: 1.55;
+    color: var(--foreground);
+  }
+  .guide-hero :global(.page-intro:lang(kn)) {
+    line-height: var(--type-kn-leading);
+  }
+  .guide-share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    max-width: none;
+    margin-top: 3rem;
+  }
+  .guide-btn {
+    flex-shrink: 1;
+    height: auto;
+    min-height: 3.5rem;
+    padding: 0.625rem 1.5rem;
+    font-size: 1.1875rem;
+    text-decoration: none;
+    white-space: normal;
+  }
+  .guide-sources {
+    margin-top: 2.5rem;
+    color: var(--muted-foreground);
+  }
+</style>

@@ -20,6 +20,7 @@ const to = (slug: string) => inLanguage(slug, lang);
 const url = (p: Page | undefined) => href(pagePath(p?.slug ?? ""));
 const otherLang = (p: Page | undefined) => (p && (p.lang ?? "en") !== lang ? (p.lang ?? "en") : undefined);
 const editor = to("editor");
+const whatsapp = to("type-kannada-in-whatsapp");
 const items = C.tools.items;
 const research = items.filter((t) => t.slug === "ai-benchmark");
 const main = items.filter((t) => t.slug !== "ai-benchmark");
@@ -33,6 +34,11 @@ const main = items.filter((t) => t.slug !== "ai-benchmark");
         <a class="btn btn-quiet" href={url(editor)} lang={otherLang(editor)}>
           <Icon name="edit" />
           {C.paste.open}
+          <Icon name="arrow" class="home-cta-arrow" />
+        </a>
+        <a class="btn btn-quiet" href={url(whatsapp)} lang={otherLang(whatsapp)}>
+          <Icon name="keys" />
+          {C.paste.whatsapp}
           <Icon name="arrow" class="home-cta-arrow" />
         </a>
       </p>
@@ -188,6 +194,9 @@ const main = items.filter((t) => t.slug !== "ai-benchmark");
     line-height: var(--type-kn-leading);
   }
   .home-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
     margin-top: 1.5rem;
   }
   .home-cta .btn {
@@ -269,6 +278,7 @@ const main = items.filter((t) => t.slug !== "ai-benchmark");
       padding: 1rem;
     }
     .paste-card textarea {
+      height: 6rem;
       min-height: 5.5rem;
     }
   }

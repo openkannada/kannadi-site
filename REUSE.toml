@@ -19,7 +19,7 @@ SPDX-License-Identifier = "CC-BY-4.0"
 
 # Images we make.
 [[annotations]]
-path = ["public/brand/**", "public/og/**", "public/press/**", "src/assets/**", "public/*.png", "public/*.svg", "scripts/og-mark.svg"]
+path = ["public/brand/**", "public/og/**", "public/press/**", "public/print/**", "src/assets/**", "public/*.png", "public/*.svg", "scripts/og-mark.svg"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The Open Kannada Authors"
 SPDX-License-Identifier = "CC-BY-4.0"

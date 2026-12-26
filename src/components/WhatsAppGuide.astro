@@ -1,0 +1,140 @@
+---
+// The layout of the WhatsApp guide: pick a phone, add the keyboard, then 3 ways to write. The words are in
+// src/content/whatsapp.ts and the pictures in src/content/whatsapp-shots.ts.
+import type { Guide } from "../content/whatsapp.ts";
+import GuidePicture from "./GuidePicture.astro";
+
+interface Props {
+  guide: Guide;
+}
+const { guide } = Astro.props;
+const groups = guide.phones.map((phone) => ({ phone, ways: [phone.setup, ...phone.ways] }));
+---
+<nav class="pick" aria-labelledby="pick">
+  <h2 id="pick">{guide.pick}</h2>
+  <ul role="list">
+    {guide.phones.map((phone) => <li><a class="pick-phone" href={`#${phone.id}`}>{phone.name}</a></li>)}
+  </ul>
+</nav>
+{groups.map(({ phone, ways }) => (
+  <section class="phone" aria-labelledby={phone.id}>
+    <h2 id={phone.id} class="phone-name">{phone.name}</h2>
+    {[...ways, { ...guide.send, id: `${phone.id}-send` }].map((way) => (
+      <section aria-labelledby={way.id}>
+        <h3 id={way.id} class="way-title">{way.title}</h3>
+        {way.lead && <p class="way-lead" set:html={way.lead} />}
+        <ol class="shots" role="list">
+          {way.steps.map((step, i) => (
+            <li class="shot">
+              <p class="shot-text">
+                {way.steps.length > 1 && <span class="shot-n">{i + 1}</span>}
+                <span set:html={step.text} />
+              </p>
+              <GuidePicture step={step} hint={guide.hint} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </section>
+))}
+
+<style>
+  .pick ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    max-width: 34rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pick-phone {
+    display: grid;
+    place-items: center;
+    min-height: 4.5rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-xl);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
+  .pick-phone:hover {
+    background: oklch(from var(--primary) calc(l - 0.04) c h);
+  }
+  .phone {
+    margin-top: 4rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+  .phone .phone-name {
+    margin-top: 2rem;
+    font-size: 2rem;
+    scroll-margin-top: 5rem;
+  }
+  .phone .way-title {
+    margin-top: 3rem;
+    font-size: 1.5rem;
+    scroll-margin-top: 5rem;
+  }
+  .way-lead {
+    font-size: 1.25rem;
+    line-height: 1.55;
+  }
+  .way-lead:lang(kn) {
+    line-height: var(--type-kn-leading);
+  }
+  .shots {
+    display: grid;
+    gap: 1.25rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 48rem) {
+    .shots {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .shots {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  /* The picture sits under the words, at the same height across a row. */
+  .shot {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    gap: 1rem;
+    padding: 1.125rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--card);
+  }
+  .shot .shot-text {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0;
+    font-size: 1.3125rem;
+    line-height: 1.45;
+  }
+  .shot-text:lang(kn) {
+    line-height: var(--type-kn-leading);
+  }
+  .shot-n {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    font-weight: 650;
+    line-height: 1;
+  }
+</style>

@@ -99,3 +99,7 @@ test("a converter page's file and Nudi messages come from its own strings, over 
   assert.deepEqual(S.nudi, nudi);
   assert.ok(S.editor, "keys the page did not give stay English");
 });
+
+test("no Kannada page promises that text with no marks converted correctly", () => {
+  assert.doesNotMatch(JSON.stringify(ALL_PAGES), /ಗುರುತುಗಳಿಲ್ಲದ ಪಠ್ಯ ಸರಿಯಾಗಿ/);
+});

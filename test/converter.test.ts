@@ -90,5 +90,5 @@ test("English shows as a word of 4 or more plain letters that did not come throu
 });
 
 test("no page promises that text with no marks converted cleanly, since English in plain text converts unmarked", () => {
-  assert.doesNotMatch(JSON.stringify(PAGES), /no marks converted cleanly/);
+  assert.doesNotMatch(JSON.stringify(ALL_PAGES), /no marks converted cleanly/);
 });

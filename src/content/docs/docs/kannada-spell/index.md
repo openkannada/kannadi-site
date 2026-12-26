@@ -61,32 +61,30 @@ The `kspell` command uses the analyzer behind the dictionary. It needs Rust:
 
 ```sh test
 cargo install --locked --path crates/kspell
-kspell analyze ಮರಗಳಲ್ಲಿ ಬಂದಿದ್ದಾರೆ
+kspell analyze ಮರಗಳಲ್ಲಿ ಬರುತ್ತಿದ್ದಾರೆ
 ```
 
 ```text output
 ಮರಗಳಲ್ಲಿ	ಮರ+n+pl+loc
-ಬಂದಿದ್ದಾರೆ	ಬರು+v+cp|ಇರು+v+pres.3p
+ಬರುತ್ತಿದ್ದಾರೆ	ಬರು+v+simul|ಇರು+v+pres.3p
 ```
 
 Each reading gives the lemma and its tags; ಮರಗಳಲ್ಲಿ is "in the trees", the noun ಮರ in the plural locative. [docs/tags.md](https://github.com/openkannada/kannada-spell/blob/main/docs/tags.md) lists every tag.
 
 ```sh test
 kspell stem ಮರಗಳಲ್ಲಿ
-kspell paradigm ಮರ | grep -c .
 kspell paradigm ಮರ | grep -E '^(ಮರವನ್ನು|ಮರಗಳಲ್ಲಿ)[[:space:]]'
 kspell phonetic ಸಂಬಂಧ
 ```
 
 ```text output
 ಮರಗಳಲ್ಲಿ	ಮರ
-317
 ಮರಗಳಲ್ಲಿ	ಮರ+n+pl+loc
 ಮರವನ್ನು	ಮರ+n+acc
 ಸಂಬಂಧ	sambanda	sambanda	smbnd
 ```
 
-`stem` gives the lemma, and `paradigm` every form of a lemma with its analysis: ಮರ alone has 317. `phonetic` gives the narrow, medium and broad sound-alike keys. Narrow folds aspiration, vowel length and doubled consonants; medium also folds retroflex and dental, ಳ and ಲ, and the 3 sibilants; broad keeps consonants only. `analyze --guess` proposes readings for unknown words from the ending alone. The [command reference](/docs/kannada-spell/cli-reference/) has every option.
+`stem` gives the lemma, and `paradigm` every form of a lemma with its analysis: ಮರ alone has more than 1,000. `phonetic` gives the narrow, medium and broad sound-alike keys. Narrow folds aspiration, vowel length and doubled consonants; medium also folds retroflex and dental, ಳ and ಲ, and the 3 sibilants; broad keeps consonants only. `analyze --guess` proposes readings for unknown words from the ending alone. The [command reference](/docs/kannada-spell/cli-reference/) has every option.
 
 Hunspell and `kspell analyze` accept exactly the same words: they agree on all 331,936 held-out word types, and CI checks a sample on every change.
 
@@ -94,16 +92,16 @@ Hunspell and `kspell analyze` accept exactly the same words: they agree on all 3
 
 As the [kannada-spell README](https://github.com/openkannada/kannada-spell#results) states them. Test set: every 10th article of the Kannada Wikipedia dump of 1 November 2026, held out from the build: 2.2 million words, 331,936 distinct word types. Misspellings are 1-edit changes of frequent held-out words that occur nowhere in the corpus.
 
-| Measure | Packaged (`kn_IN` with `kn_IN-wikipedia`) | `kn_IN` alone | Fedora `hunspell-kn` 1.0.3 |
+| Measure | Packaged (`kn_IN` with both add-ons) | `kn_IN` alone | Fedora `hunspell-kn` 1.0.3 |
 | --- | --- | --- | --- |
-| Held-out tokens accepted | 88.9% | 70.8% | 65.7% |
-| Held-out word types seen 5 or more times, accepted | 91.2% | 61.7% | 40.0% |
-| Sound-alike misspellings accepted, of 5,000 | 3.7% | 3.6% | 0.2% |
-| Typing slips accepted, of 5,000 | 3.6% | 3.4% | 0.1% |
-| Sound-alike misspellings: intended word first, in top 5, of 2,000 | 81.7%, 97.5% | 83.4%, 97.7% | |
-| Typing slips: intended word first, in top 5, of 2,000 | 70.2%, 95.8% | 72.4%, 96.3% | |
+| Held-out tokens accepted | 90.0% | 72.3% | 65.7% |
+| Held-out word types seen 5 or more times, accepted | 91.6% | 63.3% | 40.0% |
+| Sound-alike misspellings accepted, of 5,000 | 3.9% | 3.9% | 0.2% |
+| Typing slips accepted, of 5,000 | 3.5% | 3.3% | 0.1% |
+| Sound-alike misspellings: intended word first, in top 5, of 2,000 | 82.3%, 97.3% | 83.9%, 97.5% | |
+| Typing slips: intended word first, in top 5, of 2,000 | 69.7%, 96.2% | 72.0%, 96.8% | |
 
-The analyzer, on the 196-word gold test set with the packaged dictionary: readings precision 67.5%, recall 72.6%, stem correct 90.3%. The gold readings were machine-annotated from the tag list alone, and a Kannada reader has not checked them yet. [docs/results.md](https://github.com/openkannada/kannada-spell/blob/main/docs/results.md) has the full tables and the method.
+The analyzer, on the 196-word gold test set with the packaged dictionary: readings precision 68.0%, recall 73.1%, stem correct 91.8%. The gold readings were machine-annotated from the tag list alone, and a Kannada reader has not checked them yet. [docs/results.md](https://github.com/openkannada/kannada-spell/blob/main/docs/results.md) has the full tables and the method.
 
 ## License
 

@@ -211,6 +211,11 @@ test("in a mirror, keys to type read as code and FAQ questions as headings", () 
   assert.equal(page.markdown, "Type `kannaDa`.\n\n### Is it free?\n\nYes.");
 });
 
+test("in a mirror, a list that carries on from an earlier one keeps its numbers", () => {
+  const page = readPage('<html><body><main><ol><li>Open</li><li>Tap</li></ol><p>Help.</p><ol start="3"><li>Type</li><li>Send</li></ol></main></body></html>', "/l/");
+  assert.equal(page.markdown, "1. Open\n2. Tap\n\nHelp.\n\n3. Type\n4. Send");
+});
+
 test("llms.txt lists every page with its markdown, and llms-full.txt holds their text", () => {
   const pages = [
     { path: "/", title: "Home", description: "The editor.", markdown: "# Home" },

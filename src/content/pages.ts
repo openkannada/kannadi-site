@@ -1168,7 +1168,7 @@ export const ALL_PAGES: Page[] = [
     intro:
       'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>, said viruddhārthaka pada.',
     table: "opposites",
-    tiles: ["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"],
+    tiles: ["ದೂರ", "ಹತ್ತಿರ", "ಮೇಲೆ", "ಕೆಳಗೆ"],
     faq: [
       {
         q: "Can a word have more than 1 opposite?",
@@ -1197,7 +1197,7 @@ export const ALL_PAGES: Page[] = [
     intro:
       'These synonyms in Kannada are for everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The everyday word comes first in each group.',
     table: "synonyms",
-    tiles: ["ರವಿ", "ಶಶಿ", "ಜಲ", "ವನ"],
+    tiles: ["ಸೂರ್ಯ", "ರವಿ", "ನೀರು", "ಜಲ"],
     faq: [
       {
         q: "Why does Kannada have so many words for 1 thing?",
@@ -1226,7 +1226,7 @@ export const ALL_PAGES: Page[] = [
     intro:
       'Kannada sandhi is the change in sound when 2 words or parts of words join: <span lang="kn">ಮಳೆ</span>, rain, and <span lang="kn">ಕಾಲ</span>, season, make <span lang="kn">ಮಳೆಗಾಲ</span>. School grammar has 10 kinds, 3 Kannada and 7 Sanskrit.',
     table: "sandhi",
-    tiles: ["ಲೋಪ", "ಗುಣ", "ಯಣ್", "+"],
+    tiles: ["ಲೋಪ", "ಆಗಮ", "ಗುಣ", "ಯಣ್"],
     faq: [
       {
         q: "Which sandhis are vowel sandhis?",

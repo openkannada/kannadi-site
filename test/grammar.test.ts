@@ -130,6 +130,14 @@ test("each grammar page is in the menu, names its sources, has a test, and count
   assert.equal(Number(pageOf("synonyms").description.match(/(\d+) everyday words/)![1]), sets.length);
 });
 
+test("each row of a page's picture holds words that go together on the page", () => {
+  const rows = (topic: LessonTopic) => { const [a, b, c, d] = pageOf(topic).tiles!; return [[a, b], [c, d]]; };
+  for (const row of rows("opposites")) assert.ok(pairs.some(([x, y]) => x.kn === row[0] && y.kn === row[1]), row.join(", "));
+  for (const row of rows("synonyms")) assert.ok(sets.some((s) => row.every((w) => s.words.includes(w))), row.join(", "));
+  const names = LESSONS.sandhi.sections.map((s) => (s.kinds ?? []).map((k) => strip(k.title)).join(" ")).filter(Boolean);
+  for (const row of rows("sandhi")) assert.ok(names.some((n) => row.every((w) => n.includes(w))), row.join(", "));
+});
+
 test("no word is listed twice, and the self-test asks about words the page has", () => {
   const all = pairs.flat().map((t) => t.kn);
   assert.equal(new Set(all).size, all.length);

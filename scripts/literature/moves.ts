@@ -1,9 +1,19 @@
 // Works out where each library text that left an address went, so the old address can answer 301.
 import type { Text } from "../../src/content/literature/types.ts";
 
+import { proverbLines } from "./proverb-lines.ts";
+
 const letters = (s: string) => s.replace(/[^\u0C80-\u0CE5\u0CF0-\u0CFF]/g, "");
 const opening = (t: Text) => letters([...t.stanzas.flat(), ...(t.verses ?? []).flatMap((v) => v.lines)].join(" ")).slice(0, 30);
 const path = (id: string) => `/${id}/`;
+/** The text titled with the first reading of a proverb line that has a slash. */
+function firstReading(texts: Text[], t: Text): Text | undefined {
+  const line = t.kind === "proverb" ? t.stanzas[0]?.[0] : undefined;
+  if (!line?.includes("/")) return undefined;
+  const title = proverbLines(line)[0]!.replace(/[.!]+$/, "");
+  return texts.find((n) => n.title === title);
+}
+
 /** 2 openings at most 2 letters apart, as a copy whose first vowel was retyped ("ಆರತವಡಗಿತ್ತೆನ್ನ", "ಅರತವಡಗಿತ್ತೆನ್ನ"). */
 function close(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 2) return false;
@@ -21,7 +31,8 @@ const listOf = (id: string) => path(id.split("/").slice(0, -1).join("/"));
 /**
  * Old path to new path for every text in `previous` whose id is not in `next`, merged with the moves already made.
  * A text goes to the text from the same page that opens the same way, then to any text on the same list that opens
- * the same way, give or take 2 letters (a page dropped as a copy of another), then to the only text from its page, and otherwise to
+ * the same way, give or take 2 letters (a page dropped as a copy of another), then to the only text from its page,
+ * then, for a proverb whose slash now gives each reading a line, to the text titled with its first reading, and otherwise to
  * the list it was on. A move whose target has since moved again is pointed at the new address.
  */
 export function moves(previous: Text[], next: Text[], before: Record<string, string> = {}): Record<string, string> {
@@ -37,7 +48,8 @@ export function moves(previous: Text[], next: Text[], before: Record<string, str
     const to =
       same.find((n) => opening(n) === from) ??
       next.find((n) => listOf(n.id) === listOf(t.id) && close(opening(n), from)) ??
-      (same.length === 1 && listOf(same[0]!.id) === listOf(t.id) ? same[0] : undefined);
+      (same.length === 1 && listOf(same[0]!.id) === listOf(t.id) ? same[0] : undefined) ??
+      firstReading(same, t);
     out[path(t.id)] = to ? path(to.id) : listOf(t.id);
   }
   const live = (p: string) => ids.has(p.slice(1, -1)) || lists.has(p);

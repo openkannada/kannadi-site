@@ -96,13 +96,15 @@ test("the site is launched: pages are indexable, and only the form endpoint says
 });
 
 test("moved pages answer 301 to their new path, with the query kept, before launch too", async () => {
-  assert.deepEqual(REDIRECTS, { "/names-and-logos/": "/brand/", "/kn/names-and-logos/": "/kn/brand/" });
+  assert.deepEqual(REDIRECTS, { "/names-and-logos/": "/brand/", "/kn/names-and-logos/": "/kn/brand/", "/downloads/": "/fonts/" });
   for (const [from, to] of [
     ["https://openkannada.org/names-and-logos/", "/brand/"],
     ["https://openkannada.org/names-and-logos/?utm_source=x&a=1", "/brand/?utm_source=x&a=1"],
     ["https://openkannada.org/names-and-logos", "/brand/"],
     ["https://openkannada.org/names-and-logos/index.md", "/brand/index.md"],
     ["https://openkannada.org/kn/names-and-logos/?q=1", "/kn/brand/?q=1"],
+    ["https://openkannada.org/downloads/", "/fonts/"],
+    ["https://openkannada.org/downloads", "/fonts/"],
   ]) {
     const r = await get(from, {}, { host: "openkannada.org", launched: false });
     assert.equal(r.status, 301, from);

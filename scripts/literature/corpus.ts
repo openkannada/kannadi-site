@@ -7,13 +7,14 @@ import { AUTHORS, authorFor, authorById, isPublicDomain, type Author } from "../
 import { SOURCES } from "../../src/content/literature/sources.ts";
 import type { Kind, Text, Verse } from "../../src/content/literature/types.ts";
 import type { RawPage } from "./fetch.ts";
+import { Attested, type Letters, type Repair, brokenAt, checked, isBroken, isClean, marks, sure } from "./repair.ts";
 import { links, param, plain, poemBlocks, stanzas } from "./wikitext.ts";
 
 export const DATA = "data/literature";
 const CACHE = ".cache/literature";
 
-/** The kannadi functions the build needs: normalization, transliteration to ISO 15919, and Nudi glyphs to Unicode. */
-export interface Kannadi {
+/** The kannadi functions the build needs: normalization, transliteration to ISO 15919, Nudi glyphs to Unicode, and akshara checks. */
+export interface Kannadi extends Letters {
   clean(text: string): string;
   iso(text: string): string;
   nudi(glyphs: string): string;
@@ -25,7 +26,7 @@ export interface Kannadi {
  */
 export function mend(text: string, k: Kannadi): string {
   return text
-    .replace(/([A-Za-z])õ್ಞ/g, (_, c: string) => `${k.nudi(c)}ೌ`)
+    .replace(/([A-Za-z\u00A1-\u00BF])õ್ಞ/gu, (_, c: string) => `${k.nudi(c)}ೌ`)
     .replace(/(?<=[\u0C80-\u0CFF\]])\[?s\]?(?=[\u0C80-\u0CFF\s,.]|$)/gmu, "ಽ")
     // An old conversion typed ಂ as virama and the digit ೦: "ಜ್೦ಗುಳಿಯ".
     .replace(/್೦/g, "ಂ");
@@ -148,7 +149,6 @@ function tripadis(page: RawPage, author: Author, k: Kannadi, source: { wiki: str
     });
 }
 
-/** Drops a text whose words repeat an earlier text's words exactly. */
 /** Texts an old font conversion left with Latin letters are left out, before duplicates are, so a clean copy is kept. */
 export function dropGarbled(texts: Draft[], dropped: Dropped[]): Draft[] {
   return texts.filter((t) => {
@@ -158,10 +158,11 @@ export function dropGarbled(texts: Draft[], dropped: Dropped[]): Draft[] {
   });
 }
 
+/** Drops a text whose words repeat an earlier text's words exactly. */
 export function dedupe(texts: Draft[], dropped: Dropped[]): Draft[] {
   const seen = new Set<string>();
   return dropGarbled(texts, dropped).filter((t) => {
-    const key = t.stanzas.flat().join(" ").replace(/[^ಀ-೿]+/g, "");
+    const key = [...t.stanzas.flat(), ...(t.verses ?? []).flatMap((v) => v.lines)].join(" ").replace(/[^ಀ-೿]+/g, "");
     if (seen.has(key)) {
       dropped.push({ title: t.source.title, why: "same text as an earlier page" });
       return false;
@@ -179,7 +180,7 @@ const RECORDING = /ಗಾಯನ$|ಸಂಗೀತ$/;
 const CREDIT = /^ರಚನೆ|^ರಾಗ\s*:|^-+೦-+$/;
 /** "ರಾಗ: ಮುಖಾರಿ ತಾಳ: ಅಟ್ಟ" as "ರಾಗ ಮುಖಾರಿ, ತಾಳ ಅಟ್ಟ". */
 export function raga(line: string): string {
-  const name = (label: string) => line.match(new RegExp(`${label}\\s*:\\s*([^,;:]+?)\\s*(?:[,;]|ತಾಳ|$)`))?.[1]?.trim();
+  const name = (label: string) => line.match(new RegExp(`${label}\\s*:\\s*([^,;:]+?)[\\s.]*(?:[,;]|ತಾಳ|$)`))?.[1]?.trim();
   return [["ರಾಗ", name("ರಾಗ")], ["ತಾಳ", name("ತಾಳ")]].filter(([, v]) => v).map(([l, v]) => `${l} ${v}`).join(", ");
 }
 
@@ -277,6 +278,8 @@ export function songs(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft[]
           }),
       )
       .filter((lines) => lines.length);
+    // The raga line can sit above the poem block.
+    music ??= plain(page.wikitext).split("\n").map((l) => tidy(k.clean(l)).replace(/^[:*\s]+/, "")).filter((l) => /^ರಾಗ\s*:/.test(l)).map(raga)[0] || undefined;
     const verses = songStanzas(blocks);
     if (!verses.length) {
       dropped.push({ title: page.title, why: "no text" });
@@ -370,13 +373,18 @@ export function sandhis(pages: RawPage[], k: Kannadi, dropped: Dropped[]): Draft
       dropped.push({ title: page.title, why: "unknown parva" });
       continue;
     }
+    // A reference can run over several lines, so it goes before the page is split into lines.
     const lines = page.wikitext
+      .replace(/<ref[^>/]*>[\s\S]*?<\/ref>/gi, "")
       .split("\n")
       .filter((l) => !/^\s*(=|:|\*|\||\{\||<\[\[|\[\[(ವರ್ಗ|Category))/.test(l))
       // "|}" inside a line is a typo for "||"; a line that starts with it closes a table and is gone by now.
       .map((l) => tidy(k.clean(mend(plain(l.replace(/&lt;[^&]*&gt;|<[^<>]*\?[^<>]*>/g, "").replace(/\|\}/g, "||")), k))).replace(/(?:\s*[*|॥\\])+$/, "").replace(/^;\s*/, ""))
+      // A capital I typed for a bar: "Iವರುಷ ಹದಿನಾರಾಯ್ತು", "ಕಳವಳಿಸಿ I (೧೫)".
+      .map((l) => l.replace(/^I\s*|\s*I(?=\s*(?:\(|$))/g, ""))
       .flatMap(splitAtVerseNumber)
-      .filter((l) => l && !/[A-Za-z]/.test(l) && !ORNAMENT.test(l) && !l.startsWith("<") && l !== "ಕುಮಾರವ್ಯಾಸ ಭಾರತ");
+      // A line with Kannada and Latin letters stays, so the sandhi is left out for a person to read rather than lose the line.
+      .filter((l) => l && (!/[A-Za-z]/.test(l) || /[\u0C80-\u0CFF]/.test(l)) && !ORNAMENT.test(l) && !l.startsWith("<") && l !== "ಕುಮಾರವ್ಯಾಸ ಭಾರತ");
     const verses: Verse[] = [];
     let cur: string[] = [];
     for (const line of lines) {
@@ -525,32 +533,72 @@ export function assertPublicDomain(texts: Text[], year?: number): void {
   for (const t of texts) if (t.author && !isPublicDomain(authorById(t.author), year)) throw new Error(`${t.id}: ${t.author} is not in the public domain`);
 }
 
-export function build(k: Kannadi): { texts: Record<string, Text[]>; dropped: Dropped[] } {
+const linesOf = (t: Draft | Text) => [t.title, ...t.stanzas.flat(), ...(t.verses ?? []).flatMap((v) => v.lines)];
+
+/**
+ * Repairs broken letters and drops layout marks in every line of every text. A text with a line the rules cannot settle
+ * is left out, with the broken spot, for a person to read.
+ */
+export function repairTexts(texts: Draft[], k: Kannadi, attested: Attested, dropped: Dropped[], repairs: Repair[]): Draft[] {
+  return texts.flatMap((t) => {
+    const found: Repair[] = [];
+    let stuck: string | null = null;
+    const fix = (line: string) => {
+      const out = marks(sure(mend(line, k), t.source.title, found));
+      if (isClean(out, k)) return out;
+      const done = checked(out, t.source.title, k, attested, found);
+      if (done === null && stuck === null) stuck = brokenAt(out, k);
+      return done ?? out;
+    };
+    const fixed = { ...t, title: fix(t.title), stanzas: t.stanzas.map((s) => s.map(fix)), ...(t.verses ? { verses: t.verses.map((v) => ({ ...v, lines: v.lines.map(fix) })) } : {}) };
+    if (stuck !== null) {
+      dropped.push({ title: t.source.title, why: `letters a person must read: ${stuck}` });
+      return [];
+    }
+    repairs.push(...found);
+    return [fixed];
+  });
+}
+
+/** Throws on a text with a malformed akshara or a layout mark, so none reaches the data. */
+export function assertWellFormed(texts: Text[], k: Letters): void {
+  for (const t of texts) for (const line of linesOf(t)) if (!isClean(line, k) || /[_\\`]/.test(line)) throw new Error(`${t.id}: broken letters or marks in "${line}"`);
+}
+
+export function build(k: Kannadi): { texts: Record<string, Text[]>; dropped: Dropped[]; repairs: Repair[] } {
   const dropped: Dropped[] = [];
-  const texts = {
-    vachana: assignIds(vachanas(load("vachana"), k, dropped)),
-    song: assignIds(songs(load("dasa"), k, dropped)),
-    kumaravyasa: assignIds(dropGarbled(sandhis(load("kumaravyasa"), k, dropped), dropped)),
-    poem: assignIds(dropGarbled(kailasam(load("kailasam"), k, dropped), dropped)),
-    proverb: assignIds(proverbs(load("gade"), k, dropped)),
+  const repairs: Repair[] = [];
+  const drafts = {
+    vachana: vachanas(load("vachana"), k, dropped),
+    song: songs(load("dasa"), k, dropped),
+    kumaravyasa: dropGarbled(sandhis(load("kumaravyasa"), k, dropped), dropped),
+    poem: dropGarbled(kailasam(load("kailasam"), k, dropped), dropped),
+    proverb: proverbs(load("gade"), k, dropped),
   };
-  for (const list of Object.values(texts)) assertPublicDomain(list);
-  return { texts, dropped };
+  const attested = new Attested(Object.values(drafts).flat().flatMap(linesOf).filter((l) => isClean(l, k)), k);
+  const texts = Object.fromEntries(Object.entries(drafts).map(([kind, list]) => [kind, assignIds(dedupe(repairTexts(list, k, attested, dropped, repairs), dropped))]));
+  for (const list of Object.values(texts)) {
+    assertPublicDomain(list);
+    assertWellFormed(list, k);
+  }
+  return { texts, dropped, repairs };
 }
 
 if (import.meta.main) {
-  const { initSync, normalizeAs, transliterate, toUnicode, NudiOptions } = await import("../../src/editor/wasm/kannadi_wasm.js");
+  const { aksharas, initSync, malformed, normalizeAs, transliterate, toUnicode, NudiOptions } = await import("../../src/editor/wasm/kannadi_wasm.js");
   initSync({ module: readFileSync("src/editor/wasm/kannadi_wasm_bg.wasm") });
   const k: Kannadi = {
     clean: (t) => normalizeAs(t, "legacy"),
     iso: (t) => transliterate(t, "kannada", "iso15919"),
     nudi: (t) => toUnicode(t, "nudi", new NudiOptions()).text,
+    malformed,
+    aksharas,
   };
-  const { texts, dropped } = build(k);
+  const { texts, dropped, repairs } = build(k);
   mkdirSync(DATA, { recursive: true });
   for (const [kind, list] of Object.entries(texts)) writeFileSync(join(DATA, `${kind}.json`), `${JSON.stringify(list, null, 0).replace(/\},\{"id"/g, '},\n{"id"')}\n`);
   const counts = Object.fromEntries(Object.entries(texts).map(([kind, list]) => [kind, list.length]));
   const byAuthor = Object.fromEntries(AUTHORS.map((a) => [a.id, Object.values(texts).flat().filter((t) => t.author === a.id).length]));
-  writeFileSync(join(DATA, "report.json"), `${JSON.stringify({ counts, byAuthor, dropped }, null, 2)}\n`);
-  console.log(counts, `${dropped.length} pages or lines left out`);
+  writeFileSync(join(DATA, "report.json"), `${JSON.stringify({ counts, byAuthor, dropped, repairs }, null, 2)}\n`);
+  console.log(counts, `${dropped.length} pages or lines left out, ${repairs.length} letters repaired`);
 }

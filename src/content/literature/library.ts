@@ -76,6 +76,9 @@ export function plainText(text: Text): string {
 }
 
 /** What a share link carries: a short text whole, a long one clipped, and a sandhi by its name. */
+/** Whether a text keeps the square brackets its printed edition's editors put around words they added. */
+export const hasEditorsBrackets = (text: Text) => [...text.stanzas.flat(), ...(text.verses ?? []).flatMap((v) => v.lines)].some((l) => l.includes("["));
+
 export const SHARE_MAX = 1000;
 export function shareText(text: Text): string {
   if (text.verses) return `${heading(text)}\n${kindName(text)}`;

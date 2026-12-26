@@ -44,11 +44,12 @@ const SURE: Rule[] = [
   { name: "joiner before a vowel sign", find: new RegExp(`\u200D(?=[${SIGN}])`, "gu"), to: () => "" },
   // À is the inherent a of a Nudi consonant, so after a Kannada letter it adds nothing: "ಕÀಂಠ" is ಕಂಠ.
   { name: "Nudi a mark", find: /(?<=[\u0C80-\u0CFF[\]])\u00C0/gu, to: () => "" },
-  // A subscript or vowel sign split from its letter by a space: "ಸೂಕ್ಷ ್ಮ" is ಸೂಕ್ಷ್ಮ, "ಸತ್ಕಿ ್ರಯಾ" is ಸತ್ಕ್ರಿಯಾ, "ಸ್ಮ ೃತಿ" is ಸ್ಮೃತಿ.
-  { name: "subscript after a space", find: new RegExp(`([${CONS}])([${SIGN}]?) \u0CCD([${CONS}])`, "gu"), to: (m) => `${m[1]}\u0CCD${m[3]}${m[2]}` },
-  { name: "vowel sign after a space", find: new RegExp(`(?<=[${CONS}${SIGN}]) (?=[${SIGN}\u0C82\u0C83])`, "gu"), to: () => "" },
-  // Nudi's subscript ಠ is ×, folded to *; a length mark after it joins the vowel sign: "ನಿಷೆ*" is ನಿಷ್ಠೆ, "ಶ್ರೇಷೊ*ೀ" is ಶ್ರೇಷ್ಠೋ.
-  { name: "subscript tha as *", find: new RegExp(`ಷ([${SIGN}]?)\\*(\u0CC0?)`, "gu"), to: (m) => `ಷ\u0CCDಠ${m[2] && m[1] && LENGTH[m[1]] ? LENGTH[m[1]] : `${m[1]}${m[2]}`}` },
+  // A subscript or vowel sign split from its letter by a space: "ಸೂಕ್ಷ ್ಮ" is ಸೂಕ್ಷ್ಮ, "ಸ್ಮ ೃತಿ" is ಸ್ಮೃತಿ. After a vowel sign the
+  // space goes, and the checked rule "subscript or ya" reads the rest: "ಸತ್ಕಿ ್ರಯಾ" becomes "ಸತ್ಕಿ್ರಯಾ".
+  { name: "subscript after a space", find: new RegExp(`([${CONS}]) \u0CCD([${CONS}])`, "gu"), to: (m) => `${m[1]}\u0CCD${m[2]}` },
+  { name: "vowel sign after a space", find: new RegExp(`(?<=[${CONS}${SIGN}]) (?=[${SIGN}\u0C82\u0C83\u0CCD])`, "gu"), to: () => "" },
+  // Nudi's subscript ಠ is ×, folded to *, after the vowel sign: "ನಿಷೆ*" is ನಿಷ್ಠೆ, and "ಶ್ರೇಷೊ*ೀ" is ಶ್ರೇಷ್ಠೊೀ, then ಶ್ರೇಷ್ಠೋ.
+  { name: "subscript tha as *", find: new RegExp(`ಷ([${SIGN}]?)\\*`, "gu"), to: (m) => `ಷ\u0CCDಠ${m[1]}` },
   // Nudi's ೈ is ೆ and a second mark: "ತ್ರೆ ೈಜಗ" is ತ್ರೈಜಗ.
   { name: "ai in 2 parts", find: new RegExp(`(?<=[${CONS}])\u0CC6 ?\u0CC8`, "gu"), to: () => "\u0CC8" },
   // The length mark after ಿ, ೆ or ೊ: "ಸತ್ಕ್ರಿೀಯ" is ಸತ್ಕ್ರೀಯ, "ಪ್ರಾಪ್ತೆ ೀ" is ಪ್ರಾಪ್ತೇ.
@@ -83,8 +84,9 @@ const CHECKED: Checked[] = [
   { name: "yi or mi lost", find: new RegExp(`(?<=[${SIGN}${VOWEL}])\u0CC1`, "gu"), readings: () => ["ಯಿ", "ಮಿ"] },
   // A virama after a vowel sign: Nudi's subscript left after the sign ("ಕೌ್ರಂಚ" is ಕ್ರೌಂಚ), or ಯ lost before it ("ಕಾ್ದು" is ಕಾಯ್ದು).
   { name: "subscript or ya", find: new RegExp(`([${CONS}])([${SIGN}])\u0CCD([${CONS}])`, "gu"), readings: (m) => [`${m[1]}${m[2]}ಯ\u0CCD${m[3]}`, `${m[1]}\u0CCD${m[3]}${m[2]}`] },
-  // A Latin-1 Nudi consonant turned into ?: "ಕೊ?್ಳದೆ" is ಕೊಳ್ಳದೆ. Nudi's ಮ is ª, À and ು, so "?ು" can be ಮ too.
-  { name: "consonant as ?", find: new RegExp(`\\?\u0CC1(?![${SIGN}])|\\?(?=[${SIGN}\u0CCD\u0C82])`, "gu"), readings: (m) => (m[0].length > 1 ? [...LATIN1_CONSONANTS.map((c) => `${c}\u0CC1`), "ಮ"] : LATIN1_CONSONANTS) },
+  // A Latin-1 Nudi glyph turned into ?: "ಕೊ?್ಳದೆ" is ಕೊಳ್ಳದೆ. Nudi draws ಮ as ª, À and ು, ಯಿ as ¬ and ು, and ಮಿ as « and ು,
+  // so "?ು" can be any of them too.
+  { name: "consonant as ?", find: new RegExp(`\\?\u0CC1(?![${SIGN}])|\\?(?=[${SIGN}\u0CCD\u0C82])`, "gu"), readings: (m) => (m[0].length > 1 ? [...LATIN1_CONSONANTS.map((c) => `${c}\u0CC1`), "ಮ", "ಯಿ", "ಮಿ"] : LATIN1_CONSONANTS) },
   // ಮೀ typed as ವಿ and ೂ, which draw the same shape: "ವಿೂರಿ" is ಮೀರಿ.
   { name: "mii typed as vi and uu", find: /ವಿೂ/gu, readings: () => ["ಮೀ"] },
 ];
@@ -93,7 +95,7 @@ const LATIN1 = /[\u00A0-\u00FF]/u;
 // A word, with a ? inside it only where it stands for a lost letter.
 const WORD = new RegExp(`(?:[^\\s।॥|,.;:!?()[\\]"'‘’“”-]|\\?(?=[${SIGN}\u0CCD\u0C82\u0CC1]))+`, "gu");
 /** A line that may hold a dropped glyph even though its aksharas are well formed. */
-const SUSPECT = new RegExp(`\\*|\\?[${SIGN}\u0CCD\u0C82]|ವಿೂ`, "u");
+const SUSPECT = new RegExp(`\\*|\\?[${SIGN}\u0CCD\u0C82]`, "u");
 
 export const isBroken = (line: string, k: Letters) => k.malformed(line).length > 0 || LATIN1.test(line) || /[A-Za-z]/.test(line);
 export const isClean = (line: string, k: Letters) => !isBroken(line, k) && !SUSPECT.test(line);
@@ -108,25 +110,27 @@ export function marks(line: string): string {
       .replace(/[_\\]/g, " ")
       .replace(/^[\s\u200D]*\*+|\*+\s*$/g, "")
       // A quote closed inside a word, before its vowel sign, cannot be set: "`ಬೆಸಗೊಂಡಡೆ ಹಿತವಾಗದೆ'ಂದೂ" loses both marks.
-      .replace(/`([^`']*)'(?=[\u0C82\u0C83\u0CBE-\u0CCD])/g, "$1")
+      .replace(/(?<![\u0C80-\u0CFF])[`']([^`']*)'(?=[\u0C82\u0C83\u0CBE-\u0CCD])/g, "$1")
+      // ``...' is how these pages type a double quote.
+      .replace(/``([^`'"]*)'/g, "“$1”")
       .replace(/``/g, "“"),
   ];
-  // Opening marks wait for a closing mark; a straight quote opens when none is open. A mark left unpaired is dropped.
+  // A mark closes the last open quote of its own kind, single or double; a straight quote that cannot close opens a
+  // quote when a letter follows it. A mark left unpaired is dropped.
+  const single = (c: string) => c === "`" || c === "'" || c === "‘" || c === "’";
   const open: number[] = [];
   for (let i = 0; i < out.length; i++) {
     const c = out[i]!;
-    const opens = c === "`" || c === "‘" || c === "“" || ((c === '"' || c === "'") && !open.length && /\S/.test(out[i + 1] ?? ""));
-    if (opens) {
-      out[i] = c === "`" || c === "'" ? "‘" : c;
+    if (!`\`'"‘’“”`.includes(c)) continue;
+    const top = open.at(-1);
+    const closes = (c === "'" || c === '"' || c === "’" || c === "”") && top !== undefined && single(out[top]!) === single(c);
+    if (closes) {
+      out[i] = single(c) ? "’" : "”";
+      open.pop();
+    } else if (c === "`" || c === "‘" || c === "“" || ((c === "'" || c === '"') && /\S/.test(out[i + 1] ?? ""))) {
+      out[i] = single(c) ? "‘" : "“";
       open.push(i);
-    } else if (c === "'" || c === '"' || c === "’" || c === "”") {
-      const j = open.pop();
-      if (j === undefined) out[i] = "";
-      else {
-        out[i] = out[j] === "‘" ? "’" : "”";
-        out[j] = out[j] === "‘" ? "‘" : "“";
-      }
-    }
+    } else out[i] = "";
   }
   for (const j of open) out[j] = "";
   // An editor's bracket left unclosed, or closed without opening, is dropped.
@@ -175,29 +179,34 @@ export class Attested {
         }
       }
   }
-  /** How well clean texts attest a word: the word itself and the runs of 3 aksharas around position at, then the runs of 2. */
-  score(word: string, at: number): [number, number] {
+  /**
+   * How well clean texts attest a word whose characters from..to were repaired: how often the word itself appears, then
+   * the count of the least attested run of 3 aksharas that holds a repaired akshara, then the same for runs of 2. Every
+   * run must be attested, so 1 common run cannot carry a reading that makes no word.
+   */
+  score(word: string, from: number, to: number): [number, number, number] {
     const a = this.k.aksharas(word);
-    let pos = 0;
-    const i = a.findIndex((s) => (pos += s.length) > at);
-    if (i < 0) return [0, 0];
+    const ends = a.map((_, i) => a.slice(0, i + 1).join("").length);
+    const first = ends.findIndex((e) => e > from);
+    const last = ends.findIndex((e) => e >= to);
     const runs = (size: number) => {
-      let sum = 0;
-      for (let j = Math.max(0, i - size + 1); j <= i && j + size <= a.length; j++) sum += this.counts.get(a.slice(j, j + size).join("")) ?? 0;
-      return sum;
+      let least = Infinity;
+      for (let j = Math.max(0, first - size + 1); j <= last && j + size <= a.length; j++) least = Math.min(least, this.counts.get(a.slice(j, j + size).join("")) ?? 0);
+      return least === Infinity ? 0 : least;
     };
-    return [(this.counts.get(`w:${word}`) ?? 0) + runs(3), runs(2)];
+    return [this.counts.get(`w:${word}`) ?? 0, runs(3), runs(2)];
   }
 }
 
 /**
- * The reading clean texts attest at least twice and at least 4 times as well as any other, or null. Words and runs of 3
- * aksharas decide; runs of 2 decide only when no reading has either.
+ * The reading clean texts attest at least twice and at least 4 times as well as any other, or null. Whole words decide
+ * when any reading is one; otherwise runs of 3 aksharas. Runs of 2 decide only between at most 2 readings, when no
+ * reading has a run of 3: among more, a common pair of aksharas picks a letter too easily.
  */
-function pick(readings: string[], before: string, after: string, at: number, attested: Attested): string | null {
-  const scores = readings.map((r) => attested.score(before + r + after, at));
-  const level = scores.some((s) => s[0] > 0) ? 0 : 1;
-  const ranked = readings.map((r, i) => ({ r, s: scores[i]![level] })).sort((x, y) => y.s - x.s);
+export function pick(readings: string[], before: string, after: string, attested: Attested): string | null {
+  const scores = readings.map((r) => attested.score(before + r + after, before.length, before.length + r.length));
+  const level = (readings.length <= 2 ? [0, 1, 2] : [0, 1]).find((l) => scores.some((s) => s[l]! > 0)) ?? 0;
+  const ranked = readings.map((r, i) => ({ r, s: scores[i]![level] ?? 0 })).sort((x, y) => y.s - x.s);
   const [best, next] = ranked;
   return best && best.s >= 2 && (!next || best.s >= 4 * next.s) ? best.r : null;
 }
@@ -215,7 +224,7 @@ export function checked(line: string, title: string, k: Letters, attested: Attes
       for (const m of [...w.matchAll(rule.find)].reverse()) {
         const before = w.slice(0, m.index);
         const after = w.slice(m.index! + m[0].length);
-        const r = pick(rule.readings(m as RegExpExecArray, k), before, after, m.index!, attested);
+        const r = pick(rule.readings(m as RegExpExecArray, k), before, after, attested);
         if (r === null) {
           ok = false;
           continue;

@@ -10,7 +10,7 @@ Nudi draws a letter from glyphs in visual order: the consonant, its vowel sign, 
 
 | Rule | Before | After | Why |
 |---|---|---|---|
-| subscript after a space | ಸೂಕ್ಷ ್ಮ, ಸತ್ಕಿ ್ರಯಾ | ಸೂಕ್ಷ್ಮ, ಸತ್ಕ್ರಿಯಾ | A subscript belongs to the consonant before it; a space cannot come between them. |
+| subscript after a space | ಸೂಕ್ಷ ್ಮ | ಸೂಕ್ಷ್ಮ | A subscript belongs to the consonant before it; a space cannot come between them. After a vowel sign, as in ಸತ್ಕಿ ್ರಯಾ, only the space goes, and the checked rule "subscript or ya" reads the rest. |
 | vowel sign after a space | ಸ್ಮ ೃತಿ, ಪಾತಕೈ ಃ | ಸ್ಮೃತಿ, ಪಾತಕೈಃ | A vowel sign, ಂ or ಃ cannot start a word. |
 | subscript tha as * | ನಿಷೆ*, ಶ್ರೇಷೊ*ೀ | ನಿಷ್ಠೆ, ಶ್ರೇಷ್ಠೋ | Nudi's subscript ಠ is ×, which the conversion folded to *. Every * in the vachanas follows ಷ. |
 | ai in 2 parts | ತ್ರೆ ೈಜಗ | ತ್ರೈಜಗ | Nudi's ೈ is ೆ followed by a second mark. |
@@ -22,7 +22,7 @@ Nudi draws a letter from glyphs in visual order: the consonant, its vowel sign, 
 
 ## Rules where the clean texts choose the letter
 
-When a glyph was dropped rather than split, what is left could stand for more than 1 letter. The rule lists the letters the Nudi table allows, and the clean texts of the library (every line with no broken letter) decide: a reading is used only when they attest it at least twice and at least 4 times as often as any other reading. Attested means the repaired word appears in them, or the run of 3 aksharas around the repaired one does; runs of 2 count only when no reading has either.
+When a glyph was dropped rather than split, what is left could stand for more than 1 letter. The rule lists the letters the Nudi table allows, and the clean texts of the library (every line with no broken letter) decide: a reading is used only when they attest it at least twice and at least 4 times as often as any other reading. Whole words decide when any reading is a word in them. Otherwise every run of 3 aksharas that holds a repaired akshara must appear in them, and a reading counts as often as its rarest such run; runs of 2 count only when no reading has a run of 3. So 1 common run cannot carry a reading that makes no word.
 
 | Rule | Before | After | Readings |
 |---|---|---|---|
@@ -38,7 +38,7 @@ When a glyph was dropped rather than split, what is left could stand for more th
 | Mark | Meaning on Wikisource | What the library does |
 |---|---|---|
 | `_` | A line break of the printed edition, typed between words | Becomes a space. |
-| `\` | A line end of the printed edition | Removed. |
+| `\` | A line end of the printed edition | Turned into a space. |
 | `*` | Nudi's subscript ಠ (see above), or a footnote mark at the start or end of a line | Read as ಠ after ಷ; removed at a line's edge. |
 | `` `...' `` and ` ``...'' ` | Quotation marks typed with the grave accent | Set as ‘…’ and “…”. A mark left without its pair is removed. A quote closed inside a word, before its vowel sign, is removed with its opening mark. |
-| `[ ]` | Words the editors of the printed edition added | Kept, and the text's page says so once. A bracket without its pair is removed. |
+| `[ ]` | Letters and words the editors of the printed edition added | Kept, and the text's page says so once. A bracket without its pair is removed. |

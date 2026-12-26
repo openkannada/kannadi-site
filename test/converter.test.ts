@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { ALL_PAGES, type ToolPage } from "../src/content/pages.ts";
 import { CONVERTERS } from "../src/content/converters.ts";
 import { pasted } from "../src/editor/files.ts";
-import { bestLayout, convertLegacy, toNudi } from "../src/editor/kannadi.ts";
+import { bestLayout, convertLegacy, drawsKannadaDigits, syllableStarts, toNudi } from "../src/editor/kannadi.ts";
 import { nudiNotes } from "../src/editor/text.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { CONVERTER_EN } from "../src/i18n/converter.ts";
@@ -15,7 +15,7 @@ import { type BoxConverter, convertBox, convertedEnglish, downloadName, markedHt
 globalThis.Node ??= { TEXT_NODE: 3, ELEMENT_NODE: 1 } as typeof Node;
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
 
-const k: BoxConverter = { convertLegacy, bestLayout, toNudi, pasted, nudiNotes };
+const k: BoxConverter = { convertLegacy, bestLayout, drawsKannadaDigits, syllableStarts, toNudi, pasted, nudiNotes };
 const box = (direction: "to-unicode" | "to-nudi", text: string, html = "") => convertBox(direction, text, k, CONVERTER_EN, "en", { html });
 // The Kannada drafts too, so their samples are checked before they are read.
 const converterPages = ALL_PAGES.filter((p): p is ToolPage & { converter: NonNullable<ToolPage["converter"]> } => p.kind === "tool" && !!p.converter);
@@ -51,6 +51,8 @@ test("text pasted from Word converts by its fonts, so English in another font st
     const html = '<html><body><!--StartFragment--><p><span style="font-family:Nudi 01 e">PÀ£ÀßqÀ</span> <span style="font-family:Arial">Karnataka</span></p><!--EndFragment--></body></html>';
     const byFonts = box("to-unicode", "PÀ£ÀßqÀ Karnataka", html);
     assert.deepEqual([byFonts.text, byFonts.status, byFonts.fonts], ["ಕನ್ನಡ Karnataka", "", true]);
+    const digits = box("to-unicode", "PÀ£ÁðlPÀ 2026", '<html><body><p><font face="Nudi 01 e">PÀ£Á</font><font face="Nudi 01 k">ðlPÀ 2026</font></p></body></html>');
+    assert.equal(digits.text, "ಕರ್ನಾಟಕ ೨೦೨೬", "a word in 2 fonts converts whole, and the k font's digits are Kannada");
     const plain = box("to-unicode", "PÀ£ÀßqÀ £ÁqÀÄ £ÀÄr PÀ£ÀßqÀ Karnataka");
     assert.equal(plain.text, "ಕನ್ನಡ ನಾಡು ನುಡಿ ಕನ್ನಡ ಏಚಿಡಿಟಿಚಿಣಚಿಞಚಿ", "without the fonts, the English converts too");
     assert.equal(plain.status, CONVERTER_EN.english.replace("{word}", "Karnataka"));

@@ -5,12 +5,13 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { writeDocx } from "../src/editor/docx.ts";
-import { MAX_TEXT, NotText, openFile } from "../src/editor/files.ts";
-import { bestLayout, convertLegacy, decodeWindows1252, readPdf, readWord } from "../src/editor/kannadi.ts";
+import { MAX_TEXT, NotText, openFile, openRich } from "../src/editor/files.ts";
+import { bestLayout, convertLegacy, decodeWindows1252, drawsKannadaDigits, readPdf, readWord, syllableStarts } from "../src/editor/kannadi.ts";
 import { initSync as initPdf } from "../src/editor/pdf/kannadi_wasm.js";
-import { layoutSample, notText, PDF_READER_LOAD } from "../src/editor/text.ts";
-import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
+import { layoutSample, legacyFont, notText, PDF_READER_LOAD } from "../src/editor/text.ts";
+import { fontLayout, initSync } from "../src/editor/wasm/kannadi_wasm.js";
 import { readZip, writeZip } from "../src/editor/zip.ts";
+import { FONT_LINES } from "./font-lines.ts";
 import { lockedPdf, noTextPdf, pageObjects, pdfFile, textPdf } from "./pdf-files.ts";
 import { compound, rtfFile, wordDoc } from "./word-files.ts";
 
@@ -19,7 +20,7 @@ initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm
 initPdf({ module: readFileSync(new URL("../src/editor/pdf/kannadi_wasm_bg.wasm", import.meta.url)) });
 
 type Layout = Parameters<typeof convertLegacy>[1]["layout"];
-const io = { convert: (text: string, layout: Layout, kannadaDigits?: boolean) => convertLegacy(text, { layout, kannadaDigits }), bestLayout, decodeWindows1252, readWord, readPdf };
+const io = { convert: (text: string, layout: Layout, kannadaDigits?: boolean) => convertLegacy(text, { layout, kannadaDigits }), bestLayout, decodeWindows1252, drawsKannadaDigits, syllableStarts, readWord, readPdf };
 const NUDI = "PÀ£ÀßqÀ £ÁqÀÄ"; // ಕನ್ನಡ ನಾಡು
 const LINE = "¸ÀPÁðj ¥ÁæxÀ«ÄPÀ ±Á¯ÉUÀ¼À°è ²PÀëPÀjUÉ vÀgÀ¨ÉÃw ¤ÃqÀÄªÀÅzÀÄ.\n";
 const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
@@ -52,8 +53,13 @@ test("the layout of a long text is judged on a sample, in well under a second", 
   assert.ok(performance.now() - started < 1_500, `${Math.round(performance.now() - started)} ms`);
 });
 
+test("a file with 200,000 short lines opens", async () => {
+  const text = "ಕನ್ನಡ\n".repeat(200_000);
+  assert.equal((await openFile(file(text, "words.txt"), io)).text, text);
+});
+
 test("a file with more text than the editor holds is refused before it is converted", async () => {
-  const never = { convert: () => assert.fail("not converted"), bestLayout: () => assert.fail("not judged"), decodeWindows1252, readWord, readPdf };
+  const never = { convert: () => assert.fail("not converted"), bestLayout: () => assert.fail("not judged"), decodeWindows1252, drawsKannadaDigits, syllableStarts, readWord, readPdf };
   const long = LINE.repeat(Math.ceil((MAX_TEXT + 1) / LINE.length));
   await assert.rejects(openFile(file(long, "book.txt"), never), refused("large"));
   await assert.rejects(openFile(file(await writeDocx(long), "book.docx"), never), refused("large"));
@@ -111,6 +117,82 @@ test("text in a legacy font with no table stays as typed, and RTF opens by its c
   for (const name of ["letter.rtf", "letter.txt", "letter.doc"]) {
     assert.equal((await openFile(file(rtf, name), io)).text, "PÜ®Ü°vÜ ಕ", name);
   }
+});
+
+test("the fonts of each layout are the ones the converter knows", () => {
+  const legacyLayout = (family: string) => legacyFont(family, drawsKannadaDigits)?.layout;
+  const names = [
+    "Shree-Kan-0850", "SHREE-KAN-0850 Bold", "Shree_Kan_0850", "SHREE-KAN7-0850", "SHREE_KAN7_0850", "SHREE-KAN7-0850-Bold", "SHREE-KAN7-Shreenidhi-0850",
+    "Kan-EngPraja", "Kan-EngDeepa", "NudiB-Akshar", "NudiB_Akshar", "Nudi B-Akshara", "Nudi 01 e", "Nudi Akshara", "BRH Kannada", "AkrutiKndPadma",
+  ];
+  for (const name of names) {
+    assert.ok(fontLayout(name), name);
+    assert.equal(legacyLayout(name), fontLayout(name), name);
+  }
+  for (const name of ["Shree-Kan-0851", "Shree-Kan-08501", "SHREE-KAN7-0851", "SHREE-DEV7-0850", "Kannada MN", "NudiUni01e", "Shree-Kan-0850 Unicode", "Kan-Eng Unicode"]) {
+    assert.equal(legacyLayout(name), fontLayout(name), name);
+  }
+  assert.equal(legacyLayout("Arial, 'SHREE-KAN7-0850', serif"), "shree-lipi-7");
+});
+
+test("a Word file in each legacy font layout opens converted, whether a run or a style names the font", async () => {
+  const w = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const fonts = (font: string) => `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/></w:rPr>`;
+  for (const { font, layout, typed, kannada } of FONT_LINES) {
+    const text = `<w:t xml:space="preserve">${typed}</w:t>`;
+    const body = `<w:p><w:r>${fonts(font)}${text}</w:r></w:p><w:p><w:pPr><w:pStyle w:val="Old"/></w:pPr><w:r>${text}</w:r></w:p><w:p><w:r>${fonts("Arial")}<w:t>Class 10</w:t></w:r></w:p>`;
+    const docx = await writeZip([
+      ["word/document.xml", `<w:document ${w}><w:body>${body}</w:body></w:document>`],
+      ["word/styles.xml", `<w:styles ${w}><w:style w:type="paragraph" w:styleId="Old"><w:name w:val="Old"/>${fonts(font)}</w:style></w:styles>`],
+    ]);
+    const opened = await openFile(file(docx, "paper.docx"), io);
+    assert.equal(opened.text, `${kannada}\n${kannada}\nClass 10`, font);
+    assert.deepEqual([opened.layouts, opened.unknown], [[layout], []], font);
+  }
+});
+
+/** Text typed in 3 fonts, 2 of which draw Kannada digits at the ASCII digit codes, and what each converts to. */
+const DIGITS: [string, string, string][] = [
+  ["Nudi 01 k", "PÀ£ÀßqÀ 2026 ", "ಕನ್ನಡ ೨೦೨೬ "],
+  ["Nudi 01 e", "PÀ£ÀßqÀ 2026 ", "ಕನ್ನಡ 2026 "],
+  ["Nudi B-Akshara", `${FONT_LINES.find((l) => l.layout === "nudi-b")!.typed} 15`, "ಪಕ್ಷ ಭಾ.ರಾ.ಕಾಂ ೧೫"],
+];
+const DIGITS_TEXT = DIGITS.map(([, , kannada]) => kannada).join("");
+
+test("a Word file gives Kannada digits where its font draws them, as a .doc does", async () => {
+  const run = (font: string, text: string, bold = "") => `<w:r><w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}"/>${bold}</w:rPr><w:t xml:space="preserve">${text}</w:t></w:r>`;
+  const docx = (bold = "") =>
+    writeZip([["word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>${DIGITS.map(([font, typed]) => run(font, typed, bold)).join("")}</w:p></w:body></w:document>`]]);
+  assert.equal((await openFile(file(await docx(), "tender.docx"), io)).text, DIGITS_TEXT);
+  assert.equal((await openRich(file(await docx("<w:b/>"), "tender.docx"), io))!.text, DIGITS_TEXT, "with its bold kept");
+  const doc = wordDoc({ fonts: DIGITS.map(([font]) => font), body: [DIGITS.map(([, text], font) => ({ font, text }))] });
+  assert.equal((await openFile(file(doc, "tender.doc"), io)).text, DIGITS_TEXT);
+});
+
+test("a word split between 2 fonts or by a bold run converts whole, and dates keep their digits", async () => {
+  const cases: [string, [string, string][]][] = [
+    ["ಕರ್ನಾಟಕ", [["Nudi 01 k", "PÀ£Á"], ["Nudi 01 e", "ðlPÀ"]]],
+    ["ಕರ್ನಾಟಕ ರಾಜ್ಯ ೧೨", [["Nudi 01 e", "PÀ£ÁðlP"], ["Nudi 01 k", "À gÁdå 12"]]],
+    ["ಬೆಂಗ", [["Nudi 01 e", "¨É"], ["Nudi 01 k", "0UÀ"]]],
+    ["ಬೆಂಗ", [["Nudi 01 k", "¨É0"], ["Nudi 01 e", "UÀ"]]],
+    ["ಕ ೧೦ಕ", [["Nudi 01 k", "PÀ 10"], ["Nudi 01 e", "PÀ"]]],
+    ["ಕ೦.೫ ಕ", [["Nudi 01 e", "PÀ"], ["Nudi 01 k", "0.5 PÀ"]]],
+    ["ಕ (೦) ಕ", [["Nudi 01 e", "PÀ ("], ["Nudi 01 k", "0) PÀ"]]],
+    ["ಕ:೦೫-೦೩-2026", [["Nudi 01 e", "PÀ:"], ["Nudi 01 k", "05-03-"], ["Nudi 01 e", "2026"]]],
+    ["ಕರ್ನಾಟಕ", [["Nudi 01 e", "PÀ£"], ["Nudi 01 k", "Á"], ["Nudi 01 e", "ðlPÀ"]]],
+  ];
+  const docx = (runs: [string, string][], bold = false) =>
+    writeZip([
+      ["word/document.xml", `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>${runs.map(([font, text], i) => `<w:r><w:rPr><w:rFonts w:ascii="${font}"/>${bold && i % 2 ? "<w:b/>" : ""}</w:rPr><w:t xml:space="preserve">${text}</w:t></w:r>`).join("")}</w:p></w:body></w:document>`],
+    ]);
+  for (const [kannada, runs] of cases) {
+    const what = JSON.stringify(runs);
+    const plain = await openFile(file(await docx(runs), "a.docx"), io);
+    assert.deepEqual([plain.text, plain.unknown], [kannada, []], what);
+    assert.equal((await openRich(file(await docx(runs), "a.docx"), io))!.text, kannada, what);
+  }
+  const bold = (await openRich(file(await docx([["Nudi 01 e", "PÀ£Á"], ["Nudi 01 e", "ðlPÀ"]], true), "a.docx"), io))!;
+  assert.deepEqual([bold.text, bold.spans], ["ಕರ್ನಾಟಕ", [{ start: 5, end: 7, format: { bold: true } }]]);
 });
 
 test("a plain .doc renamed .docx opens as a .doc", async () => {

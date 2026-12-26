@@ -139,7 +139,7 @@ export const EDITOR_KN: EditorStrings = {
     close: "ಮುಚ್ಚು",
   },
   convert: {
-    layouts: { nudi: "ನುಡಿ ಅಥವಾ ಬರಹ", akruti: "ಆಕೃತಿ", "kan-eng": "Kan-Eng", "shree-lipi": "ಶ್ರೀಲಿಪಿ", "nudi-b": "ನುಡಿ ಬಿ-ಅಕ್ಷರ" },
+    layouts: { nudi: "ನುಡಿ ಅಥವಾ ಬರಹ", akruti: "ಆಕೃತಿ", "kan-eng": "Kan-Eng", "shree-lipi": "ಶ್ರೀಲಿಪಿ", "shree-lipi-7": "ಶ್ರೀಲಿಪಿ 7", "nudi-b": "ನುಡಿ ಬಿ-ಅಕ್ಷರ" },
     andFrom: "{first} ಮತ್ತು {second}",
     legacyFont: "ಹಳೆಯ ಫಾಂಟ್",
     report: { one: "{what}: {n} ಚಿಹ್ನೆಯನ್ನು ಪರಿವರ್ತಿಸಲಾಗಿದೆ (ಮೂಲ: {from}).", other: "{what}: {n} ಚಿಹ್ನೆಗಳನ್ನು ಪರಿವರ್ತಿಸಲಾಗಿದೆ (ಮೂಲ: {from})." },

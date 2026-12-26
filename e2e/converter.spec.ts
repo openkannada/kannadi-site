@@ -171,6 +171,13 @@ test("an opened Word file keeps its conversion: the box takes no edits that woul
   await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
 });
 
+test("a Word file gives Kannada digits where its font draws them, and a word in 2 fonts converts whole", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const file = await docx(`<w:p>${run("PÀ£Á", "Nudi 01 e")}${run("ðlPÀ 2026", "Nudi 01 k")}${run(" 2026", "Arial")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "circular.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText("ಕರ್ನಾಟಕ ೨೦೨೬ 2026");
+});
+
 test("text pasted from Word keeps its conversion, and a new paste replaces it", async ({ page }) => {
   await page.goto("/nudi-to-unicode/");
   // Font elements rather than style attributes, which the page's CSP keeps Firefox from copying.

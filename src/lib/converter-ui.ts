@@ -252,14 +252,8 @@ function wire(root: HTMLElement): void {
       say(S.loadFailed);
       return;
     }
-    const io = {
-      bestLayout: m.k.bestLayout,
-      decodeWindows1252: m.k.decodeWindows1252,
-      readWord: m.k.readWord,
-      readPdf: m.k.readPdf,
-    };
     try {
-      const { segments, unread } = await m.files.fileSegments(file, io);
+      const { segments, unread } = await m.files.fileSegments(file, m.k);
       const raw = segments.map((s: Segment) => s.text).join("");
       const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
       take(raw, {

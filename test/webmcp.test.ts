@@ -1,11 +1,14 @@
 // Tests for the WebMCP registry and the editor's tools: npm test
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 
 import * as kannadi from "../src/editor/kannadi.ts";
+import { LAYOUTS } from "../src/editor/text.ts";
 import { editorTools, MAX_TEXT } from "../src/editor/tools.ts";
 import { initSync } from "../src/editor/wasm/kannadi_wasm.js";
+import { EDITOR_STRINGS } from "../src/i18n/editor.ts";
 import { registerWhenIdle, resolveModelContext } from "../src/lib/model-context.ts";
 
 initSync({ module: readFileSync(new URL("../src/editor/wasm/kannadi_wasm_bg.wasm", import.meta.url)) });
@@ -66,6 +69,17 @@ test("tools register when idle, and a tool refused by a throw or a rejection doe
 
 const tools = Object.fromEntries(editorTools(kannadi).map((t) => [t.name, t]));
 
+test("the converter tool takes every layout the page names and the library reads", async () => {
+  const tool = tools.convert_legacy_to_unicode;
+  const layouts = tool.inputSchema.properties.layout.enum.filter((l) => l !== "auto");
+  assert.deepEqual([...layouts].sort(), Object.keys(EDITOR_STRINGS.en.convert.layouts).sort());
+  const kannadiDir = process.env.KANNADI_DIR ?? new URL("../.kannadi", import.meta.url).pathname;
+  const completions = readFileSync(join(kannadiDir, "crates/kannadi-cli/assets/completions/kannadi.bash"), "utf8");
+  const library = completions.match(/--layout\)\s+COMPREPLY=\(\$\(compgen -W "([^"]+)"/)[1].split(" ");
+  assert.deepEqual([...layouts].sort(), library.sort());
+  for (const layout of layouts) assert.equal((await tool.execute({ text: "x", layout })).layout, layout);
+});
+
 test("the 4 editor tools are read-only and describe their input", () => {
   assert.deepEqual(Object.keys(tools), ["convert_legacy_to_unicode", "convert_unicode_to_legacy", "transliterate", "count_aksharas"]);
   for (const t of Object.values(tools)) {
@@ -112,7 +126,7 @@ test("options default as the editor does, and bad input comes back as an error t
   assert.deepEqual(seen, { layout: "auto", kannadaDigits: false, zeroAsAnusvara: true });
   await spy[0].execute({ text: "x", layout: "akruti", kannada_digits: true, zero_as_anusvara: false });
   assert.deepEqual(seen, { layout: "akruti", kannadaDigits: true, zeroAsAnusvara: false });
-  assert.deepEqual(await tools.convert_legacy_to_unicode.execute({ text: "x", layout: "baraha" }), { error: "layout must be one of auto, nudi, akruti" });
+  assert.deepEqual(await tools.convert_legacy_to_unicode.execute({ text: "x", layout: "baraha" }), { error: `layout must be one of auto, ${LAYOUTS.join(", ")}` });
   assert.deepEqual(await tools.convert_legacy_to_unicode.execute({ text: "x", kannada_digits: "yes" }), { error: "kannada_digits must be true or false" });
   assert.deepEqual(await tools.count_aksharas.execute({}), { error: "text must be a string" });
   assert.deepEqual(await tools.count_aksharas.execute({ text: "x".repeat(MAX_TEXT + 1) }), { error: `text is longer than ${MAX_TEXT} characters` });

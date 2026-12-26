@@ -1,7 +1,7 @@
 // Thin wrapper over the WebAssembly bindings: plain values in and out, and
 // every wasm object freed before returning.
 import init, * as wasm from "./wasm/kannadi_wasm.js";
-import { type Converted, type Layout, layoutSample, PDF_READER_LOAD, type Segment } from "./text.ts";
+import { type Converted, fontSegment, type Layout, layoutSample, PDF_READER_LOAD, type Segment } from "./text.ts";
 
 export { init };
 
@@ -44,6 +44,12 @@ export function bestLayout(text: string): Layout {
   return wasm.bestLayout(layoutSample(text)) as Layout;
 }
 
+/** Whether a font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
+export const drawsKannadaDigits = (font: string): boolean => wasm.drawsKannadaDigits(font);
+
+/** Where a syllable or other character starts in legacy text, as UTF-16 offsets. */
+export const syllableStarts = (text: string, layout: Layout): Uint32Array => wasm.syllableStarts(text, layout);
+
 /** True if `text` is already Unicode Kannada, with nothing to convert from `layout` or the layout it reads best in. */
 export function isUnicode(text: string, layout: Layout | "auto" = "auto"): boolean {
   return wasm.isUnicode(text, layout === "auto" ? bestLayout(text) : layout);
@@ -69,6 +75,11 @@ export function convertLegacy(text: string, { kannadaDigits = false, zeroAsAnusv
   return out;
 }
 
+/** The runs a reader of the library gives, as segments: "" is the layout of text to keep. */
+function segmentsOf(texts: string[], layouts: string[], kannadaDigits: Uint8Array): Segment[] {
+  return texts.map((text, i) => fontSegment(text, layouts[i] ? { layout: layouts[i] as Layout, kannadaDigits: !!kannadaDigits[i] } : false));
+}
+
 /**
  * A Word 97-2003 .doc or RTF file as segments: glyph codes in the layout of their legacy font, and text to keep,
  * with a line per paragraph. Throws the reader's error for a file it cannot read.
@@ -77,7 +88,7 @@ export function readWord(bytes: Uint8Array): Segment[] {
   const word = wasm.readWord(bytes);
   try {
     const { texts, layouts, kannadaDigits } = word;
-    return texts.map((text, i) => ({ text, legacy: (layouts[i] || false) as Layout | false, ...(kannadaDigits[i] ? { kannadaDigits: true } : {}) }));
+    return segmentsOf(texts, layouts, kannadaDigits);
   } finally {
     word.free();
   }
@@ -116,7 +127,7 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfText> {
   const pdf = (await pdfWasm()).readPdf(bytes);
   try {
     const { texts, layouts, kannadaDigits } = pdf;
-    const segments = texts.map((text, i) => ({ text, legacy: (layouts[i] || false) as Layout | false, ...(kannadaDigits[i] ? { kannadaDigits: true } : {}) }));
+    const segments = segmentsOf(texts, layouts, kannadaDigits);
     return { segments, unread: pdf.problemPages.length > 0 || pdf.skippedFonts.length > 0 || pdf.unreadableGlyphs > 0 };
   } finally {
     pdf.free();

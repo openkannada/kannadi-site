@@ -349,9 +349,10 @@ async function open(file: File | undefined): Promise<void> {
     editor.focus();
     editor.select(0);
     fileName = file.name.replace(/\.[^.]*$/, "") || S.files.defaultName;
-    const note = "unread" in result && result.unread ? S.files.unread : "";
-    if (result.converted) report(result, fmt(S.convert.opened, { name: file.name }), note);
-    else say([fmt(S.files.nothingToConvert, { name: file.name }), note].filter(Boolean).join(" "));
+    const what = fmt(S.convert.opened, { name: file.name });
+    const note = f.unreadNote(result, S.files);
+    if (result.converted) report(result, what, note);
+    else say(note ? `${what}. ${note}` : fmt(S.files.nothingToConvert, { name: file.name }));
   } catch (e) {
     const kind = (e as { kind?: unknown }).kind;
     if (typeof kind === "string" && Object.hasOwn(S.files.notText, kind)) say(fmt(S.files.notText[kind as keyof typeof S.files.notText], { name: file.name }));
@@ -545,16 +546,21 @@ function paste(html: string, plain: string): Promise<void> {
     insert({ text: plain, unknown: [] });
     return Promise.resolve();
   }
-  return files().then(({ pasted }) => {
+  return files().then(({ pasted, unreadNote }) => {
     const result = pasted(html, plain, io);
     // HTML with nothing to convert keeps its headings, lists and formats on the ProseMirror editor.
+    const note = unreadNote(result, S.files);
     if (pm && html && !result.converted) {
       pm.insertHtml(html);
+      if (note) say(note);
       return;
     }
     const start = insert(result, S.convert.pasted);
-    if (!result.converted) return;
-    say(ui.toastText.textContent ?? "", {
+    if (!result.converted) {
+      if (note) say(note);
+      return;
+    }
+    say([ui.toastText.textContent, note].filter(Boolean).join(" "), {
       label: S.paste.asIs,
       run: () => {
         if (editor.text.slice(start, start + result.text.length) !== result.text) {

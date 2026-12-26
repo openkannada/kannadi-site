@@ -77,7 +77,7 @@ export function convertLegacy(text: string, { kannadaDigits = false, zeroAsAnusv
 
 /** The runs a reader of the library gives, as segments: "" is the layout of text to keep. */
 function segmentsOf(texts: string[], layouts: string[], kannadaDigits: Uint8Array): Segment[] {
-  return texts.map((text, i) => fontSegment(text, layouts[i] ? { layout: layouts[i] as Layout, kannadaDigits: !!kannadaDigits[i] } : false));
+  return texts.map((text, i) => fontSegment(text, layouts[i] ? { name: "", layout: layouts[i] as Layout, kannadaDigits: !!kannadaDigits[i] } : null));
 }
 
 /**

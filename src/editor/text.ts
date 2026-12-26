@@ -13,6 +13,8 @@ export interface Segment {
   legacy: SegmentFont;
   /** The run's format, where the reader keeps formats. */
   format?: RunFormat;
+  /** The font of text to keep, where the document names one. */
+  font?: string;
   /** The run's font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
   kannadaDigits?: boolean;
 }
@@ -73,9 +75,16 @@ export interface Joined {
 }
 
 // Windows-1252 characters above ASCII, where Nudi and Baraha fonts draw glyphs.
-const LEGACY_CHAR = /[¡-ÿŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]/gu;
+const LEGACY_CODES = "¡-ÿŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™";
+const LEGACY_CHAR = new RegExp(`[${LEGACY_CODES}]`, "gu");
 const KANNADA_CHAR = /[ಀ-೿]/gu;
 const NON_SPACE = /\S/gu;
+// Codes side by side, as every few letters of Kannada in an old font are; accented letters seldom touch 2 others.
+const LETTER_CODE = `(?![«»‘’“”‚„‹›–—…•])[${LEGACY_CODES}]`;
+const GLYPH_CODES = new RegExp(`${LETTER_CODE}[${LEGACY_CODES}]+${LETTER_CODE}`, "gu");
+const CODE_LETTER = /[À-ÖØ-öø-ÿ]/;
+// Makers of old Kannada fonts, whose other fonts have no table; Shree Devanagari 714 comes with macOS and is Unicode.
+const OLD_MAKER = /^(shree|akruti)(?!.*uni)(?! ?devanagari)/i;
 // Unicode fonts of the same makers carry "Uni" in their names, such as NudiUni01e.
 const UNICODE_FONT = /uni/i;
 // Legacy font families and their layouts.
@@ -114,29 +123,67 @@ export function convertPlan(text: string, isUnicode: (line: string) => boolean):
   return lines.length > 0 && lines.every(isUnicode) ? "unicode" : "convert";
 }
 
-/** A legacy font a document sets, by the parts of it that change how its text converts. */
-export interface LegacyFont {
-  layout: Layout;
+/** A font a document sets, by its name and the parts of it that change how its text converts. */
+export interface DocFont {
+  name: string;
+  /** Null for a font the converter has no table for, whose text is kept. */
+  layout: Layout | null;
   kannadaDigits: boolean;
 }
 
 /** Whether a font draws Kannada digits at the ASCII digit codes, as the converter knows them by name. */
 export type DrawsKannadaDigits = (font: string) => boolean;
 
-/** The first legacy font in a font-family list, or null. */
-export function legacyFont(family: unknown, drawsKannadaDigits: DrawsKannadaDigits): LegacyFont | null {
-  if (typeof family !== "string") return null;
-  for (const f of family.split(",")) {
-    if (UNICODE_FONT.test(f)) continue;
-    const found = LEGACY_FONTS.find(([pattern]) => pattern.test(f.trim()));
-    if (found) return { layout: found[1], kannadaDigits: drawsKannadaDigits(f) };
+/** Whether a font is known to hold glyph codes, with or without a table. */
+export const isOldFont = ({ name, layout }: Pick<DocFont, "name" | "layout">): boolean => layout !== null || OLD_MAKER.test(name);
+
+/** What a page may give in place of a font's name. */
+const NOT_A_NAME = /^(var\(.*|-.*|inherit|initial|unset|revert(-layer)?|(ui-)?(sans-)?serif|(ui-)?monospace|cursive|fantasy|system-ui)$/i;
+
+/** The font a font-family list stands for: its first with a layout, or else its first, "" when that is not a name; null for an empty list. */
+export function docFont(family: string | null | undefined, drawsKannadaDigits: DrawsKannadaDigits): DocFont | null {
+  const list = (family ?? "").split(",").map((f) => f.replace(/!\s*important\s*$/i, "").replace(/^[\s'"]+|[\s'"]+$/g, "")).filter(Boolean);
+  for (const name of list) {
+    if (UNICODE_FONT.test(name)) continue;
+    const found = LEGACY_FONTS.find(([pattern]) => pattern.test(name));
+    if (found) return { name, layout: found[1], kannadaDigits: drawsKannadaDigits(name) };
   }
-  return null;
+  return list[0] ? { name: NOT_A_NAME.test(list[0]) ? "" : list[0], layout: null, kannadaDigits: false } : null;
 }
 
-/** Text set in a legacy font, or text to keep when the font is false. */
-export function fontSegment(text: string, font: LegacyFont | false): Segment {
-  return { text, legacy: font && font.layout, ...(font && font.kannadaDigits ? { kannadaDigits: true } : {}) };
+/** Text set in a font: glyph codes to convert when the font has a layout, and text to keep otherwise. */
+export function fontSegment(text: string, font: DocFont | null): Segment {
+  if (!font?.layout) return { text, legacy: false, ...(font?.name ? { font: font.name } : {}) };
+  return { text, legacy: font.layout, ...(font.kannadaDigits ? { kannadaDigits: true } : {}) };
+}
+
+/**
+ * The fonts whose text is kept though it reads as the glyph codes of an old font, the one with the most such text
+ * first. A font the document does not name is "".
+ */
+export function unreadFonts(segments: Segment[]): string[] {
+  // Word splits a line into runs at any letter, so a line in 1 font is judged whole.
+  const lines: { font: string; text: string }[] = [];
+  let last: string | null = null;
+  for (const { font = "", text, legacy } of segments) {
+    if (!legacy && font === last) lines.at(-1)!.text += text;
+    else if (!legacy) lines.push({ font, text });
+    last = legacy ? null : font;
+  }
+  const codes = new Map<string, string>();
+  for (const { font, text } of lines) {
+    for (const l of text.split("\n")) if (looksLegacy(l) && CODE_LETTER.test(l)) codes.set(font, (codes.get(font) ?? "") + (l.match(GLYPH_CODES) ?? []).join(""));
+  }
+  return [...codes]
+    .filter(([font, c]) => OLD_MAKER.test(font) || readsAsGlyphs(c))
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([font]) => font);
+}
+
+/** Whether codes that stand side by side are of enough kinds, 2 of them letters, to be Kannada and not words such as "ação". */
+function readsAsGlyphs(codes: string): boolean {
+  const kinds = [...new Set(codes.toLowerCase())];
+  return kinds.length >= 4 && kinds.filter((c) => CODE_LETTER.test(c)).length >= 2;
 }
 
 /** Whether 2 segments convert the same way. */

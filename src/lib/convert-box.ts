@@ -25,9 +25,10 @@ export interface BoxResult {
 
 /** The first word of the input that reads as English and did not come through the conversion as it was. */
 export function convertedEnglish(input: string, result: string): string | null {
-  // Nudi and Baraha text puts a character above ASCII in nearly every word, so 4 plain letters, or 3 capitals, are English.
+  // Nudi and Baraha text puts a character above ASCII in nearly every word, so 4 plain letters, or 3 capitals, are English;
+  // the exception is a vowel with the anusvara and ಕಿ or ಗಿ, as in ಅಂಕಿ (CAQ) and ಅಂಗಿ (CAV).
   const kept = new Set(result.split(/[^A-Za-z]+/));
-  for (const word of input.split(/[\s.,;:!?()"'\-]+/)) if (/^([A-Za-z][a-z]{3,}|[A-Z]{3,})$/.test(word) && !kept.has(word)) return word;
+  for (const word of input.split(/[\s.,;:!?()"'\-]+/)) if (/^([A-Za-z][a-z]{3,}|(?![C-O]A[JQV]A?$)[A-Z]{3,})$/.test(word) && !kept.has(word)) return word;
   return null;
 }
 

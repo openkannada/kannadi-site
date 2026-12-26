@@ -91,7 +91,11 @@ async function pasteInto(page: Page, plain: string, html = ""): Promise<void> {
       data.setData("text/plain", plain);
       if (html) data.setData("text/html", html);
       const go = el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
-      if (go) document.execCommand("insertText", false, plain);
+      // The browser's own paste puts the text in at once, and puts nothing in for a picture.
+      if (go && plain) {
+        el.setRangeText(plain, el.selectionStart, el.selectionEnd, "end");
+        el.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true }));
+      }
     },
     { plain, html },
   );
@@ -257,4 +261,56 @@ test("Copy with nothing to copy leaves the clipboard alone", async ({ page }) =>
   await act(page, "copy");
   await expect(status(page)).not.toHaveText(CONVERTER_EN.copied);
   expect(await copied(page)).toEqual([]);
+});
+
+test("a 4,000-line Word paste converts in a few seconds, and undo takes it back", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const lines = Array.from({ length: 4000 }, (_, i) => `PÀ£ÀßqÀ ${i + 1} Karnataka`);
+  const html = `<html><body>${lines.map((_, i) => `<p><font face="Nudi 01 e">PÀ£ÀßqÀ ${i + 1}</font><font face="Arial"> Karnataka</font></p>`).join("")}</body></html>`;
+  const started = Date.now();
+  await pasteInto(page, lines.join("\n"), html);
+  await expect(output(page)).toContainText("ಕನ್ನಡ 4000 Karnataka", { timeout: 30_000 });
+  // It took 0.4 s before the page made Word pastes undoable, and 29.5 s with the browser's slow editing command.
+  expect(Date.now() - started).toBeLessThan(8_000);
+  await expectLocked(page, true);
+  const undoing = Date.now();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI, { timeout: 30_000 });
+  expect(Date.now() - undoing).toBeLessThan(8_000);
+  await expect(output(page)).toHaveText(UNICODE);
+  await expectLocked(page, false);
+});
+
+test("the Paste button takes 4,000 lines in a few seconds, and undo takes them back", async ({ page }) => {
+  test.setTimeout(90_000);
+  const long = Array.from({ length: 4000 }, (_, i) => `PÀ£ÀßqÀ ${i + 1}`).join("\n");
+  await fakeClipboard(page, { plain: long, html: "" });
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  const started = Date.now();
+  await act(page, "paste");
+  await expect(output(page)).toContainText("ಕನ್ನಡ 4000", { timeout: 30_000 });
+  // The browser's editing command takes 11 s for 4,000 lines in Chromium and 16 s in WebKit.
+  expect(Date.now() - started).toBeLessThan(8_000);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue(NUDI, { timeout: 30_000 });
+});
+
+test("pasting a picture leaves the text as it is", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(el.value.length, el.value.length));
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => {
+    const data = new DataTransfer();
+    data.setData("text/html", '<img src="data:image/png;base64,iVBORw0KGgo=" alt="">');
+    data.items.add(new File([new Uint8Array([137, 80, 78, 71])], "picture.png", { type: "image/png" }));
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
 });

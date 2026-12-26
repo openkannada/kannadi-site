@@ -106,7 +106,8 @@ function wire(root: HTMLElement): void {
     input.readOnly = false;
     input.focus();
     if (whole) input.select();
-    if (!document.execCommand(text ? "insertText" : "delete", false, text)) {
+    // The browser's own editing command is undoable but slow on long text, so long text goes in directly; undo is ours.
+    if (text.length > LONG || input.value.length > LONG || !document.execCommand(text ? "insertText" : "delete", false, text)) {
       input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
       input.dispatchEvent(new Event("input"));
     }
@@ -129,19 +130,31 @@ function wire(root: HTMLElement): void {
     put(before, true);
   });
 
+  /** The text before a paste the browser makes itself, so undo still works once the paste locks the box. */
+  let pasting: string | null = null;
+
   input.addEventListener("paste", (event) => {
     const data = event.clipboardData;
-    clip = { html: data?.getData("text/html") ?? "", plain: data?.getData("text/plain") ?? "" };
-    // A box that converted by its fonts takes a paste as new text in place of the old; a paste with fonts can lock the
-    // box, where the browser's own undo does nothing, so both go in as edits the page can undo.
-    if (input.readOnly || clip.html) {
+    const plain = data?.getData("text/plain") ?? "";
+    // A picture or a file has no text to convert, and the box keeps what it has.
+    if (!plain) return;
+    clip = { html: data?.getData("text/html") ?? "", plain };
+    // A box that converted by its fonts takes a paste as new text in place of the old.
+    if (input.readOnly) {
       event.preventDefault();
       opened = null;
-      replace(clip.plain, input.readOnly);
+      replace(plain);
+    } else {
+      pasting = input.value;
+      setTimeout(() => (pasting = null));
     }
   });
   input.addEventListener("input", () => {
     if (!replacing) replaced = null;
+    if (pasting !== null) {
+      replaced = { before: pasting, after: input.value };
+      pasting = null;
+    }
     pristine = false;
     opened = null;
     soon();

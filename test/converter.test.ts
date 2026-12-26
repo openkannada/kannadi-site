@@ -91,6 +91,9 @@ test("English shows as a word of 4 or more plain letters that did not come throu
 test("English shows as 3 or more capitals too, which real Nudi text never has as a whole word", () => {
   assert.equal(convertedEnglish("PÀ£ÀßqÀ KARNATAKA", "ಕನ್ನಡ ಏಎಖಓಎಖಎಏಎ"), "KARNATAKA");
   assert.equal(convertedEnglish("PÀ£ÀßqÀ PDF", "ಕನ್ನಡ ಠಊಈ"), "PDF");
+  assert.equal(convertedEnglish("GST", "ಗ್ಸ್ತ"), "GST");
+  // A vowel with the anusvara and ಕಿ or ಗಿ is all capitals in Nudi: ಅಂಕಿ, ಅಂಗಿ, ಎಂಎ and ಎಂಎಂ.
+  assert.equal(convertedEnglish("CAQ CA±ÀUÀ¼ÀÄ CAV JAJ JAJA", "ಅಂಕಿ ಅಂಶಗಳು ಅಂಗಿ ಎಂಎ ಎಂಎಂ"), null);
   // 207 lines typed on Karnataka government pages in 2002, from the library's corpus.
   const kannadi = process.env.KANNADI_DIR ?? new URL("../.kannadi", import.meta.url).pathname;
   const corpus = readFileSync(`${kannadi}/corpus/nudi-2002.tsv`, "utf8").split("\n").filter((l) => l && !l.startsWith("#"));

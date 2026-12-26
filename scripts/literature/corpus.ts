@@ -7,7 +7,7 @@ import { AUTHORS, authorFor, authorById, isPublicDomain, type Author } from "../
 import { SOURCES } from "../../src/content/literature/sources.ts";
 import type { Kind, Text, Verse } from "../../src/content/literature/types.ts";
 import type { RawPage } from "./fetch.ts";
-import { Attested, type Letters, type Repair, brokenAt, checked, isBroken, isClean, marks, sure } from "./repair.ts";
+import { Attested, type Letters, type Repair, brokenAt, checked, isClean, marks, sure } from "./repair.ts";
 import { links, param, plain, poemBlocks, stanzas } from "./wikitext.ts";
 
 export const DATA = "data/literature";

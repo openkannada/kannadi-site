@@ -89,6 +89,7 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   .conv-head {
     display: flex;
     min-height: 2.5rem;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
@@ -100,6 +101,9 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   }
   .conv-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
     gap: 0.25rem;
   }
   .conv-btn {
@@ -110,6 +114,18 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   .conv-btn :global(.icon) {
     width: 1.125rem;
     height: 1.125rem;
+  }
+  /* On a phone the label and buttons sit closer, and the wider Kannada button names drop their icons, to keep 1 line. */
+  @media (max-width: 26rem) {
+    .conv-label {
+      padding-inline: 0.25rem;
+    }
+    .conv-btn {
+      padding-inline: 0.375rem;
+    }
+    .conv-btn:not(.conv-icon):lang(kn) :global(.icon) {
+      display: none;
+    }
   }
   .conv-icon {
     width: 2.25rem;

@@ -46,7 +46,7 @@ test("a practice page is its own app, with its own features and no claim to the 
 });
 
 test("/editor/ is named for what people search, and the home page links to it by name", () => {
-  for (const want of ["Kannada editor", "Nudi to Unicode"]) assert.ok(EDITOR.title.includes(want), `the editor title lacks ${want}`);
+  assert.ok(EDITOR.title.includes("Kannada editor"), "the editor title lacks Kannada editor");
   assert.ok(EDITOR.description.includes("online Kannada editor"));
   assert.equal(HOME_COPY.en.paste.open, "Open the Kannada editor", "the home button names the editor");
   assert.equal(HOME_COPY.en.tools.items.find((t) => t.slug === "editor")!.name, "Kannada editor");
@@ -56,7 +56,7 @@ test("the editor moved to /editor/ as it was, and the home page is Open Kannada'
   assert.equal(HOME.slug, "");
   assert.equal(HOME.kind, "home");
   assert.equal(HOME.h1, "Kannada should be as easy to use on a computer as English.");
-  assert.equal(EDITOR.title, "Kannada editor online: type Kannada, convert Nudi to Unicode");
+  assert.equal(EDITOR.title, "Kannada editor online: type, convert and save Kannada as Word");
   assert.equal(EDITOR.h1, "Kannada editor and converter");
   assert.equal(EDITOR.faq.length, 9);
   assert.ok(EDITOR.faq.some((f) => f.q === "How does spell check work?" && f.a.includes("Open Database License 1.0") && f.a.includes("CC BY 4.0")), "the editor page credits the speller's data");
@@ -321,7 +321,7 @@ test("every Kannada page has an English twin that names it back, and waits for a
   const drafts = published(ALL_PAGES, true);
   assert.deepEqual(twinProblems(drafts), []);
   const kn = drafts.filter((p) => p.lang === "kn");
-  assert.deepEqual(kn.map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
+  assert.deepEqual(kn.map((p) => p.slug), ["kn/nudi-to-unicode", "kn/unicode-to-nudi", "kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
   for (const p of drafts.filter((p) => p.needsReview)) assert.equal(p.lang, "kn", `only Kannada drafts wait for a review: ${p.slug}`);
   const links = alternates(drafts.find((p) => p.slug === "about"), drafts, siteUrl("https://example.org/"));
   assert.deepEqual(links, [
@@ -336,6 +336,7 @@ test("Lighthouse checks only pages that are built", () => {
   const urls = JSON.parse(readFileSync(new URL("../lighthouserc.json", import.meta.url), "utf8")).ci.collect.url;
   const built = new Set(PAGES.map((p) => (p.slug ? `/${p.slug}/` : "/")));
   for (const u of urls) assert.ok(built.has(u), `${u} is not built`);
+  assert.ok(urls.includes("/ottakshara/"), "the longest table of letters");
 });
 
 test("pages that wait for a native reader stay out of the build, and so do links to them", async () => {
@@ -353,7 +354,7 @@ test("pages that wait for a native reader stay out of the build, and so do links
 test("the Kannada pages are published, with their twins", () => {
   assert.deepEqual(PAGES.filter((p) => p.needsReview), []);
   assert.deepEqual(PAGES.filter((p) => p.lang === "kn").map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand"]);
-  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
+  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/nudi-to-unicode", "kn/unicode-to-nudi", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
   assert.equal(PAGES.find((p) => p.slug === "about").twin, "kn/about");
 });
 

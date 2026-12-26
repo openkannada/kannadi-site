@@ -273,6 +273,18 @@ const themeLabels = JSON.stringify({ ...T.theme });
       padding-inline: 0.5rem;
     }
   }
+  /* Below 360px, or on a phone zoomed in, the name is smaller too. */
+  @media (max-width: 359.98px) {
+    .brand {
+      gap: 0.375rem;
+    }
+    .brand-name {
+      font-size: 0.875rem;
+    }
+    .lang-switch {
+      padding-inline: 0.25rem;
+    }
+  }
 
   #theme :global(svg) {
     display: none;
@@ -289,7 +301,10 @@ const themeLabels = JSON.stringify({ ...T.theme });
   #nav-all { position-anchor: --nav-all; }
   .nav-menu {
     position-area: bottom span-left;
+    max-height: calc(100dvh - 5rem);
     margin-top: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .nav-more {
     grid-template-columns: repeat(4, minmax(0, 12rem));
@@ -303,8 +318,6 @@ const themeLabels = JSON.stringify({ ...T.theme });
   }
   .nav-sheet {
     width: min(22rem, calc(100vw - 2rem));
-    max-height: calc(100dvh - 5rem);
-    overflow-y: auto;
   }
   .nav-menu [aria-current] {
     font-weight: 600;

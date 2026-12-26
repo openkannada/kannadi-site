@@ -419,6 +419,28 @@
   .tool-mark {
     font-weight: 650 !important;
   }
+  :is(.wrap-page, .wrap-wide, .wrap-column, .wrap-prose) {
+    max-width: none;
+    padding-inline: 0;
+  }
+  .library {
+    padding-bottom: 0 !important;
+  }
+  /* Paper keeps the name and the words. A closed question would print without its answer, and a chart has its own PDF. */
+  body::before,
+  .site-header > :not(.brand),
+  .site-footer,
+  .page-top,
+  .chart-link,
+  .chart,
+  [data-share],
+  .neighbors,
+  .pager,
+  .search-link,
+  .faq details:not([open]),
+  section:has(> .faq):not(:has(details[open])) {
+    display: none !important;
+  }
 }
 
 /* A page heading with its illustration beside it: on wide screens for tool pages, from tablets elsewhere.

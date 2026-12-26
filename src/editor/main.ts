@@ -17,7 +17,8 @@ import modelUrl from "./typing/kn.typing.gz?url";
 import { SpellerStopped, Spelling, workerBackend } from "./spell.ts";
 import { SuggestStrip } from "./strip.ts";
 import { View } from "./view.ts";
-import type { Plural } from "../i18n/core.ts";
+import { pageLang, type Plural } from "../i18n/core.ts";
+import { blanks, LETTER_TEMPLATES } from "../content/letter-templates.ts";
 import { count, type EditorStrings, fmt, nodes, num, pick, S } from "./strings.ts";
 import { convertPlan, countWords, type Layout, looksLegacy, nudiNotes, type TypingMode } from "./text.ts";
 import { recognitionClass, Voice } from "./voice.ts";
@@ -133,7 +134,7 @@ ui.toast.addEventListener("focusout", () => {
 const convert = (text: string, layout: Layout | "auto" = "auto", kannadaDigits = false) =>
   kannadi.convertLegacy(text, { zeroAsAnusvara: settings.zero, kannadaDigits: settings.digits || kannadaDigits, layout });
 
-const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, readWord: kannadi.readWord, readPdf: kannadi.readPdf };
+const io = { convert, bestLayout: kannadi.bestLayout, decodeWindows1252: kannadi.decodeWindows1252, drawsKannadaDigits: kannadi.drawsKannadaDigits, syllableStarts: kannadi.syllableStarts, readWord: kannadi.readWord, readPdf: kannadi.readPdf };
 
 function layoutNames(layouts: Layout[] = []): string {
   const names = layouts.map((l) => S.convert.layouts[l] ?? l);
@@ -287,6 +288,8 @@ function showCount(el: HTMLElement, n: number, forms: Plural): void {
 
 function update(text: string): void {
   ui.welcome.hidden = text.length > 0;
+  // Printing shows the document alone only when it has text; an empty editor prints the page.
+  document.documentElement.toggleAttribute("data-print-doc", /\S/.test(text));
   showCount(ui.chars, text.length, S.counts.characters);
   clearTimeout(countTimer);
   countTimer = setTimeout(() => {
@@ -348,9 +351,10 @@ async function open(file: File | undefined): Promise<void> {
     editor.focus();
     editor.select(0);
     fileName = file.name.replace(/\.[^.]*$/, "") || S.files.defaultName;
-    const note = "unread" in result && result.unread ? S.files.unread : "";
-    if (result.converted) report(result, fmt(S.convert.opened, { name: file.name }), note);
-    else say([fmt(S.files.nothingToConvert, { name: file.name }), note].filter(Boolean).join(" "));
+    const what = fmt(S.convert.opened, { name: file.name });
+    const note = f.unreadNote(result, S.files);
+    if (result.converted) report(result, what, note);
+    else say(note ? `${what}. ${note}` : fmt(S.files.nothingToConvert, { name: file.name }));
   } catch (e) {
     const kind = (e as { kind?: unknown }).kind;
     if (typeof kind === "string" && Object.hasOwn(S.files.notText, kind)) say(fmt(S.files.notText[kind as keyof typeof S.files.notText], { name: file.name }));
@@ -486,6 +490,12 @@ const ACTIONS: Record<string, () => void> = {
   normalize: () => transform(kannadi.normalize, S.edit.normalize),
   modernize: () => transform(kannadi.modernize, S.edit.modernize),
   new: () => void newDocument(),
+  templates: () => byId<HTMLDialogElement>("templates").showModal(),
+  print: () => {
+    issues.flush();
+    say(S.save.pdfHint);
+    print();
+  },
   shortcuts: () => ui.shortcuts.showModal(),
   copy: () => {
     issues.flush();
@@ -538,16 +548,21 @@ function paste(html: string, plain: string): Promise<void> {
     insert({ text: plain, unknown: [] });
     return Promise.resolve();
   }
-  return files().then(({ pasted }) => {
+  return files().then(({ pasted, unreadNote }) => {
     const result = pasted(html, plain, io);
     // HTML with nothing to convert keeps its headings, lists and formats on the ProseMirror editor.
+    const note = unreadNote(result, S.files);
     if (pm && html && !result.converted) {
       pm.insertHtml(html);
+      if (note) say(note);
       return;
     }
     const start = insert(result, S.convert.pasted);
-    if (!result.converted) return;
-    say(ui.toastText.textContent ?? "", {
+    if (!result.converted) {
+      if (note) say(note);
+      return;
+    }
+    say([ui.toastText.textContent, note].filter(Boolean).join(" "), {
       label: S.paste.asIs,
       run: () => {
         if (editor.text.slice(start, start + result.text.length) !== result.text) {
@@ -674,6 +689,13 @@ function wire(): void {
     issues.addUnknown(result.unknown);
     fileName = S.files.sampleName;
     say(S.convert.sample);
+  });
+  const templates = byId<HTMLDialogElement>("templates");
+  // The dialog gives focus back to the menu as it closes, so the letter opens after that.
+  templates.addEventListener("close", () => {
+    const id = templates.returnValue;
+    templates.returnValue = "";
+    if (id) void useTemplate(id);
   });
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
     b.addEventListener("click", () => {
@@ -814,6 +836,39 @@ async function newDocument(): Promise<void> {
   }
   editor.focus();
   say(keeps ? S.edit.newDocumentKept : S.edit.newDocument);
+}
+
+/** Asks before a letter takes the place of typed text; Escape keeps the text. */
+function askReplace(name: string): Promise<boolean> {
+  const dialog = byId<HTMLDialogElement>("template-replace");
+  byId("template-replace-question").textContent = fmt(S.templates.replace, { name });
+  dialog.returnValue = "";
+  dialog.showModal();
+  return new Promise((resolve) => dialog.addEventListener("close", () => resolve(dialog.returnValue === "replace"), { once: true }));
+}
+
+/**
+ * A letter template, with its first blank selected for typing over. Over typed text it asks first; where documents
+ * are kept the text stays among the recent ones, and elsewhere the letter replaces it as 1 step that undo takes back.
+ */
+async function useTemplate(id: string): Promise<void> {
+  const letter = LETTER_TEMPLATES.find((l) => l.id === id);
+  if (!letter) return;
+  const name = letter.name[pageLang()];
+  const typed = /\S/.test(editor.text);
+  if (typed && !(await askReplace(name))) {
+    editor.focus();
+    return;
+  }
+  const keeps = typed && (await docs.recent()) !== null;
+  if (keeps) await newDocument();
+  else clearMarks();
+  editor.setText(letter.text);
+  const [first] = blanks(letter.text);
+  if (first) editor.select(first.start, first.end);
+  fileName = letter.file;
+  editor.focus();
+  say(fmt(typed && !keeps ? S.templates.usedUndo : S.templates.used, { name }));
 }
 
 /** Find and replace, on the ProseMirror editor: a bar that stays open while the text is edited. */

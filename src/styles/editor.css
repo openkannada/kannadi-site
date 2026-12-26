@@ -140,6 +140,32 @@
   @apply hidden font-medium lg:inline;
 }
 
+/* Phones: a tighter toolbar, so Save stays on the screen beside the problem count. */
+@media (max-width: 27.99rem) {
+  .dock {
+    padding: 0 0.25rem;
+  }
+  .toolbar {
+    @apply gap-0 p-1;
+  }
+  .toolbar .divider,
+  .toolbar .chip-dot {
+    @apply hidden;
+  }
+  .toolbar .seg label {
+    @apply min-w-8 px-1.5;
+  }
+  .toolbar .chip {
+    @apply min-w-8 justify-center px-1.5;
+  }
+}
+@media (max-width: 24rem) {
+  .toolbar .btn-icon,
+  .toolbar .btn-primary {
+    @apply size-9 px-0;
+  }
+}
+
 /* The writing surface. */
 .sheet {
   @apply relative rounded-[1.75rem] border border-border bg-card px-5 pt-14 pb-16 sm:px-12 sm:pt-16;
@@ -518,6 +544,63 @@ body.dragging .drop-hint {
   background: oklch(0.2 0.03 268 / 0.25);
   backdrop-filter: blur(2px);
 }
+.templates {
+  @apply my-4 grid gap-2;
+}
+.template {
+  @apply flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-xl border border-border px-4 py-3 text-start;
+}
+.template:hover,
+.template:focus-visible {
+  @apply bg-accent;
+}
+.template span {
+  @apply text-sm text-muted-foreground;
+}
+.template-source {
+  @apply mt-1 ms-4 inline-block text-xs text-muted-foreground;
+}
+/* At least 24 px high, so a tap meant for the link does not land on the letter above it. */
+a.template-source {
+  @apply inline-flex min-h-6 items-center underline underline-offset-2;
+}
+
+/* Printing a document with text, as Save as PDF does, prints that text alone, from the top of the first page; an empty editor prints the page. */
+@media print {
+  :root[data-print-doc] body *:not(:has(.doc), .doc, .doc *) {
+    display: none !important;
+  }
+  :root[data-print-doc],
+  :root[data-print-doc] *:has(.doc) {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  :root[data-print-doc] .doc {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #000;
+    font-size: 12pt;
+    line-height: 1.7;
+  }
+  ::highlight(unknown),
+  ::highlight(malformed),
+  ::highlight(typo),
+  ::highlight(spelling),
+  ::highlight(composing) {
+    background-color: transparent;
+    text-decoration: none;
+  }
+}
+
 .keys {
   @apply my-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm;
 }

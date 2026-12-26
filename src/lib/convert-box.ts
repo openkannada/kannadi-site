@@ -1,16 +1,17 @@
 // What a converter page's boxes show for a text: the result, the offsets to mark in it, and the line under them.
 // Kept apart from the page script so tests can run it with the real converter.
 import type { ConverterBoxes } from "../content/pages.ts";
+import type { TextConverter, Unread } from "../editor/files.ts";
 import type { Convert, Converted, Joined, Layout } from "../editor/text.ts";
 import { fmt, type Lang, plural } from "../i18n/core.ts";
 import type { ConverterStrings } from "../i18n/converter.ts";
 
 /** The parts of the converter and the file reader the boxes use. */
-export interface BoxConverter {
+export interface BoxConverter extends Omit<TextConverter, "convert"> {
   convertLegacy(text: string, options: { layout: Layout | "auto"; kannadaDigits?: boolean }): Converted;
-  bestLayout(text: string): Layout;
   toNudi(text: string): { text: string; unencodable: number[]; malformed: number[] };
-  pasted(html: string, plain: string, io: { convert: Convert; bestLayout: (text: string) => Layout }): Joined;
+  pasted(html: string, plain: string, io: TextConverter): Joined & Unread;
+  unreadNote(unread: Unread): string;
   nudiNotes(unencodable: number, malformed: number): string;
 }
 
@@ -42,14 +43,14 @@ export function convertBox(
   k: BoxConverter,
   S: ConverterStrings,
   lang: Lang,
-  { html = "", opened }: { html?: string; opened?: Joined } = {},
+  { html = "", opened }: { html?: string; opened?: Joined & Unread } = {},
 ): BoxResult {
   if (direction === "to-nudi") {
     const encoded = k.toNudi(text);
     return { text: encoded.text, unknown: [], status: k.nudiNotes(encoded.unencodable.length, encoded.malformed.length / 2), fonts: false };
   }
   const convert: Convert = (t, layout, kannadaDigits = false) => k.convertLegacy(t, { layout, kannadaDigits });
-  const io = { convert, bestLayout: k.bestLayout };
+  const io = { ...k, convert };
   const joined = opened ?? k.pasted(html, text, io);
   // A text file, or a paste whose fonts change nothing, converts as plain text would, so it stays editable and gets the English note.
   const fonts = (!!opened || html !== "") && joined.text !== k.pasted("", text, io).text;
@@ -57,8 +58,10 @@ export function convertBox(
   const kannada = /[\u0C80-\u0CFF]/.test(text);
   // Nudi glyph codes among more English than the converter takes for Nudi text: nothing converts, so say why.
   const leftAsIs = !fonts && joined.converted === 0 && !kannada && (text.match(/[\u00A1-\u00FF]/g)?.length ?? 0) >= 2;
+  const note = k.unreadNote(joined);
   const status = [
-    joined.unknown.length ? plural(joined.unknown.length, S.marked, lang) : joined.converted === 0 && kannada ? S.unicode : leftAsIs ? S.mixed : "",
+    note,
+    joined.unknown.length ? plural(joined.unknown.length, S.marked, lang) : joined.converted === 0 && kannada ? S.unicode : leftAsIs && !note ? S.mixed : "",
     english ? fmt(S.english, { word: english }) : "",
   ]
     .filter(Boolean)

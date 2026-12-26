@@ -4,20 +4,24 @@
 import type { ConverterBoxes } from "../content/pages.ts";
 import { pagePath } from "../content/site.ts";
 import { CONVERTER_STRINGS } from "../i18n/converter.ts";
-import { fmt } from "../i18n/core.ts";
+import { fmt, type Lang } from "../i18n/core.ts";
+import { EDITOR_STRINGS } from "../i18n/editor.ts";
 import { href } from "../lib/paths.ts";
 import Icon from "./Icon.astro";
 
 interface Props {
   boxes: ConverterBoxes;
-  lang?: "en";
+  lang?: Lang;
 }
 const { boxes, lang = "en" } = Astro.props;
 const S = CONVERTER_STRINGS[lang];
+// The editor's file and Nudi messages, which the script reads in place of English on a Kannada page.
+const { files, nudi } = EDITOR_STRINGS[lang];
+const editorStrings = lang === "en" ? undefined : JSON.stringify({ files, nudi });
 const toUnicode = boxes.direction === "to-unicode";
 const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
 ---
-<section class="conv wrap-column" data-direction={boxes.direction} data-strings={JSON.stringify(S)} aria-label={`${boxes.from} to ${boxes.to}`} data-md-skip>
+<section class="conv wrap-column" data-direction={boxes.direction} data-strings={JSON.stringify(S)} data-ui-strings={editorStrings} aria-label={fmt(S.reverse, { from: boxes.from, to: boxes.to })} data-md-skip>
   <div class="conv-sheet">
     <div class="conv-pane">
       <div class="conv-head">
@@ -53,8 +57,9 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   </div>
   <div class="conv-foot">
     <p class="conv-status" aria-live="polite"></p>
-    <a class="btn btn-quiet conv-editor" href={href(pagePath("editor"))}><Icon name="edit" />{S.editor}</a>
+    <a class="btn btn-quiet conv-editor" href={href(pagePath(lang === "en" ? "editor" : lang))}><Icon name="edit" />{S.editor}</a>
   </div>
+  <p class="conv-measured">{boxes.measured.text} <a href={boxes.measured.method}>{S.method}</a></p>
 </section>
 
 <script>
@@ -70,9 +75,11 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     background: var(--card);
     box-shadow: var(--shadow-sheet);
   }
+  /* Side by side, the 2 panes share rows, so the boxes line up however their button rows wrap. */
   @media (min-width: 48rem) {
     .conv-sheet {
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-rows: auto auto auto;
       gap: 0.5rem;
       padding: 1rem;
     }
@@ -83,9 +90,21 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     flex-direction: column;
     gap: 0.5rem;
   }
+  @media (min-width: 48rem) {
+    .conv-pane {
+      display: grid;
+      grid-row: 1 / span 3;
+      grid-column: 1;
+      grid-template-rows: subgrid;
+    }
+    .conv-pane:last-child {
+      grid-column: 3;
+    }
+  }
   .conv-head {
     display: flex;
     min-height: 2.5rem;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
@@ -97,6 +116,9 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   }
   .conv-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-inline-start: auto;
     gap: 0.25rem;
   }
   .conv-btn {
@@ -107,6 +129,23 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   .conv-btn :global(.icon) {
     width: 1.125rem;
     height: 1.125rem;
+  }
+  /* The Kannada button names are wider, so they go without icons; on a phone and a tablet the rows also sit closer, to keep 1 line and the result box on the first screen. */
+  .conv-btn:not(.conv-icon):lang(kn) :global(.icon) {
+    display: none;
+  }
+  @media (max-width: 26rem), (min-width: 48rem) and (max-width: 64rem) {
+    .conv-label {
+      padding-inline: 0.25rem;
+    }
+    .conv-btn {
+      padding-inline: 0.375rem;
+    }
+  }
+  @media (max-width: 26rem) {
+    .conv-head {
+      min-height: 2.25rem;
+    }
   }
   .conv-icon {
     width: 2.25rem;
@@ -174,10 +213,16 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     color: var(--primary);
     transform: rotate(90deg);
   }
+  @media (max-width: 26rem) {
+    .conv-swap {
+      width: 2rem;
+      height: 2rem;
+    }
+  }
   @media (min-width: 48rem) {
     .conv-swap {
+      grid-area: 2 / 2;
       align-self: center;
-      margin-top: 3rem;
       transform: none;
     }
   }
@@ -211,5 +256,11 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
   }
   .conv-editor {
     text-decoration: none;
+  }
+  .conv-measured {
+    margin: 0.75rem 0.5rem 0;
+    color: var(--muted-foreground);
+    font-size: var(--type-ui);
+    line-height: 1.5;
   }
 </style>

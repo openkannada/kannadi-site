@@ -2,10 +2,14 @@
 // as TXT, HTML or DOCX.
 import { readDocx, readDocxRich, type RichLine, writeDocx, writeRichDocx } from "./docx.ts";
 import { parseHtml, STYLE } from "./html.ts";
-import { S } from "./strings.ts";
+import { fmt, S } from "./strings.ts";
 import {
   type Convert,
   decodeBytes,
+  type DocFont,
+  docFont,
+  type DrawsKannadaDigits,
+  fontSegment,
   isZip,
   joinRich,
   type RichJoined,
@@ -13,28 +17,65 @@ import {
   PDF_READER_LOAD,
   unixLines,
   escapeMarkup,
+  isOldFont,
   type Joined,
   joinSegments,
   type Layout,
-  legacyLayout,
   looksLegacy,
   resolveAuto,
   type Segment,
   type SegmentFont,
+  type SyllableStarts,
+  unreadFonts,
+  wholeSyllables,
 } from "./text.ts";
 
 export interface Converter {
   convert: Convert;
   bestLayout: (text: string) => Layout;
   decodeWindows1252: (bytes: Uint8Array) => string;
+  drawsKannadaDigits: DrawsKannadaDigits;
+  syllableStarts: SyllableStarts;
   /** A .doc or RTF file as segments; throws the reader's error for a file it cannot read. */
   readWord: (bytes: Uint8Array) => Segment[];
   /** A PDF as segments, and whether text was left out; throws the reader's error for a PDF it cannot open. */
   readPdf: (bytes: Uint8Array) => Promise<{ segments: Segment[]; unread: boolean }>;
 }
 
-interface Font {
-  layout: Layout | false;
+/** Text that could not be read. */
+export interface Unread {
+  /** Text in no font the reader can name. */
+  unread?: boolean;
+  /** Fonts the converter has no table for, whose text was left as its glyph codes. */
+  keptFonts?: string[];
+}
+
+/** The most fonts named in 1 message. */
+const NAMED_FONTS = 3;
+
+/** What a person is told of the text that could not be read; "" when all of it was. */
+export function unreadNote({ unread, keptFonts = [] }: Unread, words: Pick<typeof S.files, "unread" | "keptFonts">): string {
+  const fonts = keptFonts.slice(0, NAMED_FONTS).join(", ") + (keptFonts.length > NAMED_FONTS ? ", ..." : "");
+  return [fonts ? fmt(words.keptFonts, { fonts }) : "", unread ? words.unread : ""].filter(Boolean).join(" ");
+}
+
+/** What of the segments' kept text the converter could not read. */
+function kept(segments: Segment[]): Unread {
+  const fonts = unreadFonts(segments);
+  const keptFonts = fonts.filter(Boolean);
+  return { ...(keptFonts.length ? { keptFonts } : {}), ...(keptFonts.length < fonts.length ? { unread: true } : {}) };
+}
+
+/** What converts text already read, such as a paste. */
+export type TextConverter = Pick<Converter, "convert" | "bestLayout" | "drawsKannadaDigits" | "syllableStarts">;
+
+/** Segments ready to convert: each legacy one in a layout, and none that ends inside a syllable. */
+const ready = (segments: Segment[], { bestLayout, syllableStarts }: Pick<Converter, "bestLayout" | "syllableStarts">) =>
+  wholeSyllables(resolveAuto(segments, bestLayout), syllableStarts);
+
+interface Rule {
+  font: DocFont | null;
+  /** The rule's place in the page; a later one wins. */
   order: number;
 }
 
@@ -47,42 +88,43 @@ const SKIP = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "TITLE"
 const FONT_FAMILY = /font-family\s*:\s*([^;}]+)/i;
 
 /**
- * The font that style rules in the page give class names and tag names: the
- * layout of a legacy font or false, and the rule's place in the page, since a
- * later rule wins. Tag rules count only for legacy fonts, so a page-wide rule
+ * The font that style rules in the page give class names and tag names. Tag rules count only for legacy fonts, so a page-wide rule
  * such as body{font-family:Arial} leaves text with no other font to be judged
  * by how it looks.
  */
-function legacySelectors(doc: Document): { classes: Map<string, Font>; tags: Map<string, Font> } {
-  const classes = new Map<string, Font>();
-  const tags = new Map<string, Font>();
+function legacySelectors(doc: Document, digits: DrawsKannadaDigits): { classes: Map<string, Rule>; tags: Map<string, Rule> } {
+  const classes = new Map<string, Rule>();
+  const tags = new Map<string, Rule>();
   let order = 0;
   for (const style of doc.querySelectorAll(`textarea[${STYLE}]`)) {
     const css = (style.textContent ?? "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--|-->/g, "");
     for (const [, selectors = "", body = ""] of css.matchAll(/([^{}@]+)\{([^}]*)\}/g)) {
       const family = body.match(FONT_FAMILY)?.[1];
       if (!family) continue;
-      const font: Font = { layout: legacyLayout(family) ?? false, order: order++ };
+      const rule: Rule = { font: pageFont(family, digits), order: order++ };
       for (const selector of selectors.split(",")) {
         const [, tag, cls] = selector.trim().match(/^([a-z0-9]*)(?:\.([\w-]+))?$/i) ?? [];
-        if (cls) classes.set(cls, font);
-        else if (tag && font.layout) tags.set(tag.toUpperCase(), font);
+        if (cls) classes.set(cls, rule);
+        else if (tag && rule.font && isOldFont(rule.font)) tags.set(tag.toUpperCase(), rule);
       }
     }
   }
   return { classes, tags };
 }
 
-/** The layout of the legacy font an element sets, false for another font, or null for none. */
-function elementFont(el: Element, selectors: ReturnType<typeof legacySelectors>): Layout | false | null {
-  if (el.tagName === "FONT" && el.hasAttribute("face")) return legacyLayout(el.getAttribute("face")) ?? false;
+/** The font a page sets, without a name when it gives none. */
+const pageFont = (family: string | null, digits: DrawsKannadaDigits): DocFont => docFont(family, digits) ?? { name: "", layout: null, kannadaDigits: false };
+
+/** The font an element sets, or null for none. */
+function elementFont(el: Element, selectors: ReturnType<typeof legacySelectors>, digits: DrawsKannadaDigits): DocFont | null {
+  if (el.tagName === "FONT" && el.hasAttribute("face")) return pageFont(el.getAttribute("face"), digits);
   const family = el.getAttribute(STYLE)?.match(FONT_FAMILY)?.[1];
-  if (family) return legacyLayout(family) ?? false;
+  if (family) return pageFont(family, digits);
   const byClass = [...el.classList]
     .map((c) => selectors.classes.get(c))
-    .filter((f): f is Font => f !== undefined)
+    .filter((r): r is Rule => r !== undefined)
     .sort((a, b) => b.order - a.order)[0];
-  return (byClass ?? selectors.tags.get(el.tagName))?.layout ?? null;
+  return (byClass ?? selectors.tags.get(el.tagName))?.font ?? null;
 }
 
 /** "auto" for text that looks like legacy glyph codes in an unknown font, else false. */
@@ -107,9 +149,9 @@ function lineSegments(text: string): Segment[] {
  * element sets. Text with no font, or a whole page with no font information,
  * is judged by whether it looks like legacy glyph codes.
  */
-export function htmlSegments(doc: Document): Segment[] {
-  const selectors = legacySelectors(doc);
-  const segments: { text: string; font: Layout | false | null }[] = [];
+export function htmlSegments(doc: Document, digits: DrawsKannadaDigits): Segment[] {
+  const selectors = legacySelectors(doc, digits);
+  const segments: { text: string; font: DocFont | null }[] = [];
   let fontsSeen = false;
   const last = () => segments[segments.length - 1];
   const atLineStart = () => last()?.text.endsWith("\n") ?? true;
@@ -117,9 +159,9 @@ export function htmlSegments(doc: Document): Segment[] {
     const l = last();
     if (!l || (!always && atLineStart())) return;
     l.text = l.text.replace(/ +$/, "");
-    segments.push({ text: "\n", font: false });
+    segments.push({ text: "\n", font: null });
   };
-  const walk = (node: Node, inherited: Layout | false | null): void => {
+  const walk = (node: Node, inherited: DocFont | null): void => {
     if (node.nodeType === Node.TEXT_NODE) {
       let text = (node as Text).data.replace(/\s+/g, " ");
       if (atLineStart() || last()?.text.endsWith(" ")) text = text.replace(/^ /, "");
@@ -133,7 +175,7 @@ export function htmlSegments(doc: Document): Segment[] {
       lineBreak(true);
       return;
     }
-    const own = elementFont(el, selectors);
+    const own = elementFont(el, selectors, digits);
     if (own !== null) fontsSeen = true;
     const font = own ?? inherited;
     const block = BLOCK.has(el.tagName);
@@ -147,7 +189,7 @@ export function htmlSegments(doc: Document): Segment[] {
   if (end) end.text = end.text.replace(/ +$/, "");
 
   if (!fontsSeen) return lineSegments(segments.map((s) => s.text).join(""));
-  return segments.map(({ text, font }): Segment => ({ text, legacy: font === null ? byLooks(text) : font }));
+  return segments.map(({ text, font }): Segment => (font === null ? { text, legacy: byLooks(text) } : fontSegment(text, font)));
 }
 
 export type NotTextKind = "oldWord" | "locked" | "pdfLocked" | "pdfScanned" | "pdfFonts" | "pdfNoKannada" | "other" | "empty" | "large";
@@ -217,48 +259,49 @@ async function pdfSegments(bytes: Uint8Array, readPdf: Converter["readPdf"]): Pr
 
 /**
  * Opens a TXT, HTML, DOCX, DOC, RTF or PDF file as editor text, converting its legacy font text. Throws NotText for
- * anything else. `unread` is set when a PDF had text the reader could not read.
+ * anything else.
  */
-export async function openFile(file: File, io: Converter): Promise<Joined & { unread?: boolean }> {
-  const { segments, unread } = await fileSegments(file, io);
-  return { ...joinSegments(segments, io.convert), ...(unread ? { unread } : {}) };
+export async function openFile(file: File, io: Converter): Promise<Joined & Unread> {
+  const { segments, ...unread } = await fileSegments(file, io);
+  return { ...joinSegments(segments, io.convert), ...unread };
 }
 
 /**
  * A TXT, HTML, DOCX, DOC, RTF or PDF file as segments, each legacy one in the layout it reads best in, before any is
  * converted. Throws NotText for anything else.
  */
-export async function fileSegments(file: File, { bestLayout, decodeWindows1252, readWord, readPdf }: Omit<Converter, "convert">): Promise<{ segments: Segment[]; unread?: boolean }> {
-  const ready = (segments: Segment[]) => resolveAuto(fits(segments), bestLayout);
+export async function fileSegments(file: File, io: Omit<Converter, "convert">): Promise<{ segments: Segment[] } & Unread> {
+  const { decodeWindows1252, drawsKannadaDigits, readWord, readPdf } = io;
+  const read = (segments: Segment[]) => ({ segments: ready(fits(segments), io), ...kept(segments) });
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
-  if (isWord(bytes, name)) return { segments: ready(await readDocx(bytes)) };
+  if (isWord(bytes, name)) return read(await readDocx(bytes, drawsKannadaDigits));
   const kind = notText(bytes);
-  if (kind === "doc" || kind === "rtf") return { segments: ready(wordSegments(bytes, readWord)) };
+  if (kind === "doc" || kind === "rtf") return read(wordSegments(bytes, readWord));
   if (kind === "pdf") {
     const { segments, unread } = await pdfSegments(bytes, readPdf);
-    return { segments: ready(segments), ...(unread ? { unread } : {}) };
+    return { ...read(segments), ...(unread ? { unread } : {}) };
   }
   if (kind) throw new NotText(kind);
   const text = unixLines(decodeBytes(bytes, decodeWindows1252));
   const own = ours(text) ? ownText(text) : null;
-  if (own !== null) return { segments: ready([{ text: own, legacy: false }]) };
+  if (own !== null) return read([{ text: own, legacy: false }]);
   if (name.endsWith(".html") || name.endsWith(".htm") || /^\s*<(!doctype|html)/i.test(text)) {
-    return { segments: ready(htmlSegments(parseHtml(text))) };
+    return read(htmlSegments(parseHtml(text), drawsKannadaDigits));
   }
-  return { segments: ready(plainSegments(text)) };
+  return read(plainSegments(text));
 }
 
 /**
  * A Word file as text with its lines' blocks and formatted ranges, converting its legacy font runs; null for any
  * other file, which openFile reads.
  */
-export async function openRich(file: File, { convert, bestLayout }: Pick<Converter, "convert" | "bestLayout">): Promise<RichJoined | null> {
+export async function openRich(file: File, io: TextConverter): Promise<(RichJoined & Unread) | null> {
   const bytes = await contents(file);
   const name = file.name.toLowerCase();
   if (!isWord(bytes, name)) return null;
-  const { segments, lines } = await readDocxRich(bytes);
-  return joinRich(resolveAuto(fits(segments), bestLayout), lines, convert);
+  const { segments, lines } = await readDocxRich(bytes, io.drawsKannadaDigits);
+  return { ...joinRich(ready(fits(segments), io), lines, io.convert), ...kept(segments) };
 }
 
 /** A file's text, decoded as openFile decodes it: UTF-16 with a byte order mark, UTF-8, or else Windows-1252. */
@@ -267,12 +310,18 @@ export async function readText(file: File, decodeWindows1252: (bytes: Uint8Array
 }
 
 /** Pasted clipboard data as editor text, converting its legacy font text. */
-export function pasted(html: string, rawPlain: string, { convert, bestLayout }: Pick<Converter, "convert" | "bestLayout">): Joined {
-  const join = (segments: Segment[]) => joinSegments(resolveAuto(segments, bestLayout), convert);
+export function pasted(html: string, rawPlain: string, io: TextConverter): Joined & Unread {
+  const join = (segments: Segment[]) => ({ ...joinSegments(ready(segments, io), io.convert), ...kept(segments) });
   const plain = unixLines(rawPlain);
   if (html) {
-    const segments = htmlSegments(parseHtml(html));
+    const segments = htmlSegments(parseHtml(html), io.drawsKannadaDigits);
     if (segments.some((s) => s.legacy)) return join(segments);
+    const unread = kept(segments);
+    const old = (name = "") => isOldFont({ name, layout: null });
+    // Old text is often left in an ordinary font such as Times, so it converts in the layout it reads best in.
+    if (unread.keptFonts?.some(old)) return join(segments.map((s) => (old(s.font) ? s : { text: s.text, legacy: byLooks(s.text) })));
+    const guessed = join(plainSegments(plain));
+    return guessed.converted ? guessed : { ...guessed, ...unread };
   }
   return join(plainSegments(plain));
 }

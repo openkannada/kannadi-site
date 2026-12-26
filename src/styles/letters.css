@@ -203,3 +203,57 @@
 .lesson-kind {
   @apply mt-8;
 }
+
+/* On paper the tables run in 2 columns, in smaller type, and a row or a short table stays whole. */
+@media print {
+  :root:has(.numbers, .ottakshara) {
+    font-size: 12px;
+  }
+  .prose-kn:has(.numbers) {
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+  .prose-kn:has(.numbers, .ottakshara) {
+    margin-top: 1rem;
+  }
+  .prose-kn:has(.numbers, .ottakshara) h2 {
+    @apply mt-4 mb-1.5;
+  }
+  .prose-kn:has(.numbers, .ottakshara) section:first-child h2 {
+    @apply mt-0;
+  }
+  .prose-kn:has(.numbers, .ottakshara) :is(h2, h3) {
+    break-after: avoid;
+  }
+  .number-groups {
+    display: block;
+  }
+  .number-sources {
+    column-span: all;
+    max-width: none;
+  }
+  .page-hero:has(+ .prose-kn :is(.numbers, .ottakshara)) {
+    padding-top: 0;
+  }
+  .number-groups > div,
+  .lesson-kind,
+  .words:not(:has(tbody tr:nth-child(9))),
+  .numbers tr {
+    break-inside: avoid;
+  }
+  /* A list goes on in the next column with 2 words or more. */
+  .words tr:nth-last-child(2) {
+    break-after: avoid;
+  }
+  .number-groups h3,
+  .lesson-kind {
+    @apply mt-4;
+  }
+  .numbers :is(th, td),
+  .ottakshara :is(th, td) {
+    @apply py-px;
+  }
+  .table-scroll {
+    overflow: visible;
+  }
+}

@@ -60,6 +60,30 @@ export function phoneProblems(m: PhoneMeasure): string[] {
   return out;
 }
 
+/** Narrow phones the header must fit with its margins. */
+export const NARROW = [320, 344] as const;
+
+/** Short windows that each header menu must scroll in: laptops for More, a phone on its side for the phone menu. */
+export const MENU_SCREENS = [[1280, 600, "nav-more"], [1366, 640, "nav-more"], [640, 360, "nav-all"]] as const;
+
+/** What is wrong with a header menu in a short window: its end out of reach, or no scrolling of its own. */
+export function menuProblems(m: { bottom: number; height: number; overflowY: string; overscroll: string }): string[] {
+  const out: string[] = [];
+  if (m.bottom > m.height) out.push(`ends at ${Math.round(m.bottom)}px, out of reach`);
+  if (m.overflowY !== "auto") out.push(`does not scroll, with overflow-y ${m.overflowY}`);
+  if (m.overscroll !== "contain") out.push("scrolls the page behind it at its end");
+  return out;
+}
+
+/** The most A4 sheets a page of words or lessons may take: numbers and sandhi need 3. */
+export const SHEETS_MAX = 3;
+
+/** What is wrong with a page on A4: no text, or for a page of tables, more sheets than it needs or a table wider than its column. */
+export function printProblems(m: { text: number; sheets: number; wide: string[] }): string[] {
+  if (m.text === 0) return ["prints no text"];
+  return [...(m.sheets > SHEETS_MAX ? [`prints on ${m.sheets} sheets, more than ${SHEETS_MAX}`] : []), ...m.wide.map((t) => `the table "${t}" prints wider than its column`)];
+}
+
 /** A card in a row of cards: its box, and the top of each part marked with `data-align`. */
 export interface Card {
   top: number;

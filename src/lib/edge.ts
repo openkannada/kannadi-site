@@ -82,7 +82,6 @@ export const MARKDOWN_REWRITE = {
   path: 'concat(http.request.uri.path, "index.md")',
 };
 
-
 export async function handle(request: Request, assets: Assets, options: EdgeOptions): Promise<Response> {
   const url = new URL(request.url);
   const target = options.preview ? null : canonicalRedirect(url, options.host);

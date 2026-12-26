@@ -72,7 +72,7 @@ CI runs all of them on every pull request.
 | `src/content/` | Page copy and site facts |
 | `src/editor/` | The editor island: document, typing, problems, files |
 | `src/components/`, `src/layouts/` | Astro components |
-| `src/lib/` | JSON-LD, agent files, content negotiation, the home page's handoff to the editor |
+| `src/lib/` | JSON-LD, agent files, the home page's handoff to the editor |
 | `src/integrations/agent-files.ts` | Writes the markdown mirrors, llms files and `_redirects` after the build |
 | `worker/index.ts`, `src/lib/edge.ts` | The Worker, which runs only for the interest form, reader review and the review page; `_redirects` for moved pages |
 | `public/_headers` | Security and cache headers |

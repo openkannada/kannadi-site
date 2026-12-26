@@ -25,9 +25,9 @@ export interface BoxResult {
 
 /** The first word of the input that reads as English and did not come through the conversion as it was. */
 export function convertedEnglish(input: string, result: string): string | null {
-  // Nudi and Baraha text puts a character above ASCII in nearly every word, so a word of 4 or more plain letters is English.
+  // Nudi and Baraha text puts a character above ASCII in nearly every word, so 4 plain letters, or 3 capitals, are English.
   const kept = new Set(result.split(/[^A-Za-z]+/));
-  for (const word of input.split(/[\s.,;:!?()"'\-]+/)) if (/^[A-Za-z][a-z]{3,}$/.test(word) && !kept.has(word)) return word;
+  for (const word of input.split(/[\s.,;:!?()"'\-]+/)) if (/^([A-Za-z][a-z]{3,}|[A-Z]{3,})$/.test(word) && !kept.has(word)) return word;
   return null;
 }
 
@@ -50,7 +50,8 @@ export function convertBox(
   const convert: Convert = (t, layout, kannadaDigits = false) => k.convertLegacy(t, { layout, kannadaDigits });
   const io = { convert, bestLayout: k.bestLayout };
   const joined = opened ?? k.pasted(html, text, io);
-  const fonts = !!opened || (html !== "" && joined.text !== k.pasted("", text, io).text);
+  // A text file, or a paste whose fonts change nothing, converts as plain text would, so it stays editable and gets the English note.
+  const fonts = (!!opened || html !== "") && joined.text !== k.pasted("", text, io).text;
   const english = fonts ? null : convertedEnglish(text, joined.text);
   const kannada = /[\u0C80-\u0CFF]/.test(text);
   // Nudi glyph codes among more English than the converter takes for Nudi text: nothing converts, so say why.

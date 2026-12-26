@@ -88,6 +88,27 @@ test("English shows as a word of 4 or more plain letters that did not come throu
   assert.equal(convertedEnglish("QjQj EAr Cwy MAn", "ಕಿರಿಕಿರಿ ಇಂಡಿ ಅತಿಥಿ ಒಂಟಿ"), null);
 });
 
+test("English shows as 3 or more capitals too, which real Nudi text never has as a whole word", () => {
+  assert.equal(convertedEnglish("PÀ£ÀßqÀ KARNATAKA", "ಕನ್ನಡ ಏಎಖಓಎಖಎಏಎ"), "KARNATAKA");
+  assert.equal(convertedEnglish("PÀ£ÀßqÀ PDF", "ಕನ್ನಡ ಠಊಈ"), "PDF");
+  // 207 lines typed on Karnataka government pages in 2002, from the library's corpus.
+  const kannadi = process.env.KANNADI_DIR ?? new URL("../.kannadi", import.meta.url).pathname;
+  const corpus = readFileSync(`${kannadi}/corpus/nudi-2002.tsv`, "utf8").split("\n").filter((l) => l && !l.startsWith("#"));
+  assert.ok(corpus.length > 200);
+  for (const line of corpus) {
+    const text = new TextDecoder("windows-1252").decode(Uint8Array.from(line.split("\t")[3]!.split(" "), (h) => parseInt(h, 16)));
+    assert.equal(convertedEnglish(text, ""), null, text);
+  }
+});
+
+test("a text file converts as plain text: it stays editable, and English in it gets the note", () => {
+  const text = "PÀ£ÀßqÀ £ÁqÀÄ £ÀÄr PÀ£ÀßqÀ Karnataka";
+  const convert = (t: string, layout: Parameters<typeof convertLegacy>[1]["layout"], kannadaDigits = false) => convertLegacy(t, { layout, kannadaDigits });
+  const opened = pasted("", text, { convert, bestLayout });
+  const r = convertBox("to-unicode", text, k, CONVERTER_EN, "en", { opened });
+  assert.deepEqual([r.text, r.status, r.fonts], ["ಕನ್ನಡ ನಾಡು ನುಡಿ ಕನ್ನಡ ಏಚಿಡಿಟಿಚಿಣಚಿಞಚಿ", CONVERTER_EN.english.replace("{word}", "Karnataka"), false]);
+});
+
 test("no page promises that text with no marks converted cleanly, since English in plain text converts unmarked", () => {
   assert.doesNotMatch(JSON.stringify(PAGES), /no marks converted cleanly/);
 });

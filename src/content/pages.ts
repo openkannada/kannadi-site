@@ -201,7 +201,7 @@ const PRIVATE_BOXES: Faq = {
 };
 const CHECKED_BOXES: Faq = {
   q: CHECKED.q,
-  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees English words; paste from Word or upload the file to keep English as it is.",
+  a: "Every glyph the converter has no Kannada letter for is marked in rose in the result. Choose <b>Open in the editor</b> to see what each mark is and pick a fix; the editor also marks signs that cannot form a Kannada syllable. Plain text converts as Nudi throughout, English too, so the page says when it sees an English word longer than 3 letters or written in capitals; paste from Word or upload the file to keep English as it is.",
 };
 const BACK_TO_NUDI_BOXES: Faq = {
   q: "Can it convert Unicode back to Nudi?",

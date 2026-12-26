@@ -28,7 +28,8 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
           <button type="button" class="btn conv-btn conv-icon" data-act="clear" aria-label={S.clear} title={S.clear}><Icon name="close" /></button>
         </div>
       </div>
-      <textarea id="conv-in" class="conv-box conv-in" data-voice-skip lang={kn(!toUnicode)} spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off">{boxes.sample}</textarea>
+      <textarea id="conv-in" class="conv-box conv-in" data-voice-skip lang={kn(!toUnicode)} spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-describedby="conv-locked">{boxes.sample}</textarea>
+      <p id="conv-locked" class="conv-locked" hidden><Icon name="info" /><span>{S.locked}</span></p>
       <input type="file" class="conv-file" hidden accept=".txt,.htm,.html,.docx,.doc,.rtf,.pdf" />
     </div>
     {boxes.reverse ? (
@@ -132,6 +133,32 @@ const kn = (unicode: boolean) => (unicode ? "kn" : undefined);
     .conv-box {
       height: 14rem;
     }
+  }
+  .conv-in[readonly] {
+    border-style: dashed;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    cursor: default;
+  }
+  .conv-locked {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+    background: var(--accent);
+    color: var(--foreground);
+    font-size: var(--type-ui);
+  }
+  .conv-locked[hidden] {
+    display: none;
+  }
+  .conv-locked :global(.icon) {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.2em;
   }
   .conv-box:focus-visible {
     outline: 2px solid var(--ring);

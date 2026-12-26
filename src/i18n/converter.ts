@@ -48,7 +48,7 @@ export const CONVERTER_EN: ConverterStrings = {
     "Words such as {word} look like English. Plain text converts as Nudi throughout, English too, so paste from Word or upload the file to keep English as it is.",
   mixed:
     "This text is mostly English, so it was left as it is. To convert the Nudi in it, paste from Word or upload the file, or open it in the editor and convert only the Nudi part.",
-  locked: "Converted by its fonts. To change the text, open it in the editor, which keeps them.",
+  locked: "You can't edit this text here, because the fonts show which parts are Kannada. To change it, choose Open in the editor. To start again, choose Clear.",
   opened: "Opened {name}.",
   saved: "Saved {name} to your downloads.",
   loadFailed: "The converter did not load. Reload the page to try again.",

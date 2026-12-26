@@ -40,6 +40,7 @@ function wire(root: HTMLElement): void {
   const status = root.querySelector<HTMLElement>(".conv-status")!;
   const picker = root.querySelector<HTMLInputElement>(".conv-file")!;
   const editorLink = root.querySelector<HTMLAnchorElement>(".conv-editor")!;
+  const locked = root.querySelector<HTMLElement>(".conv-locked")!;
 
   // The sample is replaced whole by the first thing typed or pasted.
   let pristine = true;
@@ -72,7 +73,8 @@ function wire(root: HTMLElement): void {
     result = r.text;
     output.innerHTML = markedHtml(r.text, r.unknown);
     input.readOnly = r.fonts;
-    say([opened ? fmt(S.opened, { name: opened.name }) : "", note, r.status, r.fonts ? S.locked : ""].filter(Boolean).join(" "));
+    locked.hidden = !r.fonts;
+    say([opened ? fmt(S.opened, { name: opened.name }) : "", note, r.status].filter(Boolean).join(" "));
     return true;
   }
 
@@ -99,20 +101,20 @@ function wire(root: HTMLElement): void {
   let replaced: { before: string; after: string } | null = null;
   let replacing = false;
 
-  /** Replaces the box's text as an edit the browser can undo, which fires the input event that converts it. */
-  const put = (text: string) => {
+  /** Puts text in place of the whole box, or of the selection, as an edit the browser can undo, which fires the input event that converts it. */
+  const put = (text: string, whole: boolean) => {
     input.readOnly = false;
     input.focus();
-    input.select();
+    if (whole) input.select();
     if (!document.execCommand(text ? "insertText" : "delete", false, text)) {
-      input.value = text;
+      input.setRangeText(text, input.selectionStart, input.selectionEnd, "end");
       input.dispatchEvent(new Event("input"));
     }
   };
-  const replace = (text: string) => {
+  const replace = (text: string, whole = true) => {
     const before = input.value;
     replacing = true;
-    put(text);
+    put(text, whole);
     replacing = false;
     replaced = { before, after: input.value };
   };
@@ -124,17 +126,18 @@ function wire(root: HTMLElement): void {
     event.preventDefault();
     const { before } = replaced;
     replaced = null;
-    put(before);
+    put(before, true);
   });
 
   input.addEventListener("paste", (event) => {
     const data = event.clipboardData;
     clip = { html: data?.getData("text/html") ?? "", plain: data?.getData("text/plain") ?? "" };
-    // A box that converted by its fonts takes a paste as new text in place of the old.
-    if (input.readOnly) {
+    // A box that converted by its fonts takes a paste as new text in place of the old; a paste with fonts can lock the
+    // box, where the browser's own undo does nothing, so both go in as edits the page can undo.
+    if (input.readOnly || clip.html) {
       event.preventDefault();
       opened = null;
-      replace(clip.plain);
+      replace(clip.plain, input.readOnly);
     }
   });
   input.addEventListener("input", () => {
@@ -197,7 +200,7 @@ function wire(root: HTMLElement): void {
   }
 
   async function copy(): Promise<void> {
-    if (!(await current())) return;
+    if (!(await current()) || !result) return;
     try {
       await navigator.clipboard.writeText(result);
       say(S.copied);

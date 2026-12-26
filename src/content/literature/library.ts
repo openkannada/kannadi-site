@@ -75,8 +75,12 @@ export function plainText(text: Text): string {
   return [...stanzas, ...verses].join("\n\n");
 }
 
-/** What a share link carries: a short text whole, a long one clipped, and a sandhi by its name. */
+/** Whether a text keeps the square brackets its printed edition's editors put around what they added. */
+export const hasEditorsBrackets = (text: Text) => [...text.stanzas.flat(), ...(text.verses ?? []).flatMap((v) => v.lines)].some((l) => l.includes("["));
+
 export const SHARE_MAX = 1000;
+
+/** What a share link carries: a short text whole, a long one clipped, and a sandhi by its name. */
 export function shareText(text: Text): string {
   if (text.verses) return `${heading(text)}\n${kindName(text)}`;
   return clip([text.music, plainText(text)].filter(Boolean).join("\n\n"), SHARE_MAX);
@@ -161,7 +165,7 @@ export function routeMeta(route: Route): PageWords {
     const word = authorWord(author);
     return {
       title: `${author.en} ${word}s in Kannada (${author.kn})${onPage}`,
-      description: clip(`${pagePrefix}Read ${count(n, word)} by ${author.en} (${author.kn}), ${author.lived}, in Kannada script. Copy any of them or share it on WhatsApp.`, 160),
+      description: clip(`${pagePrefix}Read ${count(n, word)} by ${author.en} (${author.kn}), ${author.lived}, in Kannada script. Copy any of them, or share one on WhatsApp.`, 160),
       h1: `${author.en}'s ${word}s`,
       h1Kn: author.kn,
       lead: `${count(n, word)} by ${author.en}, ${author.lived}.`,

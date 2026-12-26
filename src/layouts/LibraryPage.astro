@@ -3,7 +3,7 @@
 import serifFont from "../fonts/neha-serif-kannada-wght.woff2?url";
 
 import Breadcrumbs, { type Crumb } from "../components/Breadcrumbs.astro";
-import { INDEXED } from "../content/literature/library.ts";
+import { isUnlisted } from "../content/literature/library.ts";
 import type { Head } from "../lib/head.ts";
 import { scriptJson } from "../lib/seo.ts";
 import Shell from "./Shell.astro";
@@ -25,16 +25,17 @@ interface Props {
 }
 const { path, title, description, trail, h1, h1Lang, h1Kn, jsonLd, serif = false } = Astro.props;
 const site = Astro.site ? new URL(import.meta.env.BASE_URL, Astro.site) : null;
+const noindex = isUnlisted(path);
 const head: Head = {
   title,
   description,
   lang: "en",
   canonical: site ? new URL(path.slice(1), site).href : null,
-  noindex: !INDEXED,
+  noindex,
   ogTitle: h1,
   ogImage: "/og/home.png",
   ogImageAlt: "Open Kannada",
-  jsonLd: INDEXED && jsonLd ? scriptJson(jsonLd) : null,
+  jsonLd: !noindex && jsonLd ? scriptJson(jsonLd) : null,
   markdown: null,
   alternates: [],
 };

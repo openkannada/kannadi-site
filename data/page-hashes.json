@@ -1,5 +1,5 @@
 {
-  "/": "9848aeb054116534",
+  "/": "9e768ff978b5279c",
   "/about/": "59aacff37662aae4",
   "/ai-benchmark/": "8979a730eb013c82",
   "/akruti-to-unicode/": "8527989120107b84",
@@ -40,12 +40,12 @@
   "/fonts/nudi/": "195b35cdb6ae62f1",
   "/fonts/padyakke-expanded-one/": "b6005a9e42214483",
   "/fonts/tiro-kannada/": "438372702086310e",
-  "/kagunita/": "98a0c4cc7f1d6d19",
-  "/kannada-alphabet/": "57d31bd43188e2b8",
-  "/kannada-keyboard/": "911225487a4ae36c",
-  "/kannada-numbers/": "ce26db8a470566d8",
+  "/kagunita/": "e89ddfc35800d840",
+  "/kannada-alphabet/": "90c0a57c7e2b2518",
+  "/kannada-keyboard/": "b41259e2f7119f68",
+  "/kannada-numbers/": "ae024a446ea3c884",
   "/kannada-typing-test/": "79b7206325ff7b9c",
-  "/kannada-typing/": "ed123dd518c25ef6",
+  "/kannada-typing/": "3508e5c198a3b63d",
   "/kn/": "04f17250ee554d1d",
   "/kn/about/": "cdedbd8ee5cc05bd",
   "/kn/brand/": "e421f50d4bbdf80e",
@@ -56,5 +56,6 @@
   "/press/": "c51aa3b5e47463ec",
   "/privacy/": "8f9f8417c08a0cc1",
   "/spell-check/": "2b21ff38b47782d1",
+  "/type-kannada-in-whatsapp/": "b0f44af7218ca593",
   "/unicode-to-nudi/": "ce50ff58f0c3d4cb"
 }

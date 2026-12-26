@@ -1,0 +1,36 @@
+---
+// Sends the guide's link on WhatsApp, or opens its A4 sheet.
+import { SHEET, type Guide } from "../content/whatsapp.ts";
+import { href } from "../lib/paths.ts";
+import Icon from "./Icon.astro";
+
+interface Props {
+  guide: Guide;
+  /** Opens WhatsApp with the page's link. */
+  share: string;
+}
+const { guide, share } = Astro.props;
+---
+<p class="guide-share" data-md-skip>
+  <a class="btn btn-primary guide-btn" href={share}><Icon name="external" />{guide.share}</a>
+  <a class="btn btn-quiet guide-btn" href={href(SHEET)}><Icon name="save" />{guide.sheet}</a>
+</p>
+
+<style>
+  .guide-share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    max-width: none;
+    margin-top: 2rem;
+  }
+  .guide-btn {
+    flex-shrink: 1;
+    height: auto;
+    min-height: 3.5rem;
+    padding: 0.625rem 1.5rem;
+    font-size: 1.1875rem;
+    text-decoration: none;
+    white-space: normal;
+  }
+</style>

@@ -867,7 +867,7 @@ export const ALL_PAGES: Page[] = [
       "The 12 months in Kannada, January to December, and the 12 months of the Hindu calendar from Chaitra to Phalguna, each in Kannada script with how to say it.",
     h1: "Months in Kannada",
     intro:
-      'The months in Kannada are the English names written in Kannada script, from <span lang="kn">ಜನವರಿ</span>, January, to <span lang="kn">ಡಿಸೆಂಬರ್</span>, December. The 12 months of the Hindu calendar are listed after them. A month is <span lang="kn">ತಿಂಗಳು</span>, said tiṅgaḷu.',
+      'The months in Kannada are the English names written in Kannada script, from <span lang="kn">ಜನವರಿ</span>, January, to <span lang="kn">ಡಿಸೆಂಬರ್</span>, December. The 12 months of the Hindu calendar come after them. A month is <span lang="kn">ತಿಂಗಳು</span>, said tiṅgaḷu.',
     table: "months",
     tiles: ["ಚೈತ್ರ", "ವೈಶಾಖ", "ಶ್ರಾವಣ", "ಕಾರ್ತಿಕ"],
     faq: [
@@ -925,7 +925,7 @@ export const ALL_PAGES: Page[] = [
       "Fruits names in Kannada and English: mango is ಮಾವು, apple is ಸೇಬು and watermelon is ಕಲ್ಲಂಗಡಿ. 19 fruits in Kannada script, each with how to say it.",
     h1: "Fruits names in Kannada",
     intro:
-      'These are the fruits names in Kannada for 19 fruits you will find in a market in Karnataka. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
+      'The fruits names in Kannada here are for fruits you will find in a market in Karnataka. A ripe fruit is <span lang="kn">ಹಣ್ಣು</span>, said haṇṇu.',
     table: "fruits",
     tiles: ["ಮಾವು", "ಸೇಬು", "ಹಲಸು", "ನಿಂಬೆ"],
     faq: [
@@ -954,7 +954,7 @@ export const ALL_PAGES: Page[] = [
       "Vegetables names in Kannada and English: onion is ಈರುಳ್ಳಿ, potato is ಆಲೂಗಡ್ಡೆ and okra is ಬೆಂಡೆಕಾಯಿ. 27 vegetables in Kannada script, each with how to say it.",
     h1: "Vegetables names in Kannada",
     intro:
-      'These are the vegetables names in Kannada for 27 vegetables, gourds and seasonings, from <span lang="kn">ಈರುಳ್ಳಿ</span>, onion, to <span lang="kn">ಮೆಂತ್ಯ</span>, fenugreek. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
+      'The vegetables names in Kannada here go from <span lang="kn">ಈರುಳ್ಳಿ</span>, onion, to <span lang="kn">ಮೆಂತ್ಯ</span>, fenugreek. A vegetable is <span lang="kn">ತರಕಾರಿ</span>, said tarakāri.',
     table: "vegetables",
     tiles: ["ಕೋಸು", "ಬದನೆ", "ಬೆಂಡೆ", "ಶುಂಠಿ"],
     faq: [
@@ -979,7 +979,7 @@ export const ALL_PAGES: Page[] = [
       "Colors in Kannada and English: red is ಕೆಂಪು, blue is ನೀಲಿ and green is ಹಸಿರು. 12 color names in Kannada script, each with how to say it and use it.",
     h1: "Colors in Kannada",
     intro:
-      'These are 12 colors in Kannada, from <span lang="kn">ಕೆಂಪು</span>, red, to <span lang="kn">ಕೇಸರಿ</span>, saffron. A color is <span lang="kn">ಬಣ್ಣ</span>, said baṇṇa.',
+      'The colors in Kannada here go from <span lang="kn">ಕೆಂಪು</span>, red, to <span lang="kn">ಕೇಸರಿ</span>, saffron. A color is <span lang="kn">ಬಣ್ಣ</span>, said baṇṇa.',
     table: "colors",
     tiles: ["ಕೆಂಪು", "ನೀಲಿ", "ಬಿಳಿ", "ಕಪ್ಪು"],
     faq: [
@@ -1008,7 +1008,7 @@ export const ALL_PAGES: Page[] = [
       "Animal names in Kannada and English: dog is ನಾಯಿ, cat is ಬೆಕ್ಕು and elephant is ಆನೆ. 38 animals and birds in Kannada script, each with how to say it.",
     h1: "Animal names in Kannada",
     intro:
-      'These are the animal names in Kannada for 38 animals, birds and fish, from <span lang="kn">ನಾಯಿ</span>, dog, to <span lang="kn">ಮೀನು</span>, fish. An animal is <span lang="kn">ಪ್ರಾಣಿ</span>, said prāṇi.',
+      'The animal names in Kannada here cover animals, birds and fish, from <span lang="kn">ನಾಯಿ</span>, dog, to <span lang="kn">ಮೀನು</span>, fish. An animal is <span lang="kn">ಪ್ರಾಣಿ</span>, said prāṇi.',
     table: "animals",
     tiles: ["ಆನೆ", "ಹುಲಿ", "ನಾಯಿ", "ಹಸು"],
     faq: [

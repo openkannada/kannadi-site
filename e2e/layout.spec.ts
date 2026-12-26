@@ -179,6 +179,9 @@ test.describe("@layout", () => {
     await page.keyboard.press("End");
     for (let i = 0; i < 30; i++) await page.keyboard.press("Enter");
     await expectClearLayout(page, info, "held-press-then-keys");
+    // Chromium can go on scrolling the page under the press after the last key.
+    await settle(page);
+    await expectClearLayout(page, info, "held-press-then-keys-settled");
     await page.mouse.up();
   });
 

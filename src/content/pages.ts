@@ -758,7 +758,7 @@ export const ALL_PAGES: Page[] = [
       file: "kannada-kagunita-chart",
       heading: "Kagunita chart to print",
       text: "All 34 consonants with every vowel sign on 1 A4 page. Read across for 1 consonant and down for 1 vowel. Free to print and share.",
-      alt: "Kannada kagunita chart: 34 rows, 1 for each consonant from ಕ to ಳ, and 16 columns, 1 for each vowel sign, ಂ, ಃ and the virama",
+      alt: "Kannada kagunita chart: every consonant from ಕ to ಳ with each vowel sign, ಂ, ಃ and the virama",
     },
     faq: [
       {

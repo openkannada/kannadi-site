@@ -51,7 +51,7 @@ test("every letter is Kannada with blanks to fill, a date, and a closing over th
 test("formal letters put the sender, the receiver, the salutation and the subject in the order the DSERT models teach", () => {
   for (const l of LETTER_TEMPLATES.filter((t) => t.id !== "informal")) {
     const at = (s: RegExp) => l.text.search(s);
-    const order = [/^(ಇಂದ|ಇವರಿಂದ),$/m, /^ಇವರಿಗೆ,$/m, /^ಮಾನ್ಯರೆ,$/m, /^ವಿಷಯ: /m, /^ವಂದನೆಗಳೊಂದಿಗೆ,$/m, /^ಇಂತಿ ತಮ್ಮ /m].map(at);
+    const order = [/^(ಇಂದ|ಇವರಿಂದ),$/m, /^ಇವರಿಗೆ,$/m, /^ಮಾನ್ಯರೇ,$/m, /^ವಿಷಯ: /m, /^ವಂದನೆಗಳೊಂದಿಗೆ,$/m, /^ಇಂತಿ ತಮ್ಮ /m].map(at);
     assert.ok(order.every((n) => n >= 0), `${l.id}: ${order}`);
     assert.deepEqual([...order].sort((a, b) => a - b), order, l.id);
     assert.match(l.text, /^ವಿಷಯ: .*ಕುರಿತು\.$/m, l.id);

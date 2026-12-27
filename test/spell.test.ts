@@ -6,6 +6,7 @@ import { gunzipSync } from "node:zlib";
 
 import { parseHTML } from "linkedom";
 
+import { LETTER_TEMPLATES } from "../src/content/letter-templates.ts";
 import { Issues } from "../src/editor/issues.ts";
 import { fixes, malformed, transliterate, typos } from "../src/editor/kannadi.ts";
 import type { Keep } from "../src/editor/sources.ts";
@@ -76,6 +77,14 @@ test("everyday verb, family and government words are correct, and their malforme
   for (const word of ["ಹೊರಟು", "ಮಾಡುವಂತಿಲ್ಲ", "ಬಿಟ್ಟುಕೊಟ್ಟಿದೆ", "ಅಣ್ಣಂದಿರ", "ತಹಶೀಲ್ದಾರ್", "ಶಿಕ್ಷಣಾಧಿಕಾರಿಗಳು"]) assert.equal(speller.check(word), true, word);
   for (const word of ["ಹೊರಡಿದ", "ಅಣ್ಣಂದಿರಿನ", "ಸ೦ಗೀತ"]) assert.equal(speller.check(word), false, word);
   assert.equal((answer(speller, { type: "suggest", word: "ಸ೦ಗೀತ", limit: 5 }) as string[])[0], "ಸಂಗೀತ", "a zero typed for an anusvara");
+});
+
+test("no letter template has a word the spell checker marks", () => {
+  for (const { id, text } of LETTER_TEMPLATES) {
+    const paragraphs = text.split("\n");
+    const marked = answer(speller, { type: "check", paragraphs }) as [number, number][][];
+    assert.deepEqual(marked.flatMap((ranges, i) => ranges.map(([start, end]) => paragraphs[i]!.slice(start, end))), [], id);
+  }
 });
 
 test("a misspelled word is marked at its place in the document, in any paragraph", async () => {

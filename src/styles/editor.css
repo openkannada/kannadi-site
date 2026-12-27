@@ -139,6 +139,11 @@
 .chip-words {
   @apply hidden font-medium lg:inline;
 }
+/* Its focus ring shows whole over Save, which it touches on phones. */
+.toolbar .chip:focus-visible {
+  position: relative;
+  z-index: 1;
+}
 
 /* Phones: a tighter toolbar, so Save stays on the screen beside the problem count. */
 @media (max-width: 27.99rem) {
@@ -162,7 +167,18 @@
 @media (max-width: 24rem) {
   .toolbar .btn-icon,
   .toolbar .btn-primary {
-    @apply size-9 px-0;
+    @apply size-9;
+  }
+}
+/* The smallest phones: Format moves into More tools. */
+@media (max-width: 21.99rem) {
+  #format {
+    display: none;
+  }
+}
+@media (min-width: 22rem) {
+  #format-item {
+    display: none;
   }
 }
 

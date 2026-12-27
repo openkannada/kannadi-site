@@ -394,9 +394,9 @@ export async function paste(page: Page, data: { plain: string; html?: string }):
 const screenshots = new WeakMap<Page, number>();
 
 /** A screenshot to attach. */
-export function screenshot(page: Page): Promise<Buffer> {
+export function screenshot(page: Page, options?: Parameters<Page["screenshot"]>[0]): Promise<Buffer> {
   screenshots.set(page, (screenshots.get(page) ?? 0) + 1);
-  return page.screenshot();
+  return page.screenshot(options);
 }
 
 /** Lays the page out as printed, with the same 1 CSP refusal a screenshot is allowed in WebKit. */

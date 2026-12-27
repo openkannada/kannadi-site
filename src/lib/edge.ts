@@ -30,6 +30,7 @@ export function canonicalRedirect(url: URL, host: string): string | null {
 export const REDIRECTS: Record<string, string> = {
   "/names-and-logos/": "/brand/",
   "/kn/names-and-logos/": "/kn/brand/",
+  "/downloads/": "/fonts/",
 };
 
 /** Library texts whose address changed, old path to new, from scripts/literature/corpus.ts. */

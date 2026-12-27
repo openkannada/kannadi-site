@@ -482,7 +482,7 @@ async function copy(text: string, done: string, failed: string): Promise<void> {
   }
 }
 
-const ACTIONS: Record<string, () => void> = {
+const ACTIONS: Record<string, (e: MouseEvent) => void> = {
   convert: convertSelection,
   open: () => ui.file.click(),
   iso: () => {
@@ -493,6 +493,12 @@ const ACTIONS: Record<string, () => void> = {
   modernize: () => transform(kannadi.modernize, S.edit.modernize),
   new: () => void newDocument(),
   templates: () => byId<HTMLDialogElement>("templates").showModal(),
+  format: (e) => {
+    const menu = byId("format-menu");
+    menu.showPopover({ source: document.querySelector<HTMLElement>('[popovertarget="tools-menu"]')! });
+    // From the keyboard, focus goes to Bold, so the formats are not 3 tabs away; the document keeps its selection.
+    if (e.detail === 0) menu.querySelector<HTMLButtonElement>("[data-format]")!.focus();
+  },
   print: () => {
     issues.flush();
     say(S.save.pdfHint);
@@ -700,9 +706,9 @@ function wire(): void {
     if (id) void useTemplate(id);
   });
   for (const b of document.querySelectorAll<HTMLButtonElement>("[data-run]")) {
-    b.addEventListener("click", () => {
+    b.addEventListener("click", (e) => {
       b.closest<HTMLElement>("[popover]")?.hidePopover();
-      ACTIONS[b.dataset.run!]?.();
+      ACTIONS[b.dataset.run!]?.(e);
     });
   }
   byId("convert").addEventListener("click", convertSelection);
@@ -977,6 +983,7 @@ function wireFind(editor: NonNullable<typeof pm>): void {
 function wireFormats(editor: NonNullable<typeof pm>): void {
   const menu = byId("format-menu");
   byId("format").hidden = false;
+  byId("format-item").hidden = false;
   const buttons = [...menu.querySelectorAll<HTMLButtonElement>("[data-format]")];
   const href = byId<HTMLInputElement>("link-href");
   const pressed = () => {

@@ -1576,6 +1576,9 @@ export const ALL_PAGES: Page[] = [
           ],
           ours: 1,
         },
+        items: [
+          '<b>English words in Kannada text:</b> the model has no Latin letters, so <code>kocr read</code> reads each page again with Tesseract\'s English model and keeps the words that are clearly English. On 122 test lines that mix English words with Kannada, it reads 9.9% of characters wrong, against 27.4% for the model alone. On 39 whole test pages with English words, it reads 6.5% wrong, against 7.9%. <a href="https://github.com/openkannada/kannada-ocr#pages-with-english-words">How to run it</a>.',
+        ],
       },
       {
         id: "method",
@@ -2215,6 +2218,9 @@ export const ALL_PAGES: Page[] = [
           ],
           ours: 1,
         },
+        items: [
+          '<b>ಕನ್ನಡ ಪಠ್ಯದಲ್ಲಿ ಇಂಗ್ಲಿಷ್ ಪದಗಳು:</b> ಮಾದರಿಯಲ್ಲಿ ಲ್ಯಾಟಿನ್ ಅಕ್ಷರಗಳಿಲ್ಲ, ಹಾಗಾಗಿ <code>kocr read</code> ಪ್ರತಿ ಪುಟವನ್ನು Tesseract ನ ಇಂಗ್ಲಿಷ್ ಮಾದರಿಯಿಂದ ಮತ್ತೆ ಓದಿ, ಸ್ಪಷ್ಟವಾಗಿ ಇಂಗ್ಲಿಷ್ ಆಗಿರುವ ಪದಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ಕನ್ನಡದ ನಡುವೆ ಇಂಗ್ಲಿಷ್ ಪದಗಳಿರುವ 122 ಪರೀಕ್ಷಾ ಸಾಲುಗಳಲ್ಲಿ ಇದು 9.9% ಅಕ್ಷರಗಳನ್ನು ತಪ್ಪಾಗಿ ಓದುತ್ತದೆ; ಮಾದರಿ ಒಂದೇ 27.4% ತಪ್ಪಾಗಿ ಓದುತ್ತದೆ. ಇಂಗ್ಲಿಷ್ ಪದಗಳಿರುವ 39 ಪೂರ್ತಿ ಪರೀಕ್ಷಾ ಪುಟಗಳಲ್ಲಿ ಇದು 6.5% ತಪ್ಪಾಗಿ ಓದುತ್ತದೆ; ಮಾದರಿ ಒಂದೇ 7.9%. <a href="https://github.com/openkannada/kannada-ocr#pages-with-english-words">ಚಲಾಯಿಸುವ ವಿಧಾನ</a>.',
+        ],
       },
       {
         id: "method",

@@ -54,7 +54,8 @@ export class View {
       this.pressed = false;
       if (this.waiting || clicked) this.keepCaret();
     };
-    addEventListener("pointerdown", () => (this.stuck = false), { capture: true, passive: true });
+    // The wheel scrolls the page on purpose, so the caret no longer pulls it back.
+    for (const type of ["pointerdown", "wheel"]) addEventListener(type, () => (this.stuck = false), { capture: true, passive: true });
     addEventListener("pointermove", (e) => e.buttons === 0 && (this.stuck = false), { capture: true, passive: true });
     // Chromium scrolls on its own under a press that never ended, after the last key has kept the caret in view.
     addEventListener("scroll", () => this.stuck && this.keepCaret(), { passive: true });

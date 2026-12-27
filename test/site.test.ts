@@ -115,10 +115,12 @@ test("project pages say what each tool does, its license and where to get it, wi
     ["MILE lines from IISc, 600", "2.7%", "3.8%"],
   ], "the v0.3 results as released, and no other");
   assert.doesNotMatch(text("ocr"), /dots/i);
-  // kannada-ocr #18: our reader with the English pass against our model alone, on the same 122 test lines.
+  // kannada-ocr #18: 9.9% against 27.4% is on 122 lines; whole pages are 6.5% against 7.9%, on 39 pages.
   for (const slug of ["ocr", "kn/ocr"]) {
     const [english] = ALL_PAGES.find((p) => p.slug === slug).sections.find((s) => s.id === "result").items;
-    for (const figure of ["kocr read", "122", "9.9%", "27.4%", "github.com/openkannada/kannada-ocr#pages-with-english-words"]) assert.ok(english.includes(figure), `${slug}: ${figure}`);
+    for (const figure of ["kocr read", "122", "9.9%", "27.4%", "39", "6.5%", "7.9%", "github.com/openkannada/kannada-ocr#pages-with-english-words"]) assert.ok(english.includes(figure), `${slug}: ${figure}`);
+    assert.ok(english.indexOf("122") < english.indexOf("9.9%") && english.indexOf("39") < english.indexOf("6.5%"), `${slug} gives each result with its own set`);
+    assert.doesNotMatch(english, /<b>[^<]*(?:Pages|ಪುಟಗಳು)[^<]*<\/b>/, `${slug} does not label the line result as pages`);
     assert.doesNotMatch(english, /Google|Indic|Easy|Paddle|ABBYY/i, `${slug} scores no other project`);
   }
   const BRIEF = ["3,798", "13,887", "10,827", "21.7%", "47.8%", "1.6%", "21.6%", "86", "2.2", "22", "100", "27", "28", "25", "24", "400", "1876", "1894", "20", "7.6%", "12.4%", "22.7%", "30.1%", "60", "6.2%", "7.5%", "10", "0.2", "4", "1", "2"];

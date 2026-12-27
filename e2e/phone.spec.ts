@@ -1,6 +1,7 @@
 // On phones the editor fills the screen: the sheet runs edge to edge and from the top of the screen down to the toolbar,
 // the toolbar is always in reach, and the keyboard never covers the caret line or the suggestions. @layout
 import { expect, type Page, type TestInfo } from "@playwright/test";
+import sharp from "sharp";
 
 import { caretAt, expectClearLayout, focusDoc, isPhone, layout, NEXT, openEditor, openKeyboard, screenshot, settle, test, visibleArea } from "./editor.ts";
 
@@ -61,12 +62,37 @@ test.describe("@layout on phones", () => {
     // Which line a word lands on changes with the width, so 2 phone widths each catch pages the other misses.
     for (const width of [page.viewportSize()!.width, 390]) {
       await page.setViewportSize({ width, height: page.viewportSize()!.height });
-      for (const path of ["/", "/about/", "/fonts/kolar/", "/fonts/noto-serif-kannada/", "/fonts/tiro-kannada/", "/fonts/baloo-tamma-2/", "/fonts/neha-sans/", "/fonts/gari/"]) {
+      for (const path of ["/", "/about/", "/fonts/kolar/", "/fonts/noto-serif-kannada/", "/fonts/tiro-kannada/", "/fonts/baloo-tamma-2/", "/fonts/neha-sans/", "/fonts/gari/", "/opposite-words-in-kannada/"]) {
         await page.goto(path, { waitUntil: "networkidle" });
         await page.evaluate(() => document.fonts.ready);
         expect(await page.evaluate(() => (globalThis as unknown as { shift: number }).shift), `${path} at ${width}px`).toBeLessThan(0.05);
       }
     }
+  });
+
+  test("accented letters such as ā and ḍ show in Noto Sans on a first visit, though their file comes late", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Chromium reports the font each letter is drawn in.");
+    await page.route(/noto-sans-latin-ext/, async (route) => {
+      await new Promise((r) => setTimeout(r, 300));
+      await route.continue();
+    });
+    await page.goto("/opposite-words-in-kannada/", { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    const marked = await page.evaluate(() => {
+      let n = 0;
+      for (const el of document.querySelectorAll("body *"))
+        if ([...el.childNodes].some((c) => c.nodeType === 3 && /[\u0100-\u02ba\u1e00-\u1eff]/.test(c.textContent!))) el.setAttribute("data-accented", String(n++));
+      return n;
+    });
+    expect(marked, "the page has accented letters to check").toBeGreaterThan(10);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("DOM.enable");
+    await cdp.send("CSS.enable");
+    const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+    const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "[data-accented]" });
+    const drawn: Record<string, number> = {};
+    for (const nodeId of nodeIds) for (const f of (await cdp.send("CSS.getPlatformFontsForNode", { nodeId })).fonts) drawn[f.familyName] = (drawn[f.familyName] ?? 0) + f.glyphCount;
+    expect(Object.keys(drawn).filter((f) => !/^(Noto Sans|Neha Sans)$/.test(f)), JSON.stringify(drawn)).toEqual([]);
   });
 
   test("the OCR results table fits the screen without scrolling sideways", async ({ page }) => {
@@ -127,10 +153,25 @@ test.describe("@layout on phones", () => {
     await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
     await expect(count).toBeFocused();
     await expect(count).toHaveCSS("outline-style", "solid");
-    const [mine, save] = await page.evaluate(() =>
-      [document.getElementById("problems")!, document.querySelector('[popovertarget="save-menu"]')!].map((e) => getComputedStyle(e).zIndex),
-    );
-    expect(Number(mine), `the count's z-index ${mine} over Save's ${save}`).toBeGreaterThan(save === "auto" ? 0 : Number(save));
+    // The ring is 2px wide, 2px out from the count: on each side, Save's too, the screen shows its color there.
+    await count.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const box = (await count.boundingBox())!;
+    const ring = await count.evaluate((el) => {
+      const c = document.createElement("canvas").getContext("2d")!;
+      c.fillStyle = getComputedStyle(el).outlineColor;
+      c.fillRect(0, 0, 1, 1);
+      return [...c.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    });
+    const pad = 6;
+    const clip = { x: box.x - pad, y: box.y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad };
+    const { data, info: raw } = await sharp(await screenshot(page, { clip, scale: "css", caret: "hide" })).raw().toBuffer({ resolveWithObject: true });
+    const at = (x: number, y: number) => [0, 1, 2].map((c) => data[(Math.round(y) * raw.width + Math.round(x)) * raw.channels + c] ?? 0);
+    const mid = { x: clip.width / 2, y: clip.height / 2 };
+    const sides = { left: [pad - 3, mid.y], right: [pad + box.width + 3, mid.y], top: [mid.x, pad - 3], bottom: [mid.x, pad + box.height + 3] } as const;
+    for (const [side, [x, y]] of Object.entries(sides)) {
+      const seen = at(x, y);
+      expect(seen.reduce((d, v, i) => d + Math.abs(v - ring[i]!), 0), `the ring shows on the ${side}: ${seen} against the ring's ${ring}`).toBeLessThan(40);
+    }
   });
 
   test("on the smallest phones Format is under More tools", async ({ page }) => {
@@ -143,6 +184,19 @@ test.describe("@layout on phones", () => {
     await page.locator("#format-item").click();
     await expect(page.locator("#tools-menu")).toBeHidden();
     await expect(page.locator("#format-menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // From the keyboard, Format puts focus on Bold, and Bold formats the text that was selected.
+    await focusDoc(page);
+    await page.keyboard.insertText("ಕನ್ನಡ ನಾಡು");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.locator('[popovertarget="tools-menu"]').focus();
+    await page.keyboard.press("Enter");
+    await page.locator("#format-item").focus();
+    await page.keyboard.press("Enter");
+    const bold = page.locator('#format-menu [data-format="bold"]');
+    await expect(bold).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => document.getElementById("doc")!.innerHTML.replace(/<br class="ProseMirror-trailingBreak">/g, ""))).toBe("<p><strong>ಕನ್ನಡ ನಾಡು</strong></p>");
     await page.keyboard.press("Escape");
     // Wider, Format is on the toolbar, and only there.
     await page.setViewportSize({ width: 360, height });

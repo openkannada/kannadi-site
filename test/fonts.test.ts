@@ -63,7 +63,7 @@ test("Kannada comes from Neha Sans, Neha Serif and Gari, and Latin from the Noto
   const latin = all.filter((f) => !kannada.includes(f) && !vedic.includes(f) && !fallback.includes(f));
   assert.deepEqual(latin.map((f) => f["font-family"]), ['"Noto Sans"', '"Noto Sans"', '"Noto Serif Kannada"']);
   for (const f of latin) assert.doesNotMatch(f["unicode-range"]!, /0C80/, `${f["font-family"]} still draws Kannada`);
-  assert.deepEqual(latin.filter((f) => f["font-family"] === '"Noto Sans"').map((f) => f["font-display"]), ["optional", "optional"], "Noto Sans never swaps in after the first paint");
+  assert.deepEqual(latin.filter((f) => f["font-family"] === '"Noto Sans"').map((f) => f["font-display"]), ["optional", "swap"], "the preloaded Noto Sans never swaps in after the first paint, and its accented letters, which are not preloaded, still do");
   const used = all.filter((f) => !fallback.includes(f)).map((f) => fileOf(f.src!)).sort();
   assert.deepEqual(used, readdirSync(new URL("src/fonts/", root)).filter((n) => n.endsWith(".woff2")).sort(), "every font file has a face, and every face a file");
 });

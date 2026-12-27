@@ -185,6 +185,24 @@ test.describe("@layout", () => {
     await page.mouse.up();
   });
 
+  test("the wheel scrolls the page away from the caret after a press that never ends and a key", async ({ page, browserName }) => {
+    test.skip(isPhone(page), "A mouse button.");
+    test.skip(browserName === "firefox", "Firefox drags the selection under a button held as the page scrolls.");
+    test.skip(NEXT, "ProseMirror holds the browser's selection while a mouse button is down, so typing then is not a case.");
+    await openEditor(page);
+    await focusDoc(page);
+    const doc = (await page.locator("#doc").boundingBox())!;
+    await page.mouse.move(doc.x + 4, doc.y + 12);
+    await page.mouse.down();
+    await page.keyboard.press("End");
+    for (let i = 0; i < 60; i++) await page.keyboard.press("Enter");
+    await page.keyboard.type("a");
+    const typed = await settle(page);
+    await page.mouse.wheel(0, -600);
+    expect(await settle(page), `scrolled up from ${typed}`).toBeLessThan(typed - 300);
+    await page.mouse.up();
+  });
+
   test("a right button held down never holds the page", async ({ page }, info) => {
     test.skip(isPhone(page), "A mouse button.");
     await openEditor(page);

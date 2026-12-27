@@ -82,7 +82,7 @@ test("_redirects stays inside Cloudflare's limits of 2,000 static and 100 dynami
 });
 
 test("/names-and-logos/ and its Kannada address answer 301 to the brand page from every path under them, with the query kept", () => {
-  assert.deepEqual(REDIRECTS, { "/names-and-logos/": "/brand/", "/kn/names-and-logos/": "/kn/brand/" });
+  assert.deepEqual(REDIRECTS, { "/names-and-logos/": "/brand/", "/kn/names-and-logos/": "/kn/brand/", "/downloads/": "/fonts/" });
   for (const [from, to] of [
     ["https://openkannada.org/names-and-logos/", "/brand/"],
     ["https://openkannada.org/names-and-logos/?utm_source=x&a=1", "/brand/?utm_source=x&a=1"],
@@ -93,6 +93,15 @@ test("/names-and-logos/ and its Kannada address answer 301 to the brand page fro
     ["https://openkannada.org/kn/names-and-logos", "/kn/brand/"],
   ]) assert.deepEqual(follow(file, from), [301, to], from);
   for (const path of ["/brand/", "/names-and-logos-old/", "/x/names-and-logos/"]) assert.equal(follow(file, `https://openkannada.org${path}`), null, path);
+});
+
+test("/downloads/ answers 301 to the fonts page, where the downloads are", () => {
+  assert.equal(REDIRECTS["/downloads/"], "/fonts/");
+  for (const [from, to] of [
+    ["https://openkannada.org/downloads/", "/fonts/"],
+    ["https://openkannada.org/downloads", "/fonts/"],
+    ["https://openkannada.org/downloads/?utm_source=x", "/fonts/?utm_source=x"],
+  ]) assert.deepEqual(follow(file, from), [301, to], from);
 });
 
 test("a library text that moved answers 301 from its path, its path without the slash and its index.md; a held text answers 302 to its list", () => {

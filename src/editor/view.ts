@@ -30,6 +30,8 @@ export class View {
   private frame = 0;
   /** A pointer is down, as in a drag selection: scrolling now would move the page under it. */
   private pressed = false;
+  /** A press ended with no pointerup, so the browser may still scroll the page as if a selection were being dragged. */
+  private stuck = false;
   private waiting = false;
   private tappedAt = -Infinity;
   private revealing = 0;
@@ -47,9 +49,16 @@ export class View {
     const release = (e: Event) => {
       // A click in the text has moved the caret by now, but its selectionchange can come frames later on a busy machine.
       const clicked = this.pressed && e.type === "pointerup" && editor.el.contains(e.target as Node);
+      if (this.pressed) this.stuck = e.type !== "pointerup" && e.type !== "pointercancel";
+      else if (e.type === "pointerup" || e.type === "pointercancel") this.stuck = false;
       this.pressed = false;
       if (this.waiting || clicked) this.keepCaret();
     };
+    // The wheel scrolls the page on purpose, so the caret no longer pulls it back.
+    for (const type of ["pointerdown", "wheel"]) addEventListener(type, () => (this.stuck = false), { capture: true, passive: true });
+    addEventListener("pointermove", (e) => e.buttons === 0 && (this.stuck = false), { capture: true, passive: true });
+    // Chromium scrolls on its own under a press that never ended, after the last key has kept the caret in view.
+    addEventListener("scroll", () => this.stuck && this.keepCaret(), { passive: true });
     // A press can end with no pointerup, as when a context menu or a drag takes over, or the window loses focus.
     for (const type of ["pointerup", "pointercancel", "contextmenu", "dragstart", "keydown", "beforeinput", "blur"]) {
       addEventListener(type, release, { capture: true, passive: true });

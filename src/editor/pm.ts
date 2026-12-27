@@ -5,7 +5,7 @@ import { baseKeymap, chainCommands, joinBackward, splitBlock } from "prosemirror
 import { closeHistory, history, redo, undo } from "prosemirror-history";
 import { keymap } from "prosemirror-keymap";
 import { Fragment, type Node as PmNode, Slice } from "prosemirror-model";
-import { type Command, EditorState, TextSelection, type Transaction } from "prosemirror-state";
+import { AllSelection, type Command, EditorState, Selection, TextSelection, type Transaction } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 
 import type { EditListener, EditorSurface, TextRange } from "./editor.ts";
@@ -39,6 +39,16 @@ function withInputTypes(keys: Record<string, Command>): Record<string, Command> 
 function as(inputType: string, command: Command): Command {
   return (state, dispatch, view) => command(state, dispatch && ((tr) => dispatch(tr.setMeta("inputType", inputType))), view);
 }
+
+/** Ends a select-all at the side an arrow points to; Chromium can keep it in ProseMirror, and the next letter replaces everything. */
+const collapseAll =
+  (end: boolean): Command =>
+  (state, dispatch) => {
+    if (!(state.selection instanceof AllSelection)) return false;
+    dispatch?.(state.tr.setSelection(end ? Selection.atEnd(state.doc) : Selection.atStart(state.doc)).scrollIntoView());
+    return true;
+  };
+const COLLAPSE_ALL = { ArrowLeft: collapseAll(false), ArrowUp: collapseAll(false), ArrowRight: collapseAll(true), ArrowDown: collapseAll(true) };
 
 export class PmEditor implements EditorSurface {
   readonly el: HTMLElement;
@@ -77,6 +87,7 @@ export class PmEditor implements EditorSurface {
           Backspace: (state, dispatch, view) =>
             this.backspace() || as("deleteContentBackward", chainCommands(LIST_KEYS["Backspace"]!, joinBackward))(state, dispatch, view),
         }),
+        keymap(COLLAPSE_ALL),
         keymap(withInputTypes(baseKeymap)),
       ],
     });

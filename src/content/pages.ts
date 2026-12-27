@@ -1422,7 +1422,7 @@ export const ALL_PAGES: Page[] = [
     name: "Spell check",
     title: "Kannada spell check: a Hunspell dictionary for LibreOffice and Firefox",
     description:
-      "A Kannada spell-check dictionary for LibreOffice and Firefox that accepts 90.1% of the words in Kannada Wikipedia text.",
+      "A Kannada spell-check dictionary for LibreOffice and Firefox that accepts 90.2% of the words in Kannada Wikipedia text.",
     h1: "Kannada spell check",
     intro:
       'A Kannada Hunspell dictionary for LibreOffice and Firefox, with an analyzer, a stemmer and sound-alike keys generated from the same paradigm rules. The <a href="/editor/">Kannada editor</a> checks spelling with it as you type.',
@@ -1439,9 +1439,9 @@ export const ALL_PAGES: Page[] = [
       },
       {
         id: "result",
-        paragraphs: ["It accepts 90.1% of held-out words. hunspell-kn 1.0.3, the dictionary Fedora ships, from 2009, accepts 65.7%."],
+        paragraphs: ["It accepts 90.2% of held-out words. hunspell-kn 1.0.3, the dictionary Fedora ships, from 2009, accepts 65.7%."],
         stats: [
-          { value: "90.1%", label: "Open Kannada kn_IN" },
+          { value: "90.2%", label: "Open Kannada kn_IN" },
           { value: "65.7%", label: "hunspell-kn 1.0.3, from 2009" },
         ],
       },
@@ -2061,7 +2061,7 @@ export const ALL_PAGES: Page[] = [
     name: "ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ",
     title: "ಕನ್ನಡ ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ: LibreOffice ಮತ್ತು Firefox ಗಾಗಿ Hunspell ನಿಘಂಟು",
     description:
-      "ಕನ್ನಡ ವಿಕಿಪೀಡಿಯ ಪಠ್ಯದ 90.1% ಪದಗಳನ್ನು ಒಪ್ಪುವ, LibreOffice ಮತ್ತು Firefox ಗಾಗಿ ಕನ್ನಡ Hunspell ನಿಘಂಟು.",
+      "ಕನ್ನಡ ವಿಕಿಪೀಡಿಯ ಪಠ್ಯದ 90.2% ಪದಗಳನ್ನು ಒಪ್ಪುವ, LibreOffice ಮತ್ತು Firefox ಗಾಗಿ ಕನ್ನಡ Hunspell ನಿಘಂಟು.",
     h1: "ಕನ್ನಡ ಕಾಗುಣಿತ ಪರೀಕ್ಷೆ",
     intro:
       'LibreOffice ಮತ್ತು Firefox ಗಾಗಿ ಕನ್ನಡ Hunspell ನಿಘಂಟು. ಅದರ ಜೊತೆಗೆ ಒಂದು ಪದ ವಿಶ್ಲೇಷಕ, ಒಂದು ಪದಮೂಲ ಶೋಧಕ ಮತ್ತು ಉಚ್ಚಾರ ಹೋಲಿಕೆಯ ಕೀಲಿಗಳು ಇವೆ, ಎಲ್ಲವೂ ಒಂದೇ ರೂಪನಿಯಮಗಳಿಂದ ರಚಿತವಾದವು. ಈಗ ಇದು <a href="/kn/">ಕನ್ನಡ ಸಂಪಾದಕ</a>ದಲ್ಲಿ ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ ಕಾಗುಣಿತವನ್ನೂ ಪರೀಕ್ಷಿಸುತ್ತದೆ.',
@@ -2078,9 +2078,9 @@ export const ALL_PAGES: Page[] = [
       },
       {
         id: "result",
-        paragraphs: ["ಇದು ಹೊರಗಿಟ್ಟ ಪದಗಳಲ್ಲಿ 90.1% ಅನ್ನು ಒಪ್ಪುತ್ತದೆ. ಹೆಚ್ಚಿನ ವ್ಯವಸ್ಥೆಗಳು ಬಳಸುವ 2009ರ ನಿಘಂಟು hunspell-kn 1.0.3, 65.7% ಒಪ್ಪುತ್ತದೆ."],
+        paragraphs: ["ಇದು ಹೊರಗಿಟ್ಟ ಪದಗಳಲ್ಲಿ 90.2% ಅನ್ನು ಒಪ್ಪುತ್ತದೆ. ಹೆಚ್ಚಿನ ವ್ಯವಸ್ಥೆಗಳು ಬಳಸುವ 2009ರ ನಿಘಂಟು hunspell-kn 1.0.3, 65.7% ಒಪ್ಪುತ್ತದೆ."],
         stats: [
-          { value: "90.1%", label: "ಓಪನ್ ಕನ್ನಡ kn_IN" },
+          { value: "90.2%", label: "ಓಪನ್ ಕನ್ನಡ kn_IN" },
           { value: "65.7%", label: "hunspell-kn 1.0.3, 2009ರದ್ದು" },
         ],
       },

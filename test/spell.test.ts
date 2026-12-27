@@ -73,8 +73,8 @@ test("the worker's answers: misspelled words as UTF-16 ranges, and suggestions b
   assert.equal(answer(speller, { type: "check", paragraphs: ["2020ರ ಮರabc"] }).toString(), "", "Kannada joined to digits or Latin letters is skipped");
 });
 
-test("everyday verb, family and government words are correct, and their malformed forms are not", () => {
-  for (const word of ["ಹೊರಟು", "ಮಾಡುವಂತಿಲ್ಲ", "ಬಿಟ್ಟುಕೊಟ್ಟಿದೆ", "ಅಣ್ಣಂದಿರ", "ತಹಶೀಲ್ದಾರ್", "ಶಿಕ್ಷಣಾಧಿಕಾರಿಗಳು"]) assert.equal(speller.check(word), true, word);
+test("everyday verb, family, government and joined words are correct, and their malformed forms are not", () => {
+  for (const word of ["ಹೊರಟು", "ಮಾಡುವಂತಿಲ್ಲ", "ಬಿಟ್ಟುಕೊಟ್ಟಿದೆ", "ಅಣ್ಣಂದಿರ", "ತಹಶೀಲ್ದಾರ್", "ಶಿಕ್ಷಣಾಧಿಕಾರಿಗಳು", "ಶಾಸನವೊಂದರಿಂದ", "ಹಾನಿಯನ್ನುಂಟುಮಾಡದೆ", "ಎನಿಸುವುದಿಲ್ಲ"]) assert.equal(speller.check(word), true, word);
   for (const word of ["ಹೊರಡಿದ", "ಅಣ್ಣಂದಿರಿನ", "ಸ೦ಗೀತ"]) assert.equal(speller.check(word), false, word);
   assert.equal((answer(speller, { type: "suggest", word: "ಸ೦ಗೀತ", limit: 5 }) as string[])[0], "ಸಂಗೀತ", "a zero typed for an anusvara");
 });

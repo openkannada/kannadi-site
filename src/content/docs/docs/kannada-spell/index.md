@@ -84,7 +84,7 @@ kspell phonetic ಸಂಬಂಧ
 ಸಂಬಂಧ	sambanda	sambanda	smbnd
 ```
 
-`stem` gives the lemma, and `paradigm` every form of a lemma with its analysis: ಮರ alone has more than 1,000. `phonetic` gives the narrow, medium and broad sound-alike keys. Narrow folds aspiration, vowel length and doubled consonants; medium also folds retroflex and dental, ಳ and ಲ, and the 3 sibilants; broad keeps consonants only. `analyze --guess` proposes readings for unknown words from the ending alone. The [command reference](/docs/kannada-spell/cli-reference/) has every option.
+`stem` gives the lemma, and `paradigm` every form of a lemma with its analysis: ಮರ alone has more than 2,000. `phonetic` gives the narrow, medium and broad sound-alike keys. Narrow folds aspiration, vowel length and doubled consonants; medium also folds retroflex and dental, ಳ and ಲ, and the 3 sibilants; broad keeps consonants only. `analyze --guess` proposes readings for unknown words from the ending alone. The [command reference](/docs/kannada-spell/cli-reference/) has every option.
 
 Hunspell and `kspell analyze` accept exactly the same words: they agree on all 331,936 held-out word types, and CI checks a sample on every change.
 
@@ -94,14 +94,14 @@ As the [kannada-spell README](https://github.com/openkannada/kannada-spell#resul
 
 | Measure | Packaged (`kn_IN` with both add-ons) | `kn_IN` alone | Fedora `hunspell-kn` 1.0.3 |
 | --- | --- | --- | --- |
-| Held-out tokens accepted | 90.1% | 72.4% | 65.7% |
+| Held-out tokens accepted | 90.2% | 72.5% | 65.7% |
 | Held-out word types seen 5 or more times, accepted | 91.7% | 63.4% | 40.0% |
-| Sound-alike misspellings accepted, of 5,000 | 4.1% | 4.0% | 0.2% |
-| Typing slips accepted, of 5,000 | 3.6% | 3.4% | 0.1% |
-| Sound-alike misspellings: intended word first, in top 5, of 2,000 | 82.4%, 97.4% | 84.0%, 97.5% | |
+| Sound-alike misspellings accepted, of 5,000 | 4.0% | 3.9% | 0.1% |
+| Typing slips accepted, of 5,000 | 3.5% | 3.3% | 0.1% |
+| Sound-alike misspellings: intended word first, in top 5, of 2,000 | 82.5%, 97.3% | 84.0%, 97.6% | |
 | Typing slips: intended word first, in top 5, of 2,000 | 69.7%, 96.2% | 72.0%, 96.8% | |
 
-The analyzer, on the 196-word gold test set with the packaged dictionary: readings precision 68.3%, recall 73.1%, stem correct 91.8%. The gold readings were machine-annotated from the tag list alone, and a Kannada reader has not checked them yet. [docs/results.md](https://github.com/openkannada/kannada-spell/blob/main/docs/results.md) has the full tables and the method.
+The analyzer, on the 196-word gold test set with the packaged dictionary: readings precision 68.7%, recall 73.6%, stem correct 92.3%. The gold readings were machine-annotated from the tag list alone, and a Kannada reader has not checked them yet. [docs/results.md](https://github.com/openkannada/kannada-spell/blob/main/docs/results.md) has the full tables and the method.
 
 ## License
 

@@ -42,6 +42,77 @@ export interface EditorSurface {
   scrollTo(start: number, end: number): void;
 }
 
+/** Ranges a highlight draws wherever they are; WebKit spends time on every highlighted range at each change to the text. */
+export const MARK_LIMIT = 50;
+/** Most ranges drawn around the screen in a highlight past MARK_LIMIT. */
+export const SEEN_LIMIT = 150;
+
+/** The pairs of [start, end, start, end, ...] that reach from..to, at most `limit`, those nearest the middle first. */
+export function nearby(ranges: ArrayLike<number>, from: number, to: number, limit = SEEN_LIMIT): number[] {
+  const mid = (from + to) / 2;
+  const away = (i: number) => Math.max(ranges[2 * i]! - mid, mid - ranges[2 * i + 1]!, 0);
+  const pairs = Array.from({ length: ranges.length >> 1 }, (_, i) => i).filter((i) => ranges[2 * i + 1]! >= from && ranges[2 * i]! <= to);
+  const kept = pairs.length > limit ? pairs.sort((x, y) => away(x) - away(y) || x - y).slice(0, limit).sort((x, y) => x - y) : pairs;
+  return kept.flatMap((i) => [ranges[2 * i]!, ranges[2 * i + 1]!]);
+}
+
+/** Named highlights over text offsets; past MARK_LIMIT, only those on the screen or near it. */
+export class Highlights {
+  private readonly editor: Pick<EditorSurface, "el" | "text" | "offsetOf" | "selection">;
+  private readonly range: (start: number, end: number) => AbstractRange;
+  private readonly all = new Map<string, ArrayLike<number>>();
+  private listening = false;
+  private frame = 0;
+
+  constructor(editor: Pick<EditorSurface, "el" | "text" | "offsetOf" | "selection">, range: (start: number, end: number) => AbstractRange) {
+    this.editor = editor;
+    this.range = range;
+  }
+
+  set(name: string, ranges: ArrayLike<number>): void {
+    if (!globalThis.CSS?.highlights) return;
+    this.all.set(name, ranges);
+    this.draw(name, ranges.length > 2 * MARK_LIMIT ? this.seen() : [0, 0]);
+  }
+
+  private draw(name: string, [from, to]: [number, number]): void {
+    const ranges = this.all.get(name)!;
+    const shown = ranges.length > 2 * MARK_LIMIT ? nearby(ranges, from, to) : ranges;
+    const h = new Highlight();
+    for (let i = 0; i + 1 < shown.length; i += 2) h.add(this.range(shown[i]!, shown[i + 1]!));
+    CSS.highlights.set(name, h);
+    if (shown !== ranges && !this.listening) {
+      this.listening = true;
+      const later = () => (this.frame ||= requestAnimationFrame(() => this.redraw()));
+      addEventListener("scroll", later, { passive: true });
+      addEventListener("resize", later);
+    }
+  }
+
+  /** Draws the long highlights again around the text now on the screen. */
+  private redraw(): void {
+    this.frame = 0;
+    const long = [...this.all].filter(([, ranges]) => ranges.length > 2 * MARK_LIMIT);
+    if (!long.length) return;
+    const seen = this.seen();
+    for (const [name] of long) this.draw(name, seen);
+  }
+
+  /** The text on the screen with a quarter screen either side, or around the caret when the editor is off the screen. */
+  private seen(): [number, number] {
+    const el = this.editor.el;
+    const box = el.getBoundingClientRect();
+    const x = box.left + Math.min(box.width / 2, 24);
+    const y = Math.min(Math.max(innerHeight / 2, box.top + 1), box.bottom - 1);
+    const at = document.caretPositionFromPoint?.(x, y) ?? null;
+    const node = at?.offsetNode ?? document.caretRangeFromPoint?.(x, y)?.startContainer;
+    const offset = at?.offset ?? document.caretRangeFromPoint?.(x, y)?.startOffset ?? 0;
+    const mid = node && el.contains(node) ? this.editor.offsetOf(node, offset) : (this.editor.selection()?.start ?? 0);
+    const screen = (this.editor.text.length * innerHeight) / Math.max(box.height, innerHeight);
+    return [Math.floor(mid - 0.75 * screen), Math.ceil(mid + 0.75 * screen)];
+  }
+}
+
 const HISTORY = 200;
 const TYPING = new Set([
   "insertText",
@@ -61,6 +132,7 @@ export class DocEditor implements EditorSurface {
   composing = false;
   undoStack: Step[] = [];
   private redoStack: Step[] = [];
+  private readonly highlights = new Highlights(this, (start, end) => this.range(start, end));
 
   constructor(el: HTMLElement, onEdit: EditListener) {
     this.el = el;
@@ -329,10 +401,7 @@ export class DocEditor implements EditorSurface {
 
   /** Draws the named highlight over [start, end, start, end, ...]. */
   highlight(name: string, ranges: ArrayLike<number>): void {
-    if (!globalThis.CSS?.highlights) return;
-    const h = new Highlight();
-    for (let i = 0; i + 1 < ranges.length; i += 2) h.add(this.range(ranges[i]!, ranges[i + 1]!));
-    CSS.highlights.set(name, h);
+    this.highlights.set(name, ranges);
   }
 
   /** Screen rectangle of a text range, for placing a popover. */

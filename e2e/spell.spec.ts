@@ -168,3 +168,20 @@ test("typing in a long document full of spelling marks stays quick in WebKit", a
   // About 0.07 s a key on an M-series Mac, against about 2 s when every mark was drawn.
   expect(times[4], `key times ${times.join(", ")} ms`).toBeLessThan(500);
 });
+
+test("a key in a marked paragraph keeps its other marks while the speller checks it again", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.keyboard.insertText(TEXT.repeat(24).trim());
+  await spellReady(page);
+  const problems = () => page.evaluate(() => Number(document.getElementById("problem-count")!.textContent!.replace(/\D/g, "")));
+  await expect.poll(problems).toBe(48);
+  const counts: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("k");
+    // The caret leaving the word being typed redraws the marks before the check, as Safari does on its own.
+    await page.keyboard.press("ArrowLeft");
+    await frame(page);
+    counts.push(await problems());
+  }
+  expect(counts, "problems after each key").toEqual([48, 48, 48, 48]);
+});

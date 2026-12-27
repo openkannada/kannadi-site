@@ -124,6 +124,35 @@ test("the word being typed is marked only once the caret leaves it", async () =>
   assert.deepEqual(words(), ["ಕನನಡ", "ಮರಗಳಲ್ಲೀ"]);
 });
 
+test("an edit moves the marks with the text, and the paragraph keeps them until the speller checks it again", async () => {
+  const { doc, spelling, settle } = setup("ಇದು ಕನನಡ ಮರಗಳಲ್ಲೀ ಇವೆ");
+  spelling.changed();
+  await settle();
+  assert.deepEqual(spelling.marks.map((m) => [m.start, m.word]), [[4, "ಕನನಡ"], [9, "ಮರಗಳಲ್ಲೀ"]]);
+  /** Puts `insert` in place of start..end, as an editor reports it, and moves the caret off, as Safari can before the check. */
+  const edit = (start: number, end: number, insert: string) => {
+    doc.text = doc.text.slice(0, start) + insert + doc.text.slice(end);
+    spelling.changed(start + insert.length, { start, oldEnd: end, newEnd: start + insert.length });
+    spelling.caretMoved(0);
+  };
+  edit(0, 0, "ಹೊಸ ");
+  assert.deepEqual(spelling.marks.map((m) => [m.start, m.word]), [[8, "ಕನನಡ"], [13, "ಮರಗಳಲ್ಲೀ"]], "the paragraph is not checked yet, and keeps its marks");
+  edit(8, 12, "ಕನ್ನಡ");
+  assert.deepEqual(spelling.marks.map((m) => [m.start, m.word]), [[14, "ಮರಗಳಲ್ಲೀ"]], "the word the edit touched waits for the check");
+  await settle();
+  assert.deepEqual(spelling.marks.map((m) => [m.start, m.word]), [[14, "ಮರಗಳಲ್ಲೀ"]]);
+  assert.equal(doc.text.slice(14, 22), "ಮರಗಳಲ್ಲೀ");
+});
+
+test("a mark whose word changed before its edit was reported, as in a composition, is not kept", async () => {
+  const { doc, spelling, settle, words } = setup("ಇದು ಕನನಡ ಮರಗಳಲ್ಲೀ ಇವೆ");
+  spelling.changed();
+  await settle();
+  doc.text = "ಇದು ಕನಡ ಮರಗಳಲ್ಲೀ ಇವೆ";
+  spelling.ignore("ಇವೆ");
+  assert.deepEqual(words(), [], "neither mark is on its word any more");
+});
+
 test("Add to dictionary keeps the word on this device, and a new page loads it with the speller", async () => {
   const keep = memory();
   const first = setup("ಇದು ಕನನಡ ಪದ", { keep });

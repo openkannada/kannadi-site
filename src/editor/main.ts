@@ -162,7 +162,7 @@ const TYPED = new Set(["insertText", "insertCompositionText", "deleteContentBack
 const onEdit: EditListener = (edit, after, inputType) => {
   if (inputType !== "compose") english.edited();
   issues.edited(edit, after);
-  spelling.changed(TYPED.has(inputType) ? edit.newEnd : null);
+  spelling.changed(TYPED.has(inputType) ? edit.newEnd : null, edit);
   composer.handle(edit, after, inputType);
   update(after);
   view.keepCaret();

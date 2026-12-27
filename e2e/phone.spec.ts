@@ -46,6 +46,7 @@ test.describe("@layout on phones", () => {
 
   test("pages keep their lines while Noto Sans loads late", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "Only Chromium reports layout shifts.");
+    test.slow();
     await page.route(/noto-sans-latin/, async (route) => {
       await new Promise((r) => setTimeout(r, 1500));
       await route.continue();
@@ -57,10 +58,14 @@ test.describe("@layout on phones", () => {
         for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) g.shift += e.value;
       }).observe({ type: "layout-shift", buffered: true });
     });
-    for (const path of ["/", "/about/", "/fonts/kolar/", "/fonts/noto-serif-kannada/", "/fonts/tiro-kannada/", "/fonts/baloo-tamma-2/", "/fonts/neha-sans/"]) {
-      await page.goto(path, { waitUntil: "networkidle" });
-      await page.evaluate(() => document.fonts.ready);
-      expect(await page.evaluate(() => (globalThis as unknown as { shift: number }).shift), path).toBeLessThan(0.05);
+    // Which line a word lands on changes with the width, so 2 phone widths each catch pages the other misses.
+    for (const width of [page.viewportSize()!.width, 390]) {
+      await page.setViewportSize({ width, height: page.viewportSize()!.height });
+      for (const path of ["/", "/about/", "/fonts/kolar/", "/fonts/noto-serif-kannada/", "/fonts/tiro-kannada/", "/fonts/baloo-tamma-2/", "/fonts/neha-sans/", "/fonts/gari/"]) {
+        await page.goto(path, { waitUntil: "networkidle" });
+        await page.evaluate(() => document.fonts.ready);
+        expect(await page.evaluate(() => (globalThis as unknown as { shift: number }).shift), `${path} at ${width}px`).toBeLessThan(0.05);
+      }
     }
   });
 

@@ -52,7 +52,7 @@ dist/kannada-spell-kn_IN-0.1.0.oxt
 dist/kannada-spell-kn_IN-0.1.0.xpi
 ```
 
-- **LibreOffice:** Tools > Extensions > Add, choose the `.oxt` and restart. In Tools > Options > Languages and Locales > General, turn on Complex text layout and choose Kannada.
+- **LibreOffice:** Tools > Extensions > Add, choose the `.oxt` and restart. Open Tools > Options (on a Mac, LibreOffice > Preferences), then Languages and Locales > General. Turn on Complex text layout and choose Kannada.
 - **Firefox:** Firefox only installs add-ons that Mozilla has signed. Until this one is on addons.mozilla.org, open about:debugging > This Firefox > Load Temporary Add-on and choose the `.xpi`. It stays until you close Firefox.
 
 ## Analyze, stem and match words

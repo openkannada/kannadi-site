@@ -1455,7 +1455,7 @@ export const ALL_PAGES: Page[] = [
       {
         id: "downloads",
         items: [
-          `<b>LibreOffice:</b> download <a href="${SPELL_OXT}">kannada-spell-kn_IN-0.1.0.oxt</a>, add it with Tools &gt; Extensions &gt; Add, and restart LibreOffice. In Tools &gt; Options &gt; Languages and Locales &gt; General, turn on Complex text layout and choose Kannada. For a document you already have, select the text and choose Kannada in Tools &gt; Language &gt; For Selection.`,
+          `<b>LibreOffice:</b> download <a href="${SPELL_OXT}">kannada-spell-kn_IN-0.1.0.oxt</a>, add it with Tools &gt; Extensions &gt; Add, and restart LibreOffice. Open Tools &gt; Options (on a Mac, LibreOffice &gt; Preferences), then Languages and Locales &gt; General. Turn on Complex text layout and choose Kannada. For a document you already have, select the text and choose Kannada in Tools &gt; Language &gt; For Selection.`,
           "<b>Firefox:</b> the add-on will come through addons.mozilla.org, because Firefox only installs add-ons that Mozilla has signed.",
           `<b>Hunspell:</b> <a href="https://github.com/openkannada/kannada-spell/tree/main/dict">kn_IN.aff, kn_IN.dic, kn_IN-wikipedia.dic and kn_IN-government.dic</a>. Load the 3 word lists together with <code>-d kn_IN,kn_IN-wikipedia,kn_IN-government</code>. The source is ${repoLink("https://github.com/openkannada/kannada-spell")}.`,
         ],

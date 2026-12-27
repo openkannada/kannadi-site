@@ -1,7 +1,10 @@
 // Tests for the literature library: the corpus parsers, the rights guard, the pages and the search: npm test
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 
 import { AUTHORS, isPublicDomain, type Author } from "../src/content/literature/authors.ts";
 import { HUB, PER_PAGE, SHARE_MAX, SHELVES, TEXTS, clip, heading, isLibraryPath, isUnlisted, layoutSample, routeMeta, shareText, shelfRoutes, textMeta } from "../src/content/literature/library.ts";
@@ -13,6 +16,8 @@ import { indexFiles, indexVersion, nodeAnalyzer, searchIndex } from "../src/lite
 import { markRanges, search } from "../src/literature/search.ts";
 import { CHUNK, buildIndex, gaps, keyFile, soundFile, ungaps } from "../src/literature/search-index.ts";
 import { type Kannadi, keptRepairs, headingFits, slashes, wordList, assertPublicDomain, assertWellFormed, dedupe, repairTexts, fixVerseNumbers, mend, songStanzas, splitAtVerseNumber, vachanaText, proverb, proverbs, raga, sandhis, slugify, songs, sucane, tidy, vachanas } from "../scripts/literature/corpus.ts";
+import { agentFiles } from "../src/integrations/agent-files.ts";
+import { redirectsFile } from "../src/lib/edge.ts";
 import type { RawPage } from "../scripts/literature/fetch.ts";
 import { proverbLines } from "../scripts/literature/proverb-lines.ts";
 import { moves } from "../scripts/literature/moves.ts";
@@ -784,6 +789,17 @@ test("every moved address points at a page that exists, and no page that exists 
     assert.ok(ids.has(to) || lists.has(to), `${from} points at ${to}, which is not a page`);
   }
   assert.ok(Object.keys(moved).length > 0);
+});
+
+test("the build writes _redirects next to the pages", async () => {
+  const dist = mkdtempSync(join(tmpdir(), "dist-"));
+  try {
+    const done = agentFiles().hooks["astro:build:done"] as unknown as (o: object) => Promise<void>;
+    await done({ dir: pathToFileURL(`${dist}/`), logger: { info() {} } });
+    assert.equal(readFileSync(join(dist, "_redirects"), "utf8"), redirectsFile());
+  } finally {
+    rmSync(dist, { recursive: true });
+  }
 });
 
 test("each shelf's search description ends where a sentence ends, not cut off", () => {

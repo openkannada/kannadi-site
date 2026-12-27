@@ -617,6 +617,21 @@ test("the first click or tap selects the sample, so typing replaces it, and a se
   await expect(input(page)).toHaveValue("ab");
 });
 
+test("a letter typed at once after the first click is not selected, so the next letter goes after it", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const selected = await page.locator(".conv-in").evaluate(async (el: HTMLTextAreaElement) => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    el.focus();
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    el.value = "a";
+    el.setSelectionRange(1, 1);
+    el.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: "a", bubbles: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    return [el.selectionStart, el.selectionEnd];
+  });
+  expect(selected).toEqual([1, 1]);
+});
+
 test("a paste right after the first click or tap replaces the sample", async ({ page, isMobile }) => {
   await page.goto("/nudi-to-unicode/");
   await touch(page, isMobile);

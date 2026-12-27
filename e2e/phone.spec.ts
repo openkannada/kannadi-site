@@ -56,6 +56,29 @@ test.describe("@layout on phones", () => {
     await info.attach("load.png", { body: await screenshot(page), contentType: "image/png" });
   });
 
+  test("every button is on the screen beside a count of problems to check", async ({ page }) => {
+    await openEditor(page);
+    await focusDoc(page);
+    await page.keyboard.insertText("ಕನನಡಡಡ ");
+    await expect(page.locator("#problems")).toBeVisible();
+    // The widest the toolbar gets: a browser with speech input, and 2 digits.
+    await page.evaluate(() => {
+      document.getElementById("voice")!.hidden = false;
+      document.getElementById("problem-count")!.textContent = "12";
+    });
+    // The count grows into place.
+    await page.evaluate(() => Promise.all(document.getElementById("problems")!.getAnimations().map((a) => a.finished)));
+    const { width } = page.viewportSize()!;
+    const toolbar = (await page.locator(".toolbar").boundingBox())!;
+    expect(toolbar.x).toBeGreaterThanOrEqual(0);
+    expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(width);
+    for (const control of await page.locator(".toolbar button:visible").all()) {
+      const box = (await control.boundingBox())!;
+      expect(box.x + box.width, (await control.getAttribute("title")) ?? "the problem count").toBeLessThanOrEqual(toolbar.x + toolbar.width);
+      expect(Math.min(box.width, box.height), "a finger can hit it").toBeGreaterThanOrEqual(32);
+    }
+  });
+
   test("a tap on the sheet fills the screen with it, edge to edge and down to the toolbar, with the keyboard shut or open", async ({ page }, info) => {
     await openEditor(page);
     await focusDoc(page);

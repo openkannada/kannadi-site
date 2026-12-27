@@ -111,7 +111,11 @@ function wire(root: HTMLElement): void {
     }
   });
   input.addEventListener("click", () => {
-    if (pristine && !focusedBefore) setTimeout(() => input.select());
+    if (pristine && !focusedBefore) {
+      setTimeout(() => {
+        if (pristine) input.select();
+      });
+    }
   });
 
   // Undo and redo are the page's alone; the browser's history would mix older steps into text it did not put in.

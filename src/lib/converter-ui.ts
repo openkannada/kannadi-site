@@ -119,6 +119,22 @@ function wire(root: HTMLElement): void {
   input.addEventListener("focus", () => {
     if (pristine) input.select();
   });
+  // Safari places the caret on the mouseup or tap that focused the box, after the focus selected the sample.
+  let focusedBefore = false;
+  input.addEventListener("pointerdown", (event) => {
+    focusedBefore = document.activeElement === input;
+    // A tap inside a selection keeps it on Android, so a tap on the selected sample would never place the caret.
+    if (focusedBefore && pristine && event.pointerType !== "mouse" && input.selectionStart === 0 && input.selectionEnd === input.value.length) {
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  });
+  input.addEventListener("click", () => {
+    if (pristine && !focusedBefore) {
+      setTimeout(() => {
+        if (pristine) input.select();
+      });
+    }
+  });
 
   // Undo and redo are the page's alone; the browser's history would mix older steps into text it did not put in.
   type State = { clip: typeof clip; opened: Opened | null; source: string | null; pristine: boolean; direction: typeof direction };
@@ -210,14 +226,29 @@ function wire(root: HTMLElement): void {
     setTimeout(() => (keyed = false));
     move(undo);
   });
+  /** Where the last edit left the caret, so an edit somewhere else starts a new step. */
+  let caret: number | null = null;
+  /** Set while text dragged from this box is moving, so its delete and drop go in as 1 step when the drag ends. */
+  let dragging = false;
   input.addEventListener("beforeinput", (event) => {
     if (event.inputType === "historyUndo" || event.inputType === "historyRedo") {
       event.preventDefault();
       if (!keyed) move(event.inputType === "historyUndo");
-    } else {
-      if (!event.isComposing) mark();
-      if (input.selectionStart !== input.selectionEnd) history.pause();
+    } else if (!event.isComposing && !dragging) {
+      mark();
+      if (input.selectionStart !== input.selectionEnd || input.selectionStart !== caret) history.pause();
     }
+  });
+  input.addEventListener("dragstart", () => {
+    keep();
+    mark();
+    dragging = true;
+  });
+  input.addEventListener("dragend", () => {
+    if (!dragging) return;
+    dragging = false;
+    keep();
+    caret = input.selectionEnd;
   });
 
   /** How the browser changed the box, so typing groups into words and deleting into runs. */
@@ -235,8 +266,8 @@ function wire(root: HTMLElement): void {
     // A picture or a file has no text to convert, and the box keeps what it has.
     if (!plain) return;
     const pasted = { html: data?.getData("text/html") ?? "", plain };
-    // A box that converted by its fonts takes a paste as new text in place of the old.
-    if (input.readOnly) {
+    // A box that converted by its fonts, or still holds the sample, takes a paste as new text in place of the old.
+    if (input.readOnly || pristine) {
       event.preventDefault();
       take(plain, { clip: pasted, opened: null });
       soon();
@@ -246,7 +277,10 @@ function wire(root: HTMLElement): void {
     pristine = false;
     opened = null;
     // The text being composed goes in as 1 step when it is done.
-    if (!(event as InputEvent).isComposing) keep(event instanceof InputEvent ? editOf(event) : undefined);
+    if (!(event as InputEvent).isComposing && !dragging) {
+      keep(event instanceof InputEvent ? editOf(event) : undefined);
+      caret = input.selectionEnd;
+    }
     soon();
   });
   input.addEventListener("compositionstart", mark);
@@ -258,6 +292,7 @@ function wire(root: HTMLElement): void {
     }
     history.pause();
     keep();
+    caret = input.selectionEnd;
   });
 
   async function paste(): Promise<void> {

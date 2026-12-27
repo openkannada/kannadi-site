@@ -11,7 +11,7 @@ export interface BuiltPage {
   markdown: string;
 }
 
-const STRIP = ["script", "style", "noscript", "template", "dialog", "[data-md-skip]", "[aria-hidden='true']"];
+const STRIP = ["script", "style", "noscript", "template", "dialog", "[data-md-skip]", "[aria-hidden='true']", ".sl-anchor-link", "figcaption .sr-only"];
 
 const converter = new NodeHtmlMarkdown({
   bulletMarker: "-",
@@ -30,14 +30,32 @@ converter.translators.set("li", (ctx) => {
   return listItem({ ...ctx, listItemNumber: ctx.listItemNumber + start - 1 });
 });
 
+// The library drops the code marks in table cells and escapes the code, so nudi_to_unicode copied with backslashes.
+const code = converter.translators.get("code") as TranslatorConfigFactory;
+converter.tableCellTranslators.set("code", code);
+
 /** Reads a built page: its title, description and the markdown of its main element. */
 export function readPage(html: string, path: string): BuiltPage {
   const { document } = parseHTML(html);
   const main = document.querySelector("main");
   if (!main) throw new Error(`${path} has no <main> element`);
   for (const el of main.querySelectorAll(STRIP.join(","))) el.remove();
+  // Styles put a word and its spelling on lines of their own, so in a table cell they touch: ಮರ*mara*ವೃಕ್ಷ*vruksha*.
+  for (const el of main.querySelectorAll("td *, th *")) {
+    const before = el.previousSibling;
+    if (!before || /[\s(]$/.test(before.textContent ?? "") || /^[\s:;,.)]/.test(el.textContent ?? "")) continue;
+    const alike = before.nodeType === 1 && (before as Element).tagName === el.tagName && (before as Element).className === el.className;
+    el.before(alike ? "; " : " ");
+  }
   // Keys to type read as code, and FAQ questions as headings.
   for (const kbd of main.querySelectorAll("kbd")) kbd.replaceWith(Object.assign(document.createElement("code"), { textContent: kbd.textContent }));
+  // The docs draw each line of a code block as a div, with no line break in the text.
+  for (const pre of main.querySelectorAll("pre")) {
+    const lines = [...pre.querySelectorAll(".ec-line")].map((line) => (line.textContent ?? "").replace(/\n$/, ""));
+    if (!lines.length) continue;
+    const block = Object.assign(document.createElement("code"), { textContent: lines.join("\n"), className: `language-${pre.getAttribute("data-language")}` });
+    pre.replaceChildren(block);
+  }
   for (const summary of main.querySelectorAll("summary")) {
     const h = document.createElement("h3");
     h.innerHTML = summary.innerHTML;
@@ -51,8 +69,9 @@ export function readPage(html: string, path: string): BuiltPage {
   };
 }
 
+/** 1 blank line at most between blocks. Code blocks keep theirs. */
 function tidy(markdown: string): string {
-  return markdown.replace(/\n{3,}/g, "\n\n").trim();
+  return markdown.replace(/^( *`{3,})[^]*?^\1$|\n{3,}/gm, (m, fence) => (fence ? m : "\n\n")).trim();
 }
 
 /** The markdown mirror of 1 page, with a short front matter. */

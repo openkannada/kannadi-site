@@ -53,7 +53,7 @@ The pages that rank today are old, ad-funded wrappers around Google's transliter
 ## Evidence on Hand
 
 - Real legacy text: Karnataka RDPR scheme pages from December 2002, set in BRH Kannada.
-- Measured: 9,029 of 9,047 words from 35 government pages from 2002 encode back to the exact typed bytes.
+- Measured: 9,029 of 9,047 words from 35 government pages from 2002 encode back to the exact typed bytes. Those same words set up the converter's glyph choices, so this shows nothing is lost on real typing, not that every Unicode letter is right.
 - No measured error rate on a checked test set yet. Do not claim one.
 - No users, testimonials or press yet. Do not invent them.
 

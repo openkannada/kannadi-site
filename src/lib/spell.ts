@@ -29,7 +29,7 @@ const ENGLISH: [RegExp, string][] = [[/c/g, "ch"], [/[śṣ]/g, "sh"], [/r̥/g, 
 
 /** What the marks on a word's sounds mean, for the pages that show them. */
 export const SAY_KEY =
-  "A line over a vowel makes it long: ā as in father, ī as in see, ū as in moon, ē as in they, ō as in go. For ṭ, ḍ, ṇ and ḷ, with a dot below, curl the tip of the tongue back.";
+  "A line over a vowel makes it long: ā as in father, ī as in see, ū as in moon, ē as in they, ō as in go. For ṭ, ḍ, ṇ and ḷ, with a dot below, curl the tip of the tongue back. ṅ is the ng in sing, and ñ is the ny in canyon.";
 
 /** How a word is said, with the consonants an English reader would misread written the English way: ಮಾರ್ಚ್ is mārch, not mārc. */
 export function sayPlain(kannada: string): string {

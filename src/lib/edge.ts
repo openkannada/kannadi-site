@@ -1,8 +1,8 @@
-// What the Worker in front of the static files does to each request: send every other host to the 1 canonical
-// address, send moved pages to their new paths, answer requests that prefer markdown with the page's mirror,
-// and, before launch, keep the site out of search results.
+// What the Worker does on the few paths that run it first (run_worker_first in wrangler.jsonc): send every other
+// host to the 1 canonical address and keep Previews out of search. Every other request goes straight to the asset
+// server, which bills no Worker request; the _redirects file written here holds the moved pages and the slashes.
 import libraryMoves from "../../data/literature/moved.json" with { type: "json" };
-import { markdownPathFor, prefersMarkdown } from "./negotiate.ts";
+import { SHELVES } from "../content/literature/shelves.ts";
 
 export interface Assets {
   fetch: (input: Request | URL | string) => Promise<Response>;
@@ -35,62 +35,63 @@ export const REDIRECTS: Record<string, string> = {
 /** Library texts whose address changed, old path to new, from scripts/literature/corpus.ts. */
 export const LIBRARY_MOVES = new Map(Object.entries(libraryMoves as Record<string, string>));
 
-/** The new path and query for a page that moved, or null. */
-export function movedTo(url: URL, library: Map<string, string> = LIBRARY_MOVES): string | null {
-  const page = url.pathname.replace(/\/index\.md$/, "/").replace(/(?<=[^/])$/, "/");
-  const text = library.get(page);
-  if (text) return `${text}${url.pathname.endsWith("/index.md") ? "index.md" : ""}${url.search}`;
-  for (const [from, to] of Object.entries(REDIRECTS)) {
-    if (url.pathname === from.slice(0, -1)) return `${to}${url.search}`;
-    if (url.pathname.startsWith(from)) return `${to}${url.pathname.slice(from.length)}${url.search}`;
-  }
-  return null;
+/** A text held for a reader goes to the list it was on, and may come back at the same address, so browsers must not keep the move. */
+function moveStatus(from: string, to: string): 301 | 302 {
+  const list = to.replace(/index\.md$/, "");
+  return from !== list && from.startsWith(list) ? 302 : 301;
 }
 
-function withHeaders(response: Response, set: Record<string, string>, append: Record<string, string> = {}): Response {
-  const headers = new Headers(response.headers);
-  for (const [k, v] of Object.entries(set)) headers.set(k, v);
-  for (const [k, v] of Object.entries(append)) headers.append(k, v);
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+/**
+ * The _redirects file, which the asset server reads before it looks for a file. A moved page redirects from its
+ * path, its path without the slash and its index.md, and /names-and-logos/ from every file under it too. Each page
+ * listed answers a 301 for its path without the slash, where the asset server alone would answer a 307.
+ */
+export function redirectsFile(pages: string[] = [], library: Map<string, string> = LIBRARY_MOVES): string {
+  const lines = Object.entries(REDIRECTS).map(([from, to]) => `${from.slice(0, -1)} ${to} 301`);
+  for (const [from, to] of library) {
+    const status = moveStatus(from, to);
+    lines.push(`${from} ${to} ${status}`, `${from.slice(0, -1)} ${to} ${status}`, `${from}index.md ${to}index.md ${status}`);
+  }
+  for (const page of pages) if (page !== "/" && page.endsWith("/") && !library.has(page)) lines.push(`${page.slice(0, -1)} ${page} 301`);
+  const dynamic = Object.entries(REDIRECTS).map(([from, to]) => `${from}* ${to}:splat 301`);
+  if (lines.length > 2000 || dynamic.length > 100) throw new Error(`_redirects: Cloudflare reads at most 2,000 static and 100 dynamic lines, not ${lines.length} and ${dynamic.length}`);
+  return [...lines, ...dynamic].map((line) => `${line}\n`).join("");
 }
+
+/** Whether a path matches globs like run_worker_first's, as Cloudflare reads them: "*" matches anything, "/" included, and a "!" glob wins. */
+export function matchesGlobs(path: string, globs: string[]): boolean {
+  const hit = (glob: string) => new RegExp(`^${glob.split("*").map(RegExp.escape).join(".*")}$`).test(path);
+  return globs.some((g) => !g.startsWith("!") && hit(g)) && !globs.some((g) => g.startsWith("!") && hit(g.slice(1)));
+}
+
+/** Library text pages, which have no markdown mirror; the globs also cover each list's pages after the first. */
+export const LIBRARY_TEXT_GLOBS = SHELVES.map((s) => (s.byAuthor ? `/${s.id}/*/*/` : `/${s.id}/*/`));
+
+/**
+ * The URL Rewrite Rule on the openkannada.org zone that answers a page's address with its markdown mirror when the
+ * request accepts text/markdown. It lives in the dashboard (infra/README.md); the Worker no longer sees pages.
+ */
+export const MARKDOWN_REWRITE = {
+  expression: [
+    'any(lower(http.request.headers["accept"][*])[*] contains "text/markdown")',
+    'ends_with(http.request.uri.path, "/")',
+    'not starts_with(http.request.uri.path, "/api/")',
+    'not starts_with(http.request.uri.path, "/review/")',
+    ...LIBRARY_TEXT_GLOBS.map((g) => `not http.request.uri.path wildcard "${g}"`),
+  ].join(" and "),
+  path: 'concat(http.request.uri.path, "index.md")',
+};
 
 export async function handle(request: Request, assets: Assets, options: EdgeOptions): Promise<Response> {
   const url = new URL(request.url);
   const target = options.preview ? null : canonicalRedirect(url, options.host);
   if (target) return new Response(null, { status: 301, headers: { location: target } });
-  const moved = movedTo(url);
-  if (moved) {
-    // A text held for a reader goes to the list it was on, and may come back at the same address, so browsers must not keep the move.
-    const list = new URL(moved, url).pathname.replace(/index\.md$/, "");
-    const status = url.pathname !== list && url.pathname.startsWith(list) ? 302 : 301;
-    return noindex(new Response(null, { status, headers: { location: moved } }), options);
-  }
-
-  let response = await respond(request, url, assets);
-  // The asset server adds a page's trailing slash with a 307; a permanent move is what search engines should keep.
-  if (response.status === 307 && response.headers.has("location")) {
-    response = new Response(null, { status: 308, headers: { location: response.headers.get("location") ?? "/" } });
-  }
-  return noindex(response, options);
+  return noindex(await assets.fetch(request), options);
 }
 
 function noindex(response: Response, options: EdgeOptions): Response {
-  return options.launched && !options.preview ? response : withHeaders(response, { "x-robots-tag": "noindex" });
-}
-
-async function respond(request: Request, url: URL, assets: Assets): Promise<Response> {
-  const mdPath = markdownPathFor(url.pathname);
-  const readable = request.method === "GET" || request.method === "HEAD";
-  if (readable && mdPath && prefersMarkdown(request.headers.get("accept"))) {
-    const md = await assets.fetch(new URL(mdPath, url));
-    if (md.ok) {
-      // The mirror file is noindex as a copy, but served at the page's own address it is that page.
-      const response = withHeaders(md, { "content-type": "text/markdown; charset=utf-8", vary: "Accept" });
-      response.headers.delete("x-robots-tag");
-      return request.method === "HEAD" ? new Response(null, { status: 200, headers: response.headers }) : response;
-    }
-  }
-  const response = await assets.fetch(request);
-  if (mdPath && response.headers.get("content-type")?.startsWith("text/html")) return withHeaders(response, {}, { vary: "Accept" });
-  return response;
+  if (options.launched && !options.preview) return response;
+  const headers = new Headers(response.headers);
+  headers.set("x-robots-tag", "noindex");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }

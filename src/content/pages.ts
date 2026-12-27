@@ -559,10 +559,10 @@ export const ALL_PAGES: Page[] = [
     name: "Baraha to Unicode",
     title: "Baraha to Unicode converter: BRH Kannada to Unicode",
     description:
-      "Convert Kannada typed in Baraha ANSI fonts such as BRH Kannada to Unicode in your browser. Old government pages and Word files convert whole.",
+      "Convert Kannada typed in Baraha ANSI fonts such as BRH Kannada to Unicode in your browser. Baraha shares the Nudi layout, so 1 converter reads both.",
     h1: "Baraha to Unicode converter",
     intro:
-      "Convert Kannada typed in Baraha's ANSI fonts, such as BRH Kannada, to Unicode. Baraha ANSI fonts share the Nudi layout, so old government pages and Word files convert whole.",
+      "Convert Kannada typed in Baraha's ANSI fonts, such as BRH Kannada, to Unicode. Baraha ANSI fonts share the Nudi layout, so the same converter reads both.",
     converter: {
       direction: "to-unicode",
       from: "Baraha",
@@ -1220,17 +1220,16 @@ export const ALL_PAGES: Page[] = [
   },
   {
     slug: "opposite-words-in-kannada",
-    held: true,
     kind: "reference",
     name: "Opposite words",
     title: "Opposite words in Kannada, with English meanings",
     description:
-      "Opposite words in Kannada with English meanings: ದೊಡ್ಡ and ಚಿಕ್ಕ, ಹಗಲು and ರಾತ್ರಿ, ನ್ಯಾಯ and ಅನ್ಯಾಯ. 51 pairs, the prefixes that make opposites, and a short test.",
+      "Opposite words in Kannada with English meanings: ದೊಡ್ಡ is big and ಚಿಕ್ಕ is small, ಹಗಲು is day and ರಾತ್ರಿ is night. 51 pairs, with how to say each word and a short test.",
     h1: "Opposite words in Kannada",
     intro:
-      'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>.',
+      'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>, said viruddhārthaka pada.',
     table: "opposites",
-    tiles: ["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"],
+    tiles: ["ದೂರ", "ಹತ್ತಿರ", "ಮೇಲೆ", "ಕೆಳಗೆ"],
     faq: [
       {
         q: "Can a word have more than 1 opposite?",
@@ -1259,7 +1258,7 @@ export const ALL_PAGES: Page[] = [
     intro:
       'These synonyms in Kannada are for everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The everyday word comes first in each group.',
     table: "synonyms",
-    tiles: ["ರವಿ", "ಶಶಿ", "ಜಲ", "ವನ"],
+    tiles: ["ಸೂರ್ಯ", "ರವಿ", "ನೀರು", "ಜಲ"],
     faq: [
       {
         q: "Why does Kannada have so many words for 1 thing?",
@@ -1268,6 +1267,10 @@ export const ALL_PAGES: Page[] = [
       {
         q: "Can I swap one for another in a sentence?",
         a: 'Often, but the tone changes. <span lang="kn">ನೀರು</span> is the water you drink. <span lang="kn">ಜಲ</span> and <span lang="kn">ಉದಕ</span> are for poems, prayers and formal writing.',
+      },
+      {
+        q: "Where are words with the opposite meaning?",
+        a: 'On the <a href="/opposite-words-in-kannada/">opposite words in Kannada</a> page.',
       },
     ],
     og: { from: "Flower", to: "ಹೂವು, ಪುಷ್ಪ" },
@@ -1284,7 +1287,7 @@ export const ALL_PAGES: Page[] = [
     intro:
       'Kannada sandhi is the change in sound when 2 words or parts of words join: <span lang="kn">ಮಳೆ</span>, rain, and <span lang="kn">ಕಾಲ</span>, season, make <span lang="kn">ಮಳೆಗಾಲ</span>. School grammar has 10 kinds, 3 Kannada and 7 Sanskrit.',
     table: "sandhi",
-    tiles: ["ಲೋಪ", "ಗುಣ", "ಯಣ್", "+"],
+    tiles: ["ಲೋಪ", "ಆಗಮ", "ಗುಣ", "ಯಣ್"],
     faq: [
       {
         q: "Which sandhis are vowel sandhis?",
@@ -1752,10 +1755,10 @@ export const ALL_PAGES: Page[] = [
     name: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್",
     title: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ: ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಯೂನಿಕೋಡ್‌ಗೆ",
     description:
-      "ನುಡಿ ಮತ್ತು ಬರಹ ಫಾಂಟ್‌ಗಳ ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ, ಇಲ್ಲವೇ Word ಅಥವಾ PDF ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ.",
+      "ನುಡಿ ಮತ್ತು ಬರಹ ಫಾಂಟ್‌ಗಳ ಕನ್ನಡ ಆಸ್ಕಿ ಪಠ್ಯವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ, ಇಲ್ಲವೇ Word ಅಥವಾ PDF ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಬಳಿಯೇ ಉಳಿಯುತ್ತವೆ.",
     h1: "ನುಡಿಯಿಂದ ಯೂನಿಕೋಡ್ ಪರಿವರ್ತಕ",
     intro:
-      'ನುಡಿ ಪಠ್ಯವನ್ನು, ಅಂದರೆ <code>PÀ£ÀßqÀ</code> ಎಂದು ಕಾಣುವ ಕನ್ನಡ ಆಸ್ಕಿಯನ್ನು, ಕನ್ನಡ ಎಂಬಂತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ. ಯೂನಿಕೋಡ್ ಪಠ್ಯ ಎಲ್ಲ ಫೋನ್ ಮತ್ತು ವೆಬ್‌ಸೈಟ್‌ಗಳಲ್ಲಿ ಸರಿಯಾಗಿ ಕಾಣುತ್ತದೆ.',
+      'ನುಡಿ ಪಠ್ಯವನ್ನು, ಅಂದರೆ <code>PÀ£ÀßqÀ</code> ಎಂದು ಕಾಣುವ ಕನ್ನಡ ಆಸ್ಕಿಯನ್ನು, ಕನ್ನಡ ಎಂಬಂತೆ ಯೂನಿಕೋಡ್‌ಗೆ ಬದಲಿಸಿ.',
     converter: {
       direction: "to-unicode",
       from: "ನುಡಿ",
@@ -1808,7 +1811,7 @@ export const ALL_PAGES: Page[] = [
       "ಇನ್ನೂ ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ Word ಫೈಲ್, ಅರ್ಜಿ ನಮೂನೆ ಮತ್ತು ಕಚೇರಿ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿಗಾಗಿ, ಯೂನಿಕೋಡ್ ಕನ್ನಡವನ್ನು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಂತೆಯೇ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.",
     h1: "ಯೂನಿಕೋಡ್‌ನಿಂದ ನುಡಿ ಪರಿವರ್ತಕ",
     intro:
-      'ನುಡಿ ಅಥವಾ ಬರಹ ಫಾಂಟ್ ಬಳಸುವ ಅರ್ಜಿ ನಮೂನೆ, ಟೆಂಪ್ಲೇಟ್ ಮತ್ತು ಕಚೇರಿಗಳಿಗಾಗಿ, ಕನ್ನಡ ಎಂಬಂತಹ ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು <code>PÀ£ÀßqÀ</code> ಎಂಬಂತಹ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.',
+      'ನುಡಿ ಫಾಂಟ್ ಬಳಸುವ ಕಚೇರಿಗಳಿಗಾಗಿ, ಕನ್ನಡ ಎಂಬಂತಹ ಯೂನಿಕೋಡ್ ಪಠ್ಯವನ್ನು <code>PÀ£ÀßqÀ</code> ಎಂಬಂತಹ ನುಡಿ ಆಸ್ಕಿಗೆ ಬದಲಿಸಿ.',
     converter: {
       direction: "to-nudi",
       from: "ಯೂನಿಕೋಡ್",
@@ -2387,7 +2390,7 @@ export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode", "nudi-4-to-nudi-6"],
   typing: ["type-kannada-in-whatsapp", "kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test"],
-  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
+  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "opposite-words-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

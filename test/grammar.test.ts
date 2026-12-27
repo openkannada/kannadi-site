@@ -104,9 +104,11 @@ test("Alar gives every synonym the meaning of its group", () => {
     for (const word of words) assert.match(rows.find((r) => r.word === word)!.alar, new RegExp(`\\b(${SAME[en] ?? en})\\b`, "i"), `${word}: ${en}`);
 });
 
-test("the opposite words wait for a Kannada reader, since a dictionary gives meanings and not pairs", () => {
-  assert.ok(isDraft(pageOf("opposites")));
-  assert.deepEqual(PAGES.filter((p) => p.kind === "reference" && TOPICS.includes(p.table as LessonTopic)).map((p) => p.slug), ["synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"]);
+test("the 4 grammar pages are published, and opposites and synonyms link to each other", () => {
+  assert.equal(pairs.length, 51);
+  assert.ok(pageOf("opposites").faq.some((f) => f.a.includes('href="/synonyms-in-kannada/"')));
+  assert.ok(pageOf("synonyms").faq.some((f) => f.a.includes('href="/opposite-words-in-kannada/"')));
+  assert.deepEqual(PAGES.filter((p) => p.kind === "reference" && TOPICS.includes(p.table as LessonTopic)).map((p) => p.slug), ["opposite-words-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"]);
 });
 
 test("school grammar has 10 sandhis and 8 samasas, each with at least 3 examples", () => {
@@ -128,6 +130,14 @@ test("each grammar page is in the menu, names its sources, has a test, and count
   assert.equal(Number(pageOf("synonyms").description.match(/(\d+) everyday words/)![1]), sets.length);
 });
 
+test("each row of a page's picture holds words that go together on the page", () => {
+  const rows = (topic: LessonTopic) => { const [a, b, c, d] = pageOf(topic).tiles!; return [[a, b], [c, d]]; };
+  for (const row of rows("opposites")) assert.ok(pairs.some(([x, y]) => x.kn === row[0] && y.kn === row[1]), row.join(", "));
+  for (const row of rows("synonyms")) assert.ok(sets.some((s) => row.every((w) => s.words.includes(w))), row.join(", "));
+  const names = LESSONS.sandhi.sections.map((s) => (s.kinds ?? []).map((k) => strip(k.title)).join(" ")).filter(Boolean);
+  for (const row of rows("sandhi")) assert.ok(names.some((n) => row.every((w) => n.includes(w))), row.join(", "));
+});
+
 test("no word is listed twice, and the self-test asks about words the page has", () => {
   const all = pairs.flat().map((t) => t.kn);
   assert.equal(new Set(all).size, all.length);
@@ -139,4 +149,14 @@ test("no word is listed twice, and the self-test asks about words the page has",
 
 test("every word is said with letters an English reader can read", () => {
   for (const kn of [...pairs.flat().map((t) => t.kn), ...sets.flatMap((s) => s.words)]) assert.match(sayPlain(kn), /^[a-zāīūēōṅñṇṭḍḷ]+$/, kn);
+});
+
+test("the sandhi and samasa examples say each word, apart and joined, in English letters", () => {
+  const lesson = readFileSync(new URL("../src/components/Lesson.astro", import.meta.url), "utf8");
+  assert.match(lesson, /j\.parts\.map\(sayPlain\)/);
+  assert.match(lesson, /sayPlain\(j\.whole\)/);
+  assert.match(lesson, /\{SAY_KEY\} <Fragment/);
+  assert.equal(sayPlain("ಶರಚ್ಚಂದ್ರ"), "sharachchandra");
+  const joins = [...Object.values(SANDHI), ...samasa].flatMap((k) => k.joins);
+  for (const word of joins.flatMap((j) => [...j.parts, j.whole])) assert.match(sayPlain(word), /^[a-zāīūēōṭḍṇḷñṅ ]+$/, word);
 });

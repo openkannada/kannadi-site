@@ -21,6 +21,17 @@ export function layoutProblems(m: Measure): string[] {
   return out;
 }
 
+/** The least space between the ink of a word and each edge of its tile, in the illustration's own units. */
+export const TILE_MARGIN = 3;
+
+/** The words on an illustration's tiles that touch or cross an edge of their tile. `ink` is measured from the tile's top left. */
+export function tileProblems(tiles: { text: string; ink: Box; width: number; height: number }[]): string[] {
+  return tiles.flatMap(({ text, ink, width, height }) => {
+    const space = { left: ink.left, top: ink.top, right: width - ink.right, bottom: height - ink.bottom };
+    return Object.entries(space).filter(([, s]) => s < TILE_MARGIN).map(([edge, s]) => `"${text}" is ${s.toFixed(1)} from the ${edge} of its tile, under ${TILE_MARGIN}`);
+  });
+}
+
 /** Phone screens as width and the height left once the browser's own bars show, from a small Android to a large iPhone. */
 export const PHONES = [
   [360, 640],
@@ -58,6 +69,30 @@ export function phoneProblems(m: PhoneMeasure): string[] {
   if (m.boxes && m.boxes.inputBottom > m.height) out.push(`the input box ends at ${Math.round(m.boxes.inputBottom)}px, below the first screen`);
   if (m.boxes && m.boxes.resultTop > m.height) out.push(`the result box starts at ${Math.round(m.boxes.resultTop)}px, below the first screen`);
   return out;
+}
+
+/** Narrow phones the header must fit with its margins. */
+export const NARROW = [320, 344] as const;
+
+/** Short windows that each header menu must scroll in: laptops for More, a phone on its side for the phone menu. */
+export const MENU_SCREENS = [[1280, 600, "nav-more"], [1366, 640, "nav-more"], [640, 360, "nav-all"]] as const;
+
+/** What is wrong with a header menu in a short window: its end out of reach, or no scrolling of its own. */
+export function menuProblems(m: { bottom: number; height: number; overflowY: string; overscroll: string }): string[] {
+  const out: string[] = [];
+  if (m.bottom > m.height) out.push(`ends at ${Math.round(m.bottom)}px, out of reach`);
+  if (m.overflowY !== "auto") out.push(`does not scroll, with overflow-y ${m.overflowY}`);
+  if (m.overscroll !== "contain") out.push("scrolls the page behind it at its end");
+  return out;
+}
+
+/** The most A4 sheets a page of words or lessons may take: numbers and sandhi need 3. */
+export const SHEETS_MAX = 3;
+
+/** What is wrong with a page on A4: no text, or for a page of tables, more sheets than it needs or a table wider than its column. */
+export function printProblems(m: { text: number; sheets: number; wide: string[] }): string[] {
+  if (m.text === 0) return ["prints no text"];
+  return [...(m.sheets > SHEETS_MAX ? [`prints on ${m.sheets} sheets, more than ${SHEETS_MAX}`] : []), ...m.wide.map((t) => `the table "${t}" prints wider than its column`)];
 }
 
 /** A card in a row of cards: its box, and the top of each part marked with `data-align`. */

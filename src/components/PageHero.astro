@@ -28,7 +28,8 @@ const moreId = `intro-more-${page.slug.replace(/\W/g, "-") || "home"}`;
   <PageTop page={page} />
   <div class:list={["hero", art === "reference" && "hero-reference"]}>
     <div class="hero-text">
-      <h1 class="page-title">{page.h1}</h1>
+      {/* A name and its number, such as Nudi 6, stay on 1 line. */}
+      <h1 class="page-title">{page.h1.split(/(\p{L}+ \d+)/u).map((part, i) => (i % 2 ? <span class="whitespace-nowrap">{part}</span> : part))}</h1>
       {clamp && <input type="checkbox" id={moreId} class="intro-toggle sr-only" data-md-skip />}
       <div class="intro-row">
         <p class="page-intro" set:html={withBase(page.intro)} />

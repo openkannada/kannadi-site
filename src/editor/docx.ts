@@ -1,50 +1,21 @@
-// DOCX to text segments, and text to DOCX. Only the main document text is read, with its headings, lists, quotes,
-// bold, italic, underline and links; headers, footers, notes, images and other formatting are left out.
+// DOCX to text segments, and text to DOCX. The document text is read with its headings, lists, quotes, bold,
+// italic, underline and links, and its footnotes, endnotes, headers and footers after it. Images and other formatting are
+// left out.
+import { headerText, type HeaderPart, type HeaderReader, type PartText } from "./headers.ts";
 import { S } from "./strings.ts";
-import { type DocFont, docFont, type DrawsKannadaDigits, escapeMarkup, fontSegment, type LineBlock, type RunFormat, type Segment } from "./text.ts";
+import { type DocFont, docFont, escapeMarkup, type FontNames, fontSegment, type LineBlock, type RunFormat, type Segment, SYMBOL_CODES } from "./text.ts";
+import { tokens } from "./xml.ts";
 import { readZip, writeZip } from "./zip.ts";
 
 const SKIPPED = new Set(["mc:Fallback", "w:rPrChange", "w:pPrChange"]);
-const TOKEN = /<(\/?)([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<[?!][^>]*>|([^<]+)/g;
-const ATTRIBUTE = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-const ENTITY = /&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|amp|quot|apos));/gi;
-const NAMED: Record<string, string> = { lt: "<", gt: ">", amp: "&", quot: '"', apos: "'" };
-
-function codePoint(n: number): string {
-  return n <= 0x10ffff ? String.fromCodePoint(n) : "\uFFFD";
-}
-
-function unescapeXml(text: string): string {
-  return text.replace(ENTITY, (_, hex: string | undefined, dec: string | undefined, name: string) =>
-    hex ? codePoint(parseInt(hex, 16)) : dec ? codePoint(Number(dec)) : NAMED[name.toLowerCase()]!,
-  );
-}
 
 // XML 1.0 forbids most C0 control characters; Word rejects a file that has them.
 function escapeXml(text: string): string {
   return escapeMarkup(text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, ""));
 }
 
-type Token = { text: string; name?: undefined } | { text?: undefined; close: boolean; name: string; attrs: Record<string, string>; empty: boolean };
-
-/** Yields tags with their attributes, and character data. */
-function* tokens(xml: string): Generator<Token> {
-  for (const m of xml.matchAll(TOKEN)) {
-    if (m[5] !== undefined) {
-      yield { text: unescapeXml(m[5]) };
-    } else if (m[2]) {
-      const attrs: Record<string, string> = {};
-      for (const a of (m[3] ?? "").matchAll(ATTRIBUTE)) attrs[a[1]!] = unescapeXml(a[2] ?? a[3] ?? "");
-      yield { close: m[1] === "/", name: m[2], attrs, empty: m[4] === "/" };
-    }
-  }
-}
-
-/** The font in the Latin slots, the one the converter reads if only 1 is; null for none. */
-function latinFont(attrs: Record<string, string>, digits: DrawsKannadaDigits): DocFont | null {
-  const [ascii, hAnsi] = [docFont(attrs["w:ascii"], digits), docFont(attrs["w:hAnsi"], digits)];
-  return ascii?.layout ? ascii : hAnsi?.layout ? hAnsi : (ascii ?? hAnsi);
-}
+/** The font in the Latin slots, where glyph codes are typed, or null when neither names one. */
+const latinFont = (attrs: Record<string, string>, names: FontNames): DocFont | null => docFont(`${attrs["w:ascii"] ?? ""},${attrs["w:hAnsi"] ?? ""}`, names);
 
 /** Style id to {font, basedOn, name}, plus the document default font under "". */
 interface Style {
@@ -52,9 +23,11 @@ interface Style {
   basedOn: string | null;
   /** Word's built-in style names stay English in every language of Word, unlike style ids. */
   name: string;
+  /** The style of a paragraph that names none. */
+  normal: boolean;
 }
 
-function readStyles(xml: string, digits: DrawsKannadaDigits): Map<string, Style> {
+function readStyles(xml: string, names: FontNames): Map<string, Style> {
   const styles = new Map<string, Style>();
   if (!xml) return styles;
   let current: Style | null = null;
@@ -62,20 +35,20 @@ function readStyles(xml: string, digits: DrawsKannadaDigits): Map<string, Style>
   for (const t of tokens(xml)) {
     if (t.text !== undefined) continue;
     if (t.name === "w:style" && !t.close) {
-      current = { font: null, basedOn: null, name: "" };
+      current = { font: null, basedOn: null, name: "", normal: t.attrs["w:type"] === "paragraph" && /^(1|true|on)$/.test(t.attrs["w:default"] ?? "") };
       styles.set(t.attrs["w:styleId"] ?? "", current);
     } else if (t.name === "w:style" && t.close) {
       current = null;
     } else if (t.name === "w:docDefaults") {
       inDefaults = !t.close;
-      if (inDefaults) styles.set("", (current = { font: null, basedOn: null, name: "" }));
+      if (inDefaults) styles.set("", (current = { font: null, basedOn: null, name: "", normal: false }));
       else current = null;
     } else if (t.name === "w:name" && current) {
       current.name = (t.attrs["w:val"] ?? "").toLowerCase();
     } else if (t.name === "w:basedOn" && current) {
       current.basedOn = t.attrs["w:val"] ?? null;
     } else if (t.name === "w:rFonts" && current && !t.close) {
-      current.font = latinFont(t.attrs, digits);
+      current.font = latinFont(t.attrs, names);
     }
   }
   return styles;
@@ -132,32 +105,70 @@ function readRels(xml: string): Map<string, string> {
 const on = (attrs: Record<string, string>) => !/^(0|false|off|none)$/i.test(attrs["w:val"] ?? "");
 
 /** Reads the paragraphs of a DOCX file as segments, each with the layout or the name of its run's font. */
-export async function readDocx(bytes: Uint8Array, digits: DrawsKannadaDigits): Promise<Segment[]> {
-  return (await readDocxRich(bytes, digits)).segments;
+export async function readDocx(bytes: Uint8Array, names: HeaderReader): Promise<Segment[]> {
+  return (await readDocxRich(bytes, names)).segments;
+}
+
+const NOTES = ["word/footnotes.xml", "word/endnotes.xml"];
+
+/** The most bytes the headers and footers may unpack to, together; a file can name any number of them. */
+const MAX_HEADERS = 16 * 1024 * 1024;
+
+/** A relationship's target as a path from the top of the file; one with no leading slash starts from the document's folder. */
+function partPath(target: string): string {
+  const path = target.startsWith("/") ? [] : ["word"];
+  for (const step of target.split("/")) {
+    if (step === "..") path.pop();
+    else if (step && step !== ".") path.push(step);
+  }
+  return path.join("/");
 }
 
 /**
  * Reads a DOCX file as segments with their runs' formats, and the block of each line of the text they make: a line
  * starts with each paragraph and each line break.
  */
-export async function readDocxRich(bytes: Uint8Array, digits: DrawsKannadaDigits): Promise<{ segments: Segment[]; lines: LineBlock[] }> {
-  const entries = await readZip(bytes, ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels"]);
+export async function readDocxRich(bytes: Uint8Array, names: HeaderReader): Promise<PartText> {
+  const entries = await readZip(bytes, ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels", ...NOTES]);
   const documentXml = entries.get("word/document.xml");
   if (!documentXml) throw new Error(S.files.errors.noDocument);
   const decoder = new TextDecoder();
   const stylesXml = entries.get("word/styles.xml");
-  const styles = readStyles(stylesXml ? decoder.decode(stylesXml) : "", digits);
-  const defaultFont = styles.get("")?.font ?? null;
+  const styles = readStyles(stylesXml ? decoder.decode(stylesXml) : "", names);
   const numberingXml = entries.get("word/numbering.xml");
   const numbering = readNumbering(numberingXml ? decoder.decode(numberingXml) : "");
   const relsXml = entries.get("word/_rels/document.xml.rels");
   const rels = readRels(relsXml ? decoder.decode(relsXml) : "");
+  const text = [documentXml, ...NOTES.map((part) => entries.get(part))].map((part) => decoder.decode(part)).join("");
+  const { segments, lines, headers } = readText(text, { styles, numbering, rels }, names);
+  // Every section of a file may name the same parts.
+  const paths = [...new Map(headers.map(({ kind, id }) => [`${kind} ${id}`, { kind, path: partPath(rels.get(id) ?? "") }])).values()];
+  const files = await readZip(bytes, paths.map(({ path }) => path), MAX_HEADERS);
+  // A header numbers its links in a part of its own.
+  const read = new Map([...files].map(([path, xml]) => [path, readText(decoder.decode(xml), { styles, numbering, rels: new Map() }, names)]));
+  const parts = paths.flatMap(({ kind, path }): HeaderPart[] => (read.has(path) ? [{ kind, ...read.get(path)! }] : []));
+  const after = headerText(parts, names.convert);
+  return { segments: [...segments, ...after.segments], lines: [...lines, ...after.lines] };
+}
 
-  interface Run {
-    style: string | null;
-    font: DocFont | null;
-    format: RunFormat;
-  }
+interface Run {
+  style: string | null;
+  font: DocFont | null;
+  format: RunFormat;
+}
+
+/** What the text of a DOCX file refers to in its other parts. */
+interface Parts {
+  styles: Map<string, Style>;
+  numbering: Map<string, string[]>;
+  rels: Map<string, string>;
+}
+
+/** Reads the text of a part, and the headers and footers it names, by their relationship ids. */
+function readText(xml: string, { styles, numbering, rels }: Parts, names: FontNames): PartText & { headers: { kind: HeaderPart["kind"]; id: string }[] } {
+  const normalStyle = [...styles].find(([, s]) => s.normal)?.[0] ?? null;
+  const defaultFont = styles.get("")?.font ?? null;
+  const headers: { kind: HeaderPart["kind"]; id: string }[] = [];
   const segments: Segment[] = [];
   const lines: LineBlock[] = [];
   let line: LineBlock = { block: "p" };
@@ -182,9 +193,22 @@ export async function readDocxRich(bytes: Uint8Array, digits: DrawsKannadaDigits
     const format = run && (run.format.bold || run.format.italic || run.format.underline || href) ? { ...run.format, ...(href ? { href } : {}) } : null;
     segments.push({ ...fontSegment(text, font), ...(format ? { format } : {}) });
   };
-  const runFont = (r: Run) => r.font ?? styleFont(styles, r.style) ?? styleFont(styles, paragraphStyle) ?? defaultFont;
+  const runFont = (r: Run) => r.font ?? styleFont(styles, r.style) ?? styleFont(styles, paragraphStyle ?? normalStyle) ?? defaultFont;
 
-  for (const t of tokens(decoder.decode(documentXml))) {
+  let inNotes = false;
+  let inOther = false;
+  for (const t of tokens(xml)) {
+    if (t.name === "w:footnote" || t.name === "w:endnote") {
+      // The other types are the lines Word draws above notes.
+      const isNote = /^(normal)?$/.test(t.attrs["w:type"] ?? "");
+      inOther = !t.close && !t.empty && !isNote;
+      if (!t.close && isNote && !inNotes) {
+        inNotes = true;
+        breakLine();
+        line = lines[lines.length - 1] = { block: "p" };
+      }
+    }
+    if (inOther) continue;
     if (t.text === undefined && SKIPPED.has(t.name) && !t.empty) {
       skipDepth += t.close ? -1 : 1;
       continue;
@@ -227,6 +251,10 @@ export async function readDocxRich(bytes: Uint8Array, digits: DrawsKannadaDigits
         if (t.close || t.empty) numId = null;
         if (!t.close) level = 0;
         break;
+      case "w:headerReference":
+      case "w:footerReference":
+        if (!t.close) headers.push({ kind: t.name === "w:headerReference" ? "header" : "footer", id: t.attrs["r:id"] ?? "" });
+        break;
       case "w:pStyle":
         if (inParagraphProps) {
           paragraphStyle = t.attrs["w:val"] ?? null;
@@ -240,8 +268,8 @@ export async function readDocxRich(bytes: Uint8Array, digits: DrawsKannadaDigits
         if (inParagraphProps) numId = t.attrs["w:val"] ?? null;
         break;
       case "w:hyperlink":
-        // A link to a place inside the document has no relationship and stays plain text.
-        href = t.close || t.empty ? null : (rels.get(t.attrs["r:id"] ?? "") ?? null);
+        // A link to a place in the document has no relationship and stays plain text; notes number theirs in parts of their own.
+        href = t.close || t.empty || inNotes ? null : (rels.get(t.attrs["r:id"] ?? "") ?? null);
         break;
       case "w:r":
         run = t.close || t.empty ? null : { style: null, font: null, format: {} };
@@ -259,10 +287,21 @@ export async function readDocxRich(bytes: Uint8Array, digits: DrawsKannadaDigits
         if (run) run.style = t.attrs["w:val"] ?? null;
         break;
       case "w:rFonts":
-        if (run && !inParagraphProps) run.font = latinFont(t.attrs, digits);
+        if (run && !t.close && !inParagraphProps) run.font = latinFont(t.attrs, names);
         break;
+      case "w:sym": {
+        // Insert Symbol keeps 1 character out of the text, as its code in a font of its own.
+        const code = parseInt(t.attrs["w:char"] ?? "", 16);
+        if (!run || t.close || !code) break;
+        const font = docFont(t.attrs["w:font"], names) ?? runFont(run);
+        push(String.fromCharCode(font?.layout && code < 0x100 ? SYMBOL_CODES + code : code), font);
+        break;
+      }
       case "w:t":
         inText = !t.close && !t.empty;
+        break;
+      case "w:noBreakHyphen":
+        if (run && !t.close) push("\u2011", runFont(run));
         break;
       case "w:tab":
         if (run && !t.close) push("\t", null);
@@ -273,7 +312,7 @@ export async function readDocxRich(bytes: Uint8Array, digits: DrawsKannadaDigits
         break;
     }
   }
-  return { segments, lines };
+  return { segments, lines, headers };
 }
 
 const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

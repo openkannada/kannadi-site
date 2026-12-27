@@ -5,7 +5,7 @@ import type { Unread } from "../editor/files.ts";
 import type { Convert, Joined, Segment } from "../editor/text.ts";
 import { fmt, type Lang, pageLang } from "../i18n/core.ts";
 import type { ConverterStrings } from "../i18n/converter.ts";
-import { type BoxConverter, convertBox, downloadName, markedHtml } from "./convert-box.ts";
+import { type BoxConverter, convertBox, downloadName, markedHtml, turned } from "./convert-box.ts";
 import { BoxHistory, type Edit, type Snapshot } from "./box-history.ts";
 import { handOver, htmlFor, sessionStore } from "./handoff.ts";
 
@@ -33,10 +33,11 @@ function load(): Promise<Loaded> {
 /** Text longer than this converts once typing pauses, so each key stays quick. */
 const LONG = 20_000;
 
-type Opened = { name: string; joined: Joined & Unread };
+/** A file as opened, with what is said of it. */
+type Opened = { line: string; joined: Joined & Unread };
 
 function wire(root: HTMLElement): void {
-  const direction = root.dataset.direction as ConverterBoxes["direction"];
+  let direction = root.dataset.direction as ConverterBoxes["direction"];
   const S = JSON.parse(root.dataset.strings ?? "{}") as ConverterStrings;
   const lang: Lang = pageLang();
   const input = root.querySelector<HTMLTextAreaElement>(".conv-in")!;
@@ -56,12 +57,29 @@ function wire(root: HTMLElement): void {
   let source: string | null = null;
   let timer = 0;
 
+  const label = (end: "from" | "to") => root.querySelector<HTMLElement>(`[data-end="${end}"]`)!;
+
+  /** Switches the boxes' direction: which way they convert, and what they are called. */
+  function turn(): void {
+    const way = turned({ direction, from: label("from").textContent!, to: label("to").textContent! });
+    direction = way.direction;
+    root.dataset.direction = direction;
+    label("from").textContent = way.from;
+    label("to").textContent = way.to;
+    root.setAttribute("aria-label", fmt(S.reverse, { from: way.from, to: way.to }));
+    const button = root.querySelector<HTMLElement>('[data-act="swap"]')!;
+    button.title = fmt(S.reverse, { from: way.to, to: way.from });
+    button.setAttribute("aria-label", button.title);
+    input.lang = direction === "to-nudi" ? "kn" : "";
+    output.lang = direction === "to-nudi" ? "" : "kn";
+  }
+
   const say = (message: string) => {
     status.textContent = message;
   };
 
   /** Whether the output shows the box's text converted; on a failed load the output is emptied, so nothing stale is copied. */
-  async function run(): Promise<boolean> {
+  async function run(line = opened?.line ?? ""): Promise<boolean> {
     let m: Loaded;
     try {
       m = await load();
@@ -78,7 +96,7 @@ function wire(root: HTMLElement): void {
     output.innerHTML = markedHtml(r.text, r.unknown);
     input.readOnly = r.fonts;
     locked.hidden = !r.fonts;
-    say([opened ? fmt(S.opened, { name: opened.name }) : "", r.status].filter(Boolean).join(" "));
+    say([line, r.status].filter(Boolean).join(" "));
     return true;
   }
 
@@ -119,8 +137,8 @@ function wire(root: HTMLElement): void {
   });
 
   // Undo and redo are the page's alone; the browser's history would mix older steps into text it did not put in.
-  type State = { clip: typeof clip; opened: Opened | null; source: string | null; pristine: boolean };
-  const snapshot = (): Snapshot<State> => ({ value: input.value, selection: [input.selectionStart, input.selectionEnd], state: { clip, opened, source, pristine } });
+  type State = { clip: typeof clip; opened: Opened | null; source: string | null; pristine: boolean; direction: typeof direction };
+  const snapshot = (): Snapshot<State> => ({ value: input.value, selection: [input.selectionStart, input.selectionEnd], state: { clip, opened, source, pristine, direction } });
   const history = new BoxHistory<State>({ ...snapshot(), selection: [0, input.value.length] });
   /** Where the selection was before the change in hand, so undo puts the cursor back there. */
   let from: [number, number] | undefined;
@@ -135,7 +153,8 @@ function wire(root: HTMLElement): void {
       now.state.clip.plain === was.state.clip.plain &&
       now.state.opened === was.state.opened &&
       now.state.source === was.state.source &&
-      now.state.pristine === was.state.pristine;
+      now.state.pristine === was.state.pristine &&
+      now.state.direction === was.state.direction;
     if (!same) history.record(now, edit, from);
     from = undefined;
   };
@@ -155,9 +174,32 @@ function wire(root: HTMLElement): void {
     keep();
   };
 
+  let swapping = false;
+  /** Switches direction and converts the result back, as 1 step in the history. */
+  async function swap(): Promise<void> {
+    if (swapping) return;
+    swapping = true;
+    const converted = await current();
+    swapping = false;
+    if (!converted) return;
+    keep();
+    mark();
+    turn();
+    clip = { html: "", plain: "" };
+    opened = null;
+    const before = input.value;
+    input.readOnly = false;
+    input.value = result;
+    keep();
+    // The sample converts back to itself, so its boxes trade places without loading the converter.
+    if (pristine) output.textContent = result = before;
+    else void run();
+  }
+
   const show = (s: Snapshot<State> | null) => {
     if (!s) return;
     ({ clip, opened, source, pristine } = s.state);
+    if (s.state.direction !== direction) turn();
     input.readOnly = false;
     input.value = s.value;
     input.setSelectionRange(...s.selection);
@@ -289,17 +331,18 @@ function wire(root: HTMLElement): void {
       return;
     }
     try {
-      const { segments, ...unread } = await m.files.fileSegments(file, m.k);
-      const raw = segments.map((s: Segment) => s.text).join("");
       const convert: Convert = (t, layout, kannadaDigits = false) => m.k.convertLegacy(t, { layout, kannadaDigits });
+      const { segments, ...unread } = await m.files.fileSegments(file, { ...m.k, convert });
+      const line = fmt(S.opened, { name: file.name });
+      const raw = segments.map((s: Segment) => s.text).join("");
       take(raw, {
         clip: { html: "", plain: "" },
-        opened: direction === "to-unicode" ? { name: file.name, joined: { ...m.text.joinSegments(segments, convert), ...unread } } : null,
+        opened: direction === "to-unicode" ? { line, joined: { ...m.text.joinSegments(segments, convert), ...unread } } : null,
         source: file.name,
       });
       clearTimeout(timer);
-      await run();
-      if (!opened) say([fmt(S.opened, { name: file.name }), m.files.unreadNote(unread, m.S.files), status.textContent].filter(Boolean).join(" "));
+      // The converter's own line names the fonts of a file it converts.
+      await run(opened ? line : [line, m.files.unreadNote(unread, m.S.files)].filter(Boolean).join(" "));
     } catch (e) {
       const notText = e instanceof m.files.NotText ? m.S.files.notText[e.kind] : undefined;
       say(notText ? fmt(notText, { name: file.name }) : fmt(m.S.files.openFailed, { name: file.name, error: e instanceof Error ? e.message : String(e) }));
@@ -346,7 +389,8 @@ function wire(root: HTMLElement): void {
     else if (act === "clear") {
       take("", { clip: { html: "", plain: "" }, opened: null, source: null });
       soon();
-    } else if (act === "copy") void copy();
+    } else if (act === "swap") void swap();
+    else if (act === "copy") void copy();
     else if (act === "download") void download();
   });
   picker.addEventListener("change", () => {

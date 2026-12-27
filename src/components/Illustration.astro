@@ -2,7 +2,7 @@
 // Hero illustrations drawn from Kannada itself, in the design tokens. Each tells its tool in 1 short
 // animation that runs once when it comes into view (inview.ts adds .is-in). Every animation ends on
 // the rest frame, which is also what shows without script and under reduced motion.
-import type { IllustrationName } from "../lib/illustrations.ts";
+import { TILE_LETTERS, tileLayout, type IllustrationName } from "../lib/illustrations.ts";
 
 interface Props {
   name: IllustrationName;
@@ -57,11 +57,11 @@ const typed = [
   )}
   {name === "letters" && (
     <g class="illo-art">
-      {(tiles ?? ["ಕ", "ಕಾ", "ಕಿ", "ಕೀ"]).map((l, i) => (
-        <g transform={`translate(${36 + i * 64} 74)`}>
+      {tileLayout(tiles ?? TILE_LETTERS).map((t, i) => (
+        <g transform={`translate(${t.x} ${t.y})`}>
           <g class={`illo-tile illo-t${i}`}>
-            <rect width="56" height="92" rx="14" class="illo-tile-bg" />
-            <text class="illo-kn illo-big" x="28" y="60" text-anchor="middle" lang="kn">{l}</text>
+            <rect width={t.width} height={t.height} rx="14" class="illo-tile-bg" />
+            <text class={`illo-kn ${t.words ? "illo-tile-word" : "illo-big"}`} x={t.width / 2} y={t.baseline} text-anchor="middle" lang="kn">{t.text}</text>
           </g>
         </g>
       ))}
@@ -148,6 +148,8 @@ const typed = [
   .illo .illo-key { fill: var(--muted); stroke: var(--border); }
   .illo .illo-tile-bg { fill: var(--accent); }
   .illo .illo-tile .illo-kn { fill: var(--accent-foreground); }
+  .illo .illo-tile .illo-big { font-size: 46px; }
+  .illo .illo-tile-word { font-size: 30px; font-weight: 650; }
   .illo .illo-rule { stroke: var(--border); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 6; }
   .illo .illo-tick { fill: none; stroke: var(--primary); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
   .illo .illo-caret { stroke: var(--primary); stroke-width: 3; stroke-linecap: round; }

@@ -1159,17 +1159,16 @@ export const ALL_PAGES: Page[] = [
   },
   {
     slug: "opposite-words-in-kannada",
-    held: true,
     kind: "reference",
     name: "Opposite words",
     title: "Opposite words in Kannada, with English meanings",
     description:
-      "Opposite words in Kannada with English meanings: ದೊಡ್ಡ and ಚಿಕ್ಕ, ಹಗಲು and ರಾತ್ರಿ, ನ್ಯಾಯ and ಅನ್ಯಾಯ. 51 pairs, the prefixes that make opposites, and a short test.",
+      "Opposite words in Kannada with English meanings: ದೊಡ್ಡ is big and ಚಿಕ್ಕ is small, ಹಗಲು is day and ರಾತ್ರಿ is night. 51 pairs, with how to say each word and a short test.",
     h1: "Opposite words in Kannada",
     intro:
-      'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>.',
+      'Each pair of opposite words in Kannada here has its meaning and how to say it. In school the opposite of a word is its <span lang="kn">ವಿರುದ್ಧಾರ್ಥಕ ಪದ</span>, said viruddhārthaka pada.',
     table: "opposites",
-    tiles: ["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"],
+    tiles: ["ದೂರ", "ಹತ್ತಿರ", "ಮೇಲೆ", "ಕೆಳಗೆ"],
     faq: [
       {
         q: "Can a word have more than 1 opposite?",
@@ -1198,7 +1197,7 @@ export const ALL_PAGES: Page[] = [
     intro:
       'These synonyms in Kannada are for everyday words, grouped by subject. A word with the same meaning as another is a <span lang="kn">ಸಮಾನಾರ್ಥಕ ಪದ</span>. The everyday word comes first in each group.',
     table: "synonyms",
-    tiles: ["ರವಿ", "ಶಶಿ", "ಜಲ", "ವನ"],
+    tiles: ["ಸೂರ್ಯ", "ರವಿ", "ನೀರು", "ಜಲ"],
     faq: [
       {
         q: "Why does Kannada have so many words for 1 thing?",
@@ -1207,6 +1206,10 @@ export const ALL_PAGES: Page[] = [
       {
         q: "Can I swap one for another in a sentence?",
         a: 'Often, but the tone changes. <span lang="kn">ನೀರು</span> is the water you drink. <span lang="kn">ಜಲ</span> and <span lang="kn">ಉದಕ</span> are for poems, prayers and formal writing.',
+      },
+      {
+        q: "Where are words with the opposite meaning?",
+        a: 'On the <a href="/opposite-words-in-kannada/">opposite words in Kannada</a> page.',
       },
     ],
     og: { from: "Flower", to: "ಹೂವು, ಪುಷ್ಪ" },
@@ -1223,7 +1226,7 @@ export const ALL_PAGES: Page[] = [
     intro:
       'Kannada sandhi is the change in sound when 2 words or parts of words join: <span lang="kn">ಮಳೆ</span>, rain, and <span lang="kn">ಕಾಲ</span>, season, make <span lang="kn">ಮಳೆಗಾಲ</span>. School grammar has 10 kinds, 3 Kannada and 7 Sanskrit.',
     table: "sandhi",
-    tiles: ["ಲೋಪ", "ಗುಣ", "ಯಣ್", "+"],
+    tiles: ["ಲೋಪ", "ಆಗಮ", "ಗುಣ", "ಯಣ್"],
     faq: [
       {
         q: "Which sandhis are vowel sandhis?",
@@ -2326,7 +2329,7 @@ export const NAV = {
   tools: ["editor", "fonts", "spell-check", "dictionary", "ocr", "ai-benchmark"],
   converters: ["nudi-to-unicode", "unicode-to-nudi", "baraha-to-unicode", "akruti-to-unicode"],
   typing: ["type-kannada-in-whatsapp", "kannada-typing", "english-to-kannada-typing", "kannada-keyboard", "kannada-typing-test"],
-  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
+  learn: ["kannada-alphabet", "kagunita", "ottakshara", "kannada-numbers", "months-in-kannada", "days-in-kannada", "fruits-in-kannada", "vegetables-in-kannada", "colors-in-kannada", "animals-in-kannada", "opposite-words-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"],
   org: ["about", "contribute", "press", "brand", "privacy"],
 } as const satisfies Record<string, readonly string[]>;
 

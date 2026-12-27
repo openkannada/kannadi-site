@@ -215,9 +215,31 @@ test("in a mirror, keys to type read as code and FAQ questions as headings", () 
   assert.equal(page.markdown, "Type `kannaDa`.\n\n### Is it free?\n\nYes.");
 });
 
+test("in the markdown of a table cell, a word and its spelling have a space between them, and repeated entries a semicolon", () => {
+  const cell = (html: string) => readPage(`<html><body><main><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>${html}</td></tr></tbody></table></main></body></html>`, "/t/").markdown.split("\n").at(-1)!;
+  assert.match(cell('<span class="w">ಮರ</span><span class="g"><i>mara</i>, tree</span>'), /ಮರ \*mara\*, tree /);
+  assert.match(cell("<span><b>ಮರ</b><i>mara</i></span><span><b>ವೃಕ್ಷ</b><i>vruksha</i></span>"), /\*\*ಮರ\*\* \*mara\*; \*\*ವೃಕ್ಷ\*\* \*vruksha\* /);
+  assert.match(cell('Sunday<span class="g">the sun, <span>ಭಾನು</span></span>'), /Sunday the sun, ಭಾನು /);
+  assert.match(cell('<span>ಕ</span><span class="s">: type </span><kbd>ka</kbd>'), /ಕ: type `ka` /);
+});
+
 test("in a mirror, a list that carries on from an earlier one keeps its numbers", () => {
   const page = readPage('<html><body><main><ol><li>Open</li><li>Tap</li></ol><p>Help.</p><ol start="3"><li>Type</li><li>Send</li></ol></main></body></html>', "/l/");
   assert.equal(page.markdown, "1. Open\n2. Tap\n\nHelp.\n\n3. Type\n4. Send");
+});
+
+test("in a mirror, a code block keeps its lines, blank lines and indentation, and names its language", () => {
+  const line = (html: string) => `<div class="ec-line"><div class="code">${html}</div></div>`;
+  const block = ["<span>import</span> json", "\n", "\n", "<span>def</span> ask(item):", '<span class="indent">    </span><span>return</span> item["a_b"]'].map(line).join("");
+  const figure = (code: string) => `<figure><figcaption><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="py"><code>${code}</code></pre></figure>`;
+  const page = readPage(`<html><body><main><div><h2>Ask</h2><a class="sl-anchor-link" href="#ask"><span class="sr-only">Section titled “Ask”</span></a></div>${figure(block)}<p>Then.</p></main></body></html>`, "/d/");
+  assert.equal(page.markdown, '## Ask\n\n```py\nimport json\n\n\ndef ask(item):\n    return item["a_b"]\n```\n\nThen.');
+  assert.match(readPage("<html><body><main><pre><code>a\n  b</code></pre></main></body></html>", "/p/").markdown, /^```\na\n {2}b\n```$/);
+});
+
+test("in a mirror, code in a table cell keeps its marks and has no backslashes", () => {
+  const page = readPage("<html><body><main><table><thead><tr><th>Use</th></tr></thead><tbody><tr><td><code>nudi_to_unicode(text)</code> or <kbd>ka</kbd></td></tr></tbody></table></main></body></html>", "/t/");
+  assert.match(page.markdown, /\| `nudi_to_unicode\(text\)` or `ka` \|/);
 });
 
 test("llms.txt lists every page with its markdown, and llms-full.txt holds their text", () => {

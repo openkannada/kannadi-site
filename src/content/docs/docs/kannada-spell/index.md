@@ -23,13 +23,13 @@ git clone --depth 1 https://github.com/openkannada/kannada-spell
 cd kannada-spell
 ```
 
-The dictionary is 2 files that load together: `dict/kn_IN` (headwords and the affix rules) and `dict/kn_IN-wikipedia` (names, loanwords and other words, induced from Kannada Wikipedia).
+The dictionary is 3 word lists that load together: `dict/kn_IN` (headwords, with the affix rules), `dict/kn_IN-wikipedia` (names, loanwords and other words, induced from Kannada Wikipedia) and `dict/kn_IN-government` (office titles, scheme names and other words, induced from Karnataka government publications).
 
 ## Check a file
 
 ```sh test
 printf 'ಮರಗಳಲ್ಲಿ ಹಕ್ಕಿಗಳು ಹಾಡುತ್ತಿವೆ\nಮರಗಳಲಿ ಹಕಿಗಳು\n' > sample.txt
-hunspell -d dict/kn_IN,dict/kn_IN-wikipedia -l sample.txt
+hunspell -d dict/kn_IN,dict/kn_IN-wikipedia,dict/kn_IN-government -l sample.txt
 ```
 
 ```text output
@@ -37,11 +37,11 @@ hunspell -d dict/kn_IN,dict/kn_IN-wikipedia -l sample.txt
 ಹಕಿಗಳು
 ```
 
-`-l` lists the words the dictionary rejects. Leave it out to check a file interactively, or use `-a` for the pipe protocol that editors speak. Any program that uses Hunspell, such as Emacs, Vim or a server with a Hunspell binding, can load the same 2 files.
+`-l` lists the words the dictionary rejects. Leave it out to check a file interactively, or use `-a` for the pipe protocol that editors speak. Any program that uses Hunspell, such as Emacs, Vim or a server with a Hunspell binding, can load the same 3 lists.
 
 ## LibreOffice and Firefox
 
-`scripts/package.sh` builds the LibreOffice extension and the Firefox dictionary add-on from the same files:
+The [0.1.0 release](https://github.com/openkannada/kannada-spell/releases/tag/v0.1.0) has the LibreOffice extension and the Firefox dictionary add-on. `scripts/package.sh` builds both from the same files:
 
 ```sh test
 scripts/package.sh
@@ -52,8 +52,8 @@ dist/kannada-spell-kn_IN-0.1.0.oxt
 dist/kannada-spell-kn_IN-0.1.0.xpi
 ```
 
-- **LibreOffice:** Tools > Extension Manager > Add, choose the `.oxt`, restart, and set the text language to Kannada (India).
-- **Firefox:** until it is listed on addons.mozilla.org, open about:debugging > This Firefox > Load Temporary Add-on and choose the `.xpi`.
+- **LibreOffice:** Tools > Extensions > Add, choose the `.oxt` and restart. In Tools > Options > Languages and Locales > General, turn on Complex text layout and choose Kannada.
+- **Firefox:** Firefox only installs add-ons that Mozilla has signed. Until this one is on addons.mozilla.org, open about:debugging > This Firefox > Load Temporary Add-on and choose the `.xpi`. It stays until you close Firefox.
 
 ## Analyze, stem and match words
 
@@ -105,4 +105,4 @@ The analyzer, on the 196-word gold test set with the packaged dictionary: readin
 
 ## License
 
-Code under MIT or Apache-2.0, at your choice. `dict/kn_IN.dic` is derived from [Alar](https://alar.ink) by V. Krishna under the ODbL 1.0; `dict/kn_IN-wikipedia.dic` and the gold sets are words and counts from Kannada Wikipedia under CC BY 4.0. Use `dict/kn_IN` alone for a word list under the ODbL only. [DATA-LICENSE.md](https://github.com/openkannada/kannada-spell/blob/main/DATA-LICENSE.md) gives the details.
+Code under MIT or Apache-2.0, at your choice. `dict/kn_IN.dic` is derived from [Alar](https://alar.ink) by V. Krishna under the ODbL 1.0; `dict/kn_IN-wikipedia.dic` and the gold sets are words and counts from Kannada Wikipedia, and `dict/kn_IN-government.dic` words and counts from Government of Karnataka publications, under CC BY 4.0. Use `dict/kn_IN` alone for a word list under the ODbL only. [DATA-LICENSE.md](https://github.com/openkannada/kannada-spell/blob/main/DATA-LICENSE.md) gives the details.

@@ -21,6 +21,17 @@ export function layoutProblems(m: Measure): string[] {
   return out;
 }
 
+/** The least space between the ink of a word and each edge of its tile, in the illustration's own units. */
+export const TILE_MARGIN = 3;
+
+/** The words on an illustration's tiles that touch or cross an edge of their tile. `ink` is measured from the tile's top left. */
+export function tileProblems(tiles: { text: string; ink: Box; width: number; height: number }[]): string[] {
+  return tiles.flatMap(({ text, ink, width, height }) => {
+    const space = { left: ink.left, top: ink.top, right: width - ink.right, bottom: height - ink.bottom };
+    return Object.entries(space).filter(([, s]) => s < TILE_MARGIN).map(([edge, s]) => `"${text}" is ${s.toFixed(1)} from the ${edge} of its tile, under ${TILE_MARGIN}`);
+  });
+}
+
 /** Phone screens as width and the height left once the browser's own bars show, from a small Android to a large iPhone. */
 export const PHONES = [
   [360, 640],

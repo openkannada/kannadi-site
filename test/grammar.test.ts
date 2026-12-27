@@ -104,9 +104,11 @@ test("Alar gives every synonym the meaning of its group", () => {
     for (const word of words) assert.match(rows.find((r) => r.word === word)!.alar, new RegExp(`\\b(${SAME[en] ?? en})\\b`, "i"), `${word}: ${en}`);
 });
 
-test("the opposite words wait for a Kannada reader, since a dictionary gives meanings and not pairs", () => {
-  assert.ok(isDraft(pageOf("opposites")));
-  assert.deepEqual(PAGES.filter((p) => p.kind === "reference" && TOPICS.includes(p.table as LessonTopic)).map((p) => p.slug), ["synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"]);
+test("the 4 grammar pages are published, and opposites and synonyms link to each other", () => {
+  assert.equal(pairs.length, 51);
+  assert.ok(pageOf("opposites").faq.some((f) => f.a.includes('href="/synonyms-in-kannada/"')));
+  assert.ok(pageOf("synonyms").faq.some((f) => f.a.includes('href="/opposite-words-in-kannada/"')));
+  assert.deepEqual(PAGES.filter((p) => p.kind === "reference" && TOPICS.includes(p.table as LessonTopic)).map((p) => p.slug), ["opposite-words-in-kannada", "synonyms-in-kannada", "kannada-sandhi", "kannada-samasa"]);
 });
 
 test("school grammar has 10 sandhis and 8 samasas, each with at least 3 examples", () => {
@@ -126,6 +128,14 @@ test("each grammar page is in the menu, names its sources, has a test, and count
   }
   assert.equal(Number(pageOf("opposites").description.match(/(\d+) pairs/)![1]), pairs.length);
   assert.equal(Number(pageOf("synonyms").description.match(/(\d+) everyday words/)![1]), sets.length);
+});
+
+test("each row of a page's picture holds words that go together on the page", () => {
+  const rows = (topic: LessonTopic) => { const [a, b, c, d] = pageOf(topic).tiles!; return [[a, b], [c, d]]; };
+  for (const row of rows("opposites")) assert.ok(pairs.some(([x, y]) => x.kn === row[0] && y.kn === row[1]), row.join(", "));
+  for (const row of rows("synonyms")) assert.ok(sets.some((s) => row.every((w) => s.words.includes(w))), row.join(", "));
+  const names = LESSONS.sandhi.sections.map((s) => (s.kinds ?? []).map((k) => strip(k.title)).join(" ")).filter(Boolean);
+  for (const row of rows("sandhi")) assert.ok(names.some((n) => row.every((w) => n.includes(w))), row.join(", "));
 });
 
 test("no word is listed twice, and the self-test asks about words the page has", () => {

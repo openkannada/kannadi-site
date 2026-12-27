@@ -48,6 +48,7 @@ export const EDITOR_EN = {
     modernize: "Modernize",
     modernizeNote: "ೞ ಱ to ಳ ರ",
     newDocument: "New document",
+    templates: "Letter templates",
     recent: "Recent documents",
     untitled: "Untitled",
     typeface: "Typeface",
@@ -71,6 +72,21 @@ export const EDITOR_EN = {
     nudi: "Nudi text",
     copy: "Copy all",
     copyNudi: "Copy as Nudi",
+    pdf: "PDF",
+    pdfVia: "Print",
+    pdfHint: "In the print window, choose Save as PDF.",
+  },
+  templates: {
+    heading: "Letter templates",
+    intro: "Pick a letter, fill in each part in brackets, then save it as Word or PDF.",
+    source: "Format from {source}, {where}",
+    common: "A common format",
+    close: "Close",
+    used: "{name} is in the document. Replace each part in brackets.",
+    usedUndo: "{name} is in the document. Replace each part in brackets. Undo with Ctrl+Z to get your text back.",
+    replace: "Put {name} in place of what you typed?",
+    replaceYes: "Replace",
+    replaceNo: "Keep my text",
   },
   counts: {
     aksharas: { one: "{n} akshara", other: "{n} aksharas" },
@@ -127,7 +143,7 @@ export const EDITOR_EN = {
     close: "Close",
   },
   convert: {
-    layouts: { nudi: "Nudi or Baraha", akruti: "Akruti", "kan-eng": "Kan-Eng", "shree-lipi": "Shree-Lipi", "nudi-b": "Nudi B-Akshara" } satisfies Record<Layout, string>,
+    layouts: { nudi: "Nudi or Baraha", akruti: "Akruti", "kan-eng": "Kan-Eng", "shree-lipi": "Shree-Lipi", "shree-lipi-7": "Shree-Lipi 7", "nudi-b": "Nudi B-Akshara" } satisfies Record<Layout, string>,
     /** Joins layout names after "converted from": "Nudi or Baraha, and from Akruti". */
     andFrom: "{first}, and from {second}",
     legacyFont: "a legacy font",
@@ -188,6 +204,8 @@ export const EDITOR_EN = {
     opening: "Opening {name}.",
     /** After opening a PDF with some text in fonts or on pages that could not be read. */
     unread: "Some text in the file could not be read.",
+    /** Fonts the converter has no table for, such as SHREE-KAN7-0851. */
+    keptFonts: "Some text in {fonts} could not be read and was left as it was.",
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {
@@ -213,7 +231,7 @@ export const EDITOR_EN = {
       zip64: "This file uses ZIP64, which is not supported.",
       tooLarge: "{name} is too large to read.",
       compression: "It uses ZIP compression method {method}, which is not supported.",
-      noDocument: "This file has no Word document inside.",
+      noDocument: "This file has no Word document in it.",
     },
   },
   voice: {

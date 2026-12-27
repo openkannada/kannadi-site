@@ -11,18 +11,20 @@ import {
   convertPlan,
   countWords,
   diff,
+  docFont,
   escapeMarkup,
-  isLegacyFont,
   joinSegments,
-  legacyLayout,
-  resolveAuto,
+  LAYOUTS,
   looksLegacy,
   notText,
   nudiNotes,
+  resolveAuto,
   shiftAnchors,
   shiftRanges,
+  unreadFonts,
 } from "../src/editor/text.ts";
 import { readZip, writeZip } from "../src/editor/zip.ts";
+import { FONT_LINES } from "./font-lines.ts";
 
 // Karnataka RDPR page, Dec 2002, BRH Kannada:
 // https://web.archive.org/web/20021227171554/http://www.kar.nic.in:80/rdpr/kan-www/Schemes/Chapter-1/Matter/1_2(M).htm
@@ -39,14 +41,54 @@ test("legacy text is told apart from English and Unicode Kannada", () => {
 });
 
 test("legacy font names", () => {
-  for (const f of ["BRH Kannada", "Nudi 01 e", "'Nudi Akshar'", "Baraha Kan", "Arial, BRH Kannada"]) assert.ok(isLegacyFont(f), f);
-  for (const f of ["Arial", "Nirmala UI", "NudiUni01e", "Nudi Unicode 01", "Tunga", undefined, null]) assert.ok(!isLegacyFont(f), f);
+  const legacyLayout = (family) => docFont(family, () => false)?.layout ?? null;
+  for (const f of ["BRH Kannada", "Nudi 01 e", "'Nudi Akshar'", "Baraha Kan", "Arial, BRH Kannada"]) assert.ok(legacyLayout(f), f);
+  for (const f of ["Arial", "Nirmala UI", "NudiUni01e", "Nudi Unicode 01", "Tunga", undefined, null]) assert.equal(legacyLayout(f), null, f);
   assert.equal(legacyLayout("BRH Kannada"), "nudi");
   assert.equal(legacyLayout("AkrutiKndPadmaDemi"), "akruti");
   assert.equal(legacyLayout("'Akruti Knd Padma', serif"), "akruti");
   assert.equal(legacyLayout("Arial, Nudi 01 e"), "nudi");
   assert.equal(legacyLayout("AkrutiKndPadmini"), null);
   assert.equal(legacyLayout("Arial"), null);
+});
+
+test("a font list that starts with no font's name gives none to show", () => {
+  const name = (family: string) => docFont(family, () => false)?.name;
+  for (const f of ["inherit", "var(--body), Arial", "sans-serif", "Serif !important", "-apple-system, Arial", "revert-layer"]) assert.equal(name(f), "", f);
+  assert.equal(name('"AkrutiOfficeKannada" !important'), "AkrutiOfficeKannada");
+  assert.equal(name(" , "), undefined);
+});
+
+test("a font with no table is named when its text reads as glyph codes, and never for accents", () => {
+  const kept = (font: string, text: string) => ({ text, legacy: false as const, font });
+  const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+  assert.deepEqual(unreadFonts([kept("Times", codes), kept("AkrutiOfficeKannada", codes.repeat(2)), kept("Arial", "Class 10")]), ["AkrutiOfficeKannada", "Times"], "most text first");
+  assert.deepEqual(unreadFonts([{ text: `Government of Karnataka, Education Department\n${codes}`, legacy: false }]), [""], "a line in a font the document does not name");
+  assert.deepEqual(unreadFonts([{ ...kept("Nudi 01 e", codes), legacy: "nudi" }]), [], "text that converts");
+  const ordinary = [
+    "Où êtes-vous né ? À Orléans, l'été dernier, l'élève a été reçue à l'école.",
+    "Die Größe der Straße überraschte Jürgen Müßig; schöne Grüße aus Österreich!",
+    "Þórður á Ísafirði á ærið æðisgengið ævintýri að baki.",
+    "Người Việt Nam đã đến Đà Nẵng để gặp gỡ bạn bè.",
+    "São João é a mais bela canção; não há coração são.",
+    "Året då Åsa åkte över Öresund, åäö ÅÄÖ.",
+    "£100 – 25°C ± 2° • «oui» © 2026 ® ½ ¼ ¾",
+    "±×÷¼½¾ ¹²³",
+    "«Là…»\n«Où…»\n«Ré…»\n«Dès…»",
+    "ಕನ್ನಡ ನಾಡು",
+  ];
+  for (const text of ordinary) assert.deepEqual(unreadFonts([kept("Arial", text)]), [], text);
+  // A PDF saved as a Word file can put the accented letters of French text in a font of their own.
+  const accents = ["é", "è", "à", "ê", "ç", "ù", "î", "éé", "ëî", "été"].flatMap((a) => [kept("Garamond-Accents", a), kept("Garamond", " mot ")]);
+  assert.deepEqual(unreadFonts([...accents, ...accents]), []);
+  const labels = ["ação", "Küçük", "KÜÇÜK", "Üçüncü", "à ré", "Größe"].map((l) => kept("Arial", `${l}\n`));
+  assert.deepEqual(unreadFonts(labels), [], "short labels, such as a table's");
+  assert.deepEqual(unreadFonts([kept("Times", `Vowel signs: ${codes.slice(0, 5)} and other letters`)]), [], "a few codes in a line of English");
+  assert.deepEqual(unreadFonts([kept("AkrutiOfficeKannada", "PÜ®Ü°vÜ"), kept("Shree-Kan-0851", "Class 10\n“…”")]), ["AkrutiOfficeKannada"], "a short heading in a font of a known maker");
+  assert.deepEqual(unreadFonts([kept("Shree-Kan-Uni", "PÜ®Ü°vÜ"), kept("Shree Devanagari 714", "PÜ®Ü°vÜ")]), [], "Unicode fonts of theirs");
+  for (const { typed, font } of FONT_LINES) assert.deepEqual(unreadFonts([kept("Old", typed)]), ["Old"], font);
+  // Word can split a line at any letter.
+  assert.deepEqual(unreadFonts([..."ÃæçñÜÃÜá"].map((c) => kept("Times", c))), ["Times"], "a run for each letter");
 });
 
 test("diff finds the single edit", () => {
@@ -212,7 +254,7 @@ const el = (tag, attrs = {}, ...kids) => ({
   classList: (attrs.class ?? "").split(" ").filter(Boolean),
 });
 const page = (css, body) => ({ body, querySelectorAll: () => [{ textContent: css }] });
-const fontOf = (css, body) => htmlSegments(page(css, el("body", {}, body))).find((s) => s.text.trim()).legacy;
+const fontOf = (css, body) => htmlSegments(page(css, el("body", {}, body)), () => false).find((s) => s.text.trim()).legacy;
 
 test("html text takes the font of the last class rule, and a page-wide plain font leaves it to its looks", () => {
   const text = "PÀ£ÀßqÀ £ÁqÀÄ";
@@ -222,6 +264,14 @@ test("html text takes the font of the last class rule, and a page-wide plain fon
   assert.equal(fontOf("p{font-family:'Nudi 01 e'} .x{font-family:Arial}", el("p", { class: "x" }, text)), false);
   assert.equal(fontOf("body{font-family:Arial} #kan{font-family:'BRH Kannada'}", el("div", { id: "kan" }, text)), "auto");
   assert.equal(fontOf("body{font-family:Arial}", el("p", {}, text)), "auto");
+});
+
+test("html text knows whether its font draws Kannada digits", () => {
+  const text = "PÀ£ÀßqÀ 2026";
+  const digitsOf = (css, body) => htmlSegments(page(css, el("body", {}, body)), (font) => font.includes("01 k")).find((s) => s.text.trim()).kannadaDigits;
+  assert.equal(digitsOf("", el("font", { face: "Arial, Nudi 01 k" }, text)), true);
+  assert.equal(digitsOf(".a{font-family:'Nudi 01 k'}", el("p", { class: "a" }, text)), true);
+  assert.equal(digitsOf(".a{font-family:'Nudi 01 e'}", el("p", { class: "a" }, text)), undefined);
 });
 
 test("word count and code points", () => {
@@ -242,7 +292,7 @@ test("zip round trip", async () => {
 
 test("docx round trip keeps lines and tabs", async () => {
   const text = "ಕನ್ನಡ ನಾಡು\n\nಸಾಲು 2\tಟ್ಯಾಬ್ <&> \"x\"\u0007";
-  const segments = await readDocx(await writeDocx(text));
+  const segments = await readDocx(await writeDocx(text), () => false);
   assert.ok(segments.every((s) => !s.legacy));
   assert.equal(segments.map((s) => s.text).join(""), text.replace("\u0007", ""));
 });
@@ -260,11 +310,18 @@ async function docx(body, styles = "") {
 
 test("docx runs carry the layout of their font", async () => {
   const body = `<w:p>${run("PÀ", "Nudi 01 e")}${run("dâ}â", "AkrutiKndPadmaDemi")}${run("Hi", "Arial")}</w:p>`;
-  assert.deepEqual(await readDocx(await docx(body, "")), [
+  assert.deepEqual(await readDocx(await docx(body, ""), () => false), [
     { text: "PÀ", legacy: "nudi" },
     { text: "dâ}â", legacy: "akruti" },
-    { text: "Hi", legacy: false },
+    { text: "Hi", legacy: false, font: "Arial" },
   ]);
+});
+
+test("a docx run whose 2 Latin fonts differ converts by the one with a layout", async () => {
+  const mixed = (ascii: string, hAnsi: string) => `<w:p><w:r><w:rPr><w:rFonts w:ascii="${ascii}" w:hAnsi="${hAnsi}"/></w:rPr><w:t>PÀ</w:t></w:r></w:p>`;
+  for (const fonts of [["Arial", "Nudi 01 e"], ["Nudi 01 e", "Arial"]] as const) {
+    assert.deepEqual(await readDocx(await docx(mixed(...fonts), ""), () => false), [{ text: "PÀ", legacy: "nudi" }]);
+  }
 });
 
 test("docx runs are legacy by run font, character style, paragraph style or default", async () => {
@@ -278,17 +335,17 @@ test("docx runs are legacy by run font, character style, paragraph style or defa
     `<w:p><w:pPr><w:pStyle w:val="Kan"/><w:rPr><w:rFonts w:ascii="Arial"/></w:rPr></w:pPr>${run("¤ÃqÀÄ")}` +
     `<w:r><w:rPr><w:rStyle w:val="Eng"/></w:rPr><w:t>Eng</w:t></w:r><w:r><w:tab/></w:r></w:p>` +
     `<w:p>${run("Times &amp; more")}<w:r><w:br/></w:r></w:p>`;
-  const segments = await readDocx(await docx(body, styles));
+  const segments = await readDocx(await docx(body, styles), () => false);
   assert.deepEqual(segments, [
-    { text: "English ", legacy: false },
+    { text: "English ", legacy: false, font: "Arial" },
     { text: "PÀ£À", legacy: "nudi" },
     { text: "ßqÀ", legacy: "nudi" },
     { text: "\n", legacy: false },
     { text: "¤ÃqÀÄ", legacy: "nudi" },
-    { text: "Eng", legacy: false },
+    { text: "Eng", legacy: false, font: "Arial" },
     { text: "\t", legacy: false },
     { text: "\n", legacy: false },
-    { text: "Times & more", legacy: false },
+    { text: "Times & more", legacy: false, font: "Times New Roman" },
     { text: "\n", legacy: false },
   ]);
 });
@@ -299,7 +356,7 @@ test("docx text boxes are read once and keep the outer paragraph", async () => {
     "<mc:Fallback><w:pict><w:txbxContent><w:p><w:r><w:t>BOX</w:t></w:r></w:p></w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent>";
   const body = `<w:p><w:pPr><w:pStyle w:val="Kan"/></w:pPr>${run("PÀ")}<w:r>${box}</w:r>${run("£À")}</w:p>`;
   const styles = '<w:style w:styleId="Kan"><w:rPr><w:rFonts w:ascii="BRH Kannada"/></w:rPr></w:style>';
-  const segments = await readDocx(await docx(body, styles));
+  const segments = await readDocx(await docx(body, styles), () => false);
   assert.equal(segments.map((s) => s.text).join(""), "PÀ\nBOX\n£À");
   assert.deepEqual(
     segments.filter((s) => s.legacy).map((s) => s.text),
@@ -310,7 +367,7 @@ test("docx text boxes are read once and keep the outer paragraph", async () => {
 test("docx tracked format changes and bad character references", async () => {
   const tracked =
     '<w:r><w:rPr><w:rFonts w:ascii="BRH Kannada"/><w:rPrChange><w:rPr><w:rFonts w:ascii="Arial"/></w:rPr></w:rPrChange></w:rPr><w:t>PÀ</w:t></w:r>';
-  const segments = await readDocx(await docx(`<w:p>${tracked}${run("&#x110000;&#65;")}</w:p>`));
+  const segments = await readDocx(await docx(`<w:p>${tracked}${run("&#x110000;&#65;")}</w:p>`), () => false);
   assert.deepEqual(segments, [
     { text: "PÀ", legacy: "nudi" },
     { text: "\uFFFDA", legacy: false },
@@ -323,7 +380,7 @@ test("zip reads only the parts asked for", async () => {
 });
 
 test("a docx with no document part is refused", async () => {
-  await assert.rejects(readDocx(await writeZip([["x.xml", "<x/>"]])), /no Word document/);
+  await assert.rejects(readDocx(await writeZip([["x.xml", "<x/>"]]), () => false), /no Word document/);
 });
 
 /** Stands in for DocEditor: a string with a caret. */
@@ -615,7 +672,7 @@ test("a ZWNJ stays only before a Kannada letter, in typed words and chosen sugge
 test("every layout the converter reports has a name in both languages", async () => {
   const { EDITOR_STRINGS } = await import("../src/i18n/editor.ts");
   for (const lang of ["en", "kn"]) {
-    for (const id of ["nudi", "akruti", "kan-eng", "shree-lipi", "nudi-b"]) {
+    for (const id of LAYOUTS) {
       const name = EDITOR_STRINGS[lang].convert.layouts[id];
       assert.ok(name && name !== id, `${lang} ${id}`);
     }

@@ -61,6 +61,7 @@ test("a word is said with the nasal that fits the next consonant", () => {
   assert.equal(say("ಎಂಟು"), "eṇṭu");
   assert.equal(say("ಒಂಬತ್ತು"), "ombattu");
   for (const word of NUMBER_WORDS) assert.doesNotMatch(say(word), /ṁ/, word);
+  assert.doesNotMatch(readFileSync(new URL("../src/components/NumbersTable.astro", import.meta.url), "utf8"), /\bsay\(/, "ಲಕ್ಷ is laksha, not lakṣa");
 });
 
 test("the numbers page is in the letters menu and shows digits in its illustration", () => {

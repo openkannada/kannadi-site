@@ -140,3 +140,13 @@ test("no word is listed twice, and the self-test asks about words the page has",
 test("every word is said with letters an English reader can read", () => {
   for (const kn of [...pairs.flat().map((t) => t.kn), ...sets.flatMap((s) => s.words)]) assert.match(sayPlain(kn), /^[a-zāīūēōṅñṇṭḍḷ]+$/, kn);
 });
+
+test("the sandhi and samasa examples say each word, apart and joined, in English letters", () => {
+  const lesson = readFileSync(new URL("../src/components/Lesson.astro", import.meta.url), "utf8");
+  assert.match(lesson, /j\.parts\.map\(sayPlain\)/);
+  assert.match(lesson, /sayPlain\(j\.whole\)/);
+  assert.match(lesson, /\{SAY_KEY\} <Fragment/);
+  assert.equal(sayPlain("ಶರಚ್ಚಂದ್ರ"), "sharachchandra");
+  const joins = [...Object.values(SANDHI), ...samasa].flatMap((k) => k.joins);
+  for (const word of joins.flatMap((j) => [...j.parts, j.whole])) assert.match(sayPlain(word), /^[a-zāīūēōṭḍṇḷñṅ ]+$/, word);
+});

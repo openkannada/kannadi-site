@@ -7,6 +7,7 @@ import "../styles/editor.css";
 
 import Icon from "./Icon.astro";
 import { SITE } from "../content/site.ts";
+import { LETTER_TEMPLATES } from "../content/letter-templates.ts";
 
 interface Props {
   mode: TypingMode;
@@ -83,6 +84,7 @@ const counts = [
     <button type="button" class="menu-item" data-run="modernize">{t.menu.modernize} <small lang="kn">{t.menu.modernizeNote}</small></button>
     <button type="button" class="menu-item next-only" data-run="find">{t.find.menu} <small class="hidden md:inline" data-shortcut>Ctrl F</small></button>
     <button type="button" class="menu-item" data-run="new">{t.menu.newDocument}</button>
+    <button type="button" class="menu-item" data-run="templates">{t.menu.templates}</button>
     <div id="recent" class="recent" role="group" aria-labelledby="recent-heading" hidden>
       <p id="recent-heading" class="menu-label">{t.menu.recent}</p>
       <div id="recent-list"></div>
@@ -153,6 +155,7 @@ const counts = [
     <button type="button" class="menu-item" data-export="txt">{t.save.txt} <small>.txt</small></button>
     <button type="button" class="menu-item" data-export="html">{t.save.html} <small>.html</small></button>
     <button type="button" class="menu-item" data-export="nudi">{t.save.nudi} <small>.txt</small></button>
+    <button type="button" class="menu-item" data-run="print">{t.save.pdf} <small>{t.save.pdfVia}</small></button>
     <div class="menu-sep" role="separator"></div>
     <button type="button" class="menu-item" data-run="copy">{t.save.copy}</button>
     <button type="button" class="menu-item" data-run="copy-nudi">{t.save.copyNudi}</button>
@@ -190,6 +193,37 @@ const counts = [
   </div>
 
   <div id="popover" class="fix glass lift" role="dialog" aria-label={t.fix.dialog} hidden></div>
+
+  <dialog id="templates" class="glass shortcuts" aria-labelledby="templates-heading">
+    <form method="dialog">
+      <div class="flex items-center justify-between gap-4">
+        <h2 id="templates-heading" class="text-lg font-semibold">{t.templates.heading}</h2>
+        <button type="submit" class="btn btn-icon" aria-label={t.templates.close}><Icon name="close" /></button>
+      </div>
+      <p class="mt-2 text-sm text-muted-foreground">{t.templates.intro}</p>
+      <ul class="templates">
+        {LETTER_TEMPLATES.map((l) => (
+          <li>
+            <button type="submit" class="template" value={l.id}>
+              <b>{l.name[lang]}</b>
+              <span lang={lang === "en" ? "kn" : "en"}>{l.name[lang === "en" ? "kn" : "en"]}</span>
+            </button>
+            {l.source ? <a class="template-source" href={l.source.url} target="_blank" rel="noopener" title={`${l.source.title}, ${l.source.publisher}`}>{fmt(t.templates.source, { source: l.source.short[lang], where: l.source.where[lang] })}</a> : <span class="template-source">{t.templates.common}</span>}
+          </li>
+        ))}
+      </ul>
+    </form>
+  </dialog>
+
+  <dialog id="template-replace" class="glass shortcuts" aria-labelledby="template-replace-question">
+    <form method="dialog">
+      <p id="template-replace-question" class="font-semibold"></p>
+      <div class="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="submit" class="btn" value="keep">{t.templates.replaceNo}</button>
+        <button type="submit" class="btn btn-primary" value="replace">{t.templates.replaceYes}</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="shortcuts" class="glass shortcuts" aria-labelledby="shortcuts-heading">
     <form method="dialog">

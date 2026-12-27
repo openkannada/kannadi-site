@@ -26,7 +26,7 @@ const converter = CONVERTERS.slugs.indexOf(page.slug);
   <PageHero page={page} illo={illo} art="tool" clamp={!page.converter} tagline={isHome(page) ? TAGLINE[page.lang ?? "en"] : undefined} />
   <div class="editor-gap"></div>
   {page.converter ? (
-    <Converter boxes={page.converter} />
+    <Converter boxes={page.converter} lang={page.lang ?? "en"} />
   ) : (
     <Editor mode={page.mode} welcome={page.welcome} strings={EDITOR_STRINGS[page.lang ?? "en"]} lang={page.lang ?? "en"} />
   )}

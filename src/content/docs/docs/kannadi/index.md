@@ -131,6 +131,7 @@ Each line is the input, then its Kannada words, best first.
 | Kan-Eng | Kan-EngPraja, Kan-EngDeepa and the other Kan-Eng fonts | library, command line, editor | library |
 | Akruti | AkrutiKndPadma and its weights; LangscapeKndPadmini, LLPad and SKPadmini with `--legacy-font` | library, command line, editor | library |
 | Shree-Lipi | Shree-Kan-0850 | library, command line, editor | library |
+| Shree-Lipi 7 | SHREE-KAN7-0850 and SHREE-KAN7-Shreenidhi-0850, in state school exam papers | editor; library and command line from the release after 0.2.0 | library, from the release after 0.2.0 |
 
 ## Accuracy
 
@@ -138,7 +139,7 @@ As the [kannadi README](https://github.com/openkannada/kannadi#results) states t
 
 | Check | Result |
 |---|---|
-| Unicode to Nudi, as typed | 9,029 of 9,047 words from 2002 government pages encode to the exact bytes that were typed |
+| Unicode to Nudi, as typed | 9,029 of 9,047 words typed on 35 Karnataka government pages in 2002, the words used to set up the converter, encode to the exact bytes typed |
 | Akruti to Unicode | 6 unknown glyphs and 15 malformed syllables in 908,075 glyphs from 35 Acts, Ordinances and budget papers |
 | Nudi B-Akshara to Unicode | 65 unknown glyphs and 113 malformed syllables in 639,208 glyphs from 22 budget and Assembly papers, counted on text read without Acrobat's second copy of the font, which the `kannadi` tool reads |
 | Kan-Eng to Unicode | 1 unknown glyph and 10 malformed syllables in 21,455 glyphs from 45 budget papers |

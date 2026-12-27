@@ -1,7 +1,7 @@
 // DOCX to text segments, and text to DOCX. Only the main document text is read, with its headings, lists, quotes,
 // bold, italic, underline and links; headers, footers, notes, images and other formatting are left out.
 import { S } from "./strings.ts";
-import { escapeMarkup, legacyLayout, type Layout, type LineBlock, type RunFormat, type Segment } from "./text.ts";
+import { type DocFont, docFont, type DrawsKannadaDigits, escapeMarkup, fontSegment, type LineBlock, type RunFormat, type Segment } from "./text.ts";
 import { readZip, writeZip } from "./zip.ts";
 
 const SKIPPED = new Set(["mc:Fallback", "w:rPrChange", "w:pPrChange"]);
@@ -40,25 +40,21 @@ function* tokens(xml: string): Generator<Token> {
   }
 }
 
-function fontOf(attrs: Record<string, string>): string | null {
-  return attrs["w:ascii"] || attrs["w:hAnsi"] || null;
-}
-
-/** The layout of a legacy font in the Latin slots, or false. */
-function legacyRunFont(attrs: Record<string, string>): Layout | false {
-  return legacyLayout(attrs["w:ascii"]) ?? legacyLayout(attrs["w:hAnsi"]) ?? false;
+/** The font in the Latin slots, the one the converter reads if only 1 is; null for none. */
+function latinFont(attrs: Record<string, string>, digits: DrawsKannadaDigits): DocFont | null {
+  const [ascii, hAnsi] = [docFont(attrs["w:ascii"], digits), docFont(attrs["w:hAnsi"], digits)];
+  return ascii?.layout ? ascii : hAnsi?.layout ? hAnsi : (ascii ?? hAnsi);
 }
 
 /** Style id to {font, basedOn, name}, plus the document default font under "". */
 interface Style {
-  font: string | null;
-  legacy: Layout | false;
+  font: DocFont | null;
   basedOn: string | null;
   /** Word's built-in style names stay English in every language of Word, unlike style ids. */
   name: string;
 }
 
-function readStyles(xml: string): Map<string, Style> {
+function readStyles(xml: string, digits: DrawsKannadaDigits): Map<string, Style> {
   const styles = new Map<string, Style>();
   if (!xml) return styles;
   let current: Style | null = null;
@@ -66,32 +62,31 @@ function readStyles(xml: string): Map<string, Style> {
   for (const t of tokens(xml)) {
     if (t.text !== undefined) continue;
     if (t.name === "w:style" && !t.close) {
-      current = { font: null, legacy: false, basedOn: null, name: "" };
+      current = { font: null, basedOn: null, name: "" };
       styles.set(t.attrs["w:styleId"] ?? "", current);
     } else if (t.name === "w:style" && t.close) {
       current = null;
     } else if (t.name === "w:docDefaults") {
       inDefaults = !t.close;
-      if (inDefaults) styles.set("", (current = { font: null, legacy: false, basedOn: null, name: "" }));
+      if (inDefaults) styles.set("", (current = { font: null, basedOn: null, name: "" }));
       else current = null;
     } else if (t.name === "w:name" && current) {
       current.name = (t.attrs["w:val"] ?? "").toLowerCase();
     } else if (t.name === "w:basedOn" && current) {
       current.basedOn = t.attrs["w:val"] ?? null;
     } else if (t.name === "w:rFonts" && current && !t.close) {
-      current.font = fontOf(t.attrs);
-      current.legacy = legacyRunFont(t.attrs);
+      current.font = latinFont(t.attrs, digits);
     }
   }
   return styles;
 }
 
-/** The layout if the style, or a style it is based on, uses a legacy font, false if another font; null if none sets a font. */
-function styleLegacy(styles: Map<string, Style>, id: string | null): Layout | false | null {
+/** The font of the style, or of a style it is based on; null if none sets a font. */
+function styleFont(styles: Map<string, Style>, id: string | null): DocFont | null {
   for (let seen = 0; id && seen < 20; seen++) {
     const style = styles.get(id);
     if (!style) return null;
-    if (style.font) return style.legacy;
+    if (style.font) return style.font;
     id = style.basedOn;
   }
   return null;
@@ -136,23 +131,23 @@ function readRels(xml: string): Map<string, string> {
 /** A w:b, w:i or w:u that is on: present, and not set to off. */
 const on = (attrs: Record<string, string>) => !/^(0|false|off|none)$/i.test(attrs["w:val"] ?? "");
 
-/** Reads the paragraphs of a DOCX file as segments, each marked with the layout of its run's legacy font, or false. */
-export async function readDocx(bytes: Uint8Array): Promise<Segment[]> {
-  return (await readDocxRich(bytes)).segments;
+/** Reads the paragraphs of a DOCX file as segments, each with the layout or the name of its run's font. */
+export async function readDocx(bytes: Uint8Array, digits: DrawsKannadaDigits): Promise<Segment[]> {
+  return (await readDocxRich(bytes, digits)).segments;
 }
 
 /**
  * Reads a DOCX file as segments with their runs' formats, and the block of each line of the text they make: a line
  * starts with each paragraph and each line break.
  */
-export async function readDocxRich(bytes: Uint8Array): Promise<{ segments: Segment[]; lines: LineBlock[] }> {
+export async function readDocxRich(bytes: Uint8Array, digits: DrawsKannadaDigits): Promise<{ segments: Segment[]; lines: LineBlock[] }> {
   const entries = await readZip(bytes, ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/_rels/document.xml.rels"]);
   const documentXml = entries.get("word/document.xml");
   if (!documentXml) throw new Error(S.files.errors.noDocument);
   const decoder = new TextDecoder();
   const stylesXml = entries.get("word/styles.xml");
-  const styles = readStyles(stylesXml ? decoder.decode(stylesXml) : "");
-  const defaultLegacy = styles.get("")?.legacy ?? false;
+  const styles = readStyles(stylesXml ? decoder.decode(stylesXml) : "", digits);
+  const defaultFont = styles.get("")?.font ?? null;
   const numberingXml = entries.get("word/numbering.xml");
   const numbering = readNumbering(numberingXml ? decoder.decode(numberingXml) : "");
   const relsXml = entries.get("word/_rels/document.xml.rels");
@@ -160,7 +155,7 @@ export async function readDocxRich(bytes: Uint8Array): Promise<{ segments: Segme
 
   interface Run {
     style: string | null;
-    legacy: Layout | false | null;
+    font: DocFont | null;
     format: RunFormat;
   }
   const segments: Segment[] = [];
@@ -183,12 +178,11 @@ export async function readDocxRich(bytes: Uint8Array): Promise<{ segments: Segme
   const outer: { paragraphStyle: string | null; run: Run | null; line: LineBlock }[] = [];
   // Markup inside these elements is a copy or a past state, not the document.
   let skipDepth = 0;
-  const push = (text: string, legacy: Layout | false) => {
+  const push = (text: string, font: DocFont | null) => {
     const format = run && (run.format.bold || run.format.italic || run.format.underline || href) ? { ...run.format, ...(href ? { href } : {}) } : null;
-    segments.push(format ? { text, legacy, format } : { text, legacy });
+    segments.push({ ...fontSegment(text, font), ...(format ? { format } : {}) });
   };
-  const runLegacy = (r: Run) =>
-    r.legacy ?? styleLegacy(styles, r.style) ?? styleLegacy(styles, paragraphStyle) ?? defaultLegacy;
+  const runFont = (r: Run) => r.font ?? styleFont(styles, r.style) ?? styleFont(styles, paragraphStyle) ?? defaultFont;
 
   for (const t of tokens(decoder.decode(documentXml))) {
     if (t.text === undefined && SKIPPED.has(t.name) && !t.empty) {
@@ -197,7 +191,7 @@ export async function readDocxRich(bytes: Uint8Array): Promise<{ segments: Segme
     }
     if (skipDepth > 0) continue;
     if (t.text !== undefined) {
-      if (inText && run) push(t.text, runLegacy(run));
+      if (inText && run) push(t.text, runFont(run));
       continue;
     }
     switch (t.name) {
@@ -250,7 +244,7 @@ export async function readDocxRich(bytes: Uint8Array): Promise<{ segments: Segme
         href = t.close || t.empty ? null : (rels.get(t.attrs["r:id"] ?? "") ?? null);
         break;
       case "w:r":
-        run = t.close || t.empty ? null : { style: null, legacy: null, format: {} };
+        run = t.close || t.empty ? null : { style: null, font: null, format: {} };
         break;
       case "w:b":
         if (run && on(t.attrs)) run.format.bold = true;
@@ -265,13 +259,13 @@ export async function readDocxRich(bytes: Uint8Array): Promise<{ segments: Segme
         if (run) run.style = t.attrs["w:val"] ?? null;
         break;
       case "w:rFonts":
-        if (run && !inParagraphProps && fontOf(t.attrs)) run.legacy = legacyRunFont(t.attrs);
+        if (run && !inParagraphProps) run.font = latinFont(t.attrs, digits);
         break;
       case "w:t":
         inText = !t.close && !t.empty;
         break;
       case "w:tab":
-        if (run && !t.close) push("\t", false);
+        if (run && !t.close) push("\t", null);
         break;
       case "w:br":
       case "w:cr":

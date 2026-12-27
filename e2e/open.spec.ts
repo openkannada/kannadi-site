@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 
 import { writeZip } from "../src/editor/zip.ts";
+import { FONT_LINES } from "../test/font-lines.ts";
 import { lockedPdf, noTextPdf, pageObjects, pdfFile, textPdf } from "../test/pdf-files.ts";
 import { compound, rtfFile, wordDoc } from "../test/word-files.ts";
 import { docText, docx, focusDoc, isPhone, newDocument, openEditor, openFile, run, save, test } from "./editor.ts";
@@ -37,6 +38,48 @@ test.describe("real formats", () => {
     expect(saved.name).toBe("circular.docx");
     await newDocument(page);
     await openFile(page, saved.name, saved.body);
+    await expect.poll(() => docText(page)).toBe(expected);
+  });
+
+  test("a Word file in a font that cannot be read says which, and never that nothing needed converting", async ({ page }) => {
+    const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+    const note = "Some text in AkrutiOfficeKannada could not be read and was left as it was.";
+    await openFile(page, "order.docx", Buffer.from(await docx(`<w:p>${run(codes, "AkrutiOfficeKannada")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(codes);
+    await expect(page.locator("#toast-text")).toHaveText(`Opened order.docx. ${note}`);
+    await newDocument(page);
+    await openFile(page, "mixed.docx", Buffer.from(await docx(`<w:p>${run(NUDI, "Nudi 01 e")}${run(` ${codes}`, "AkrutiOfficeKannada")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(`${KANNADA} ${codes}`);
+    await expect(page.locator("#toast-text")).toContainText(note);
+  });
+
+  for (const { font, typed, codes, kannada } of FONT_LINES) {
+    test(`a Word file and a web page in ${font} open converted, with English kept`, async ({ page }) => {
+      test.skip(isPhone(page), "The same code opens them on phones.");
+      const body = `<w:p>${run(typed, font)}</w:p><w:p>${run("Class 10", "Arial")}</w:p>`;
+      await openFile(page, "paper.docx", Buffer.from(await docx(body)));
+      await expect.poll(() => docText(page)).toBe(`${kannada}\nClass 10`);
+      await newDocument(page);
+      const html = Buffer.concat([
+        cp1252(`<html><head><style>.k { font-family: ${font}; }</style></head><body><p class="k">`),
+        codes,
+        cp1252(`</p><p><font face="${font}">`),
+        codes,
+        cp1252("</font></p><p style='font-family: Arial'>Class 10</p></body></html>"),
+      ]);
+      await openFile(page, "paper.html", html, "text/html");
+      await expect.poll(() => docText(page)).toBe(`${kannada}\n${kannada}\nClass 10`);
+    });
+  }
+
+  test("a web page and a Word file give Kannada digits where the font draws them", async ({ page }) => {
+    const expected = "ಕನ್ನಡ ೨೦೨೬\nಕನ್ನಡ 2026";
+    const typed = "PÀ£ÀßqÀ 2026";
+    const html = `<html><head><style>.k { font-family: 'Nudi 01 k'; }</style></head><body><p class="k">${typed}</p><p><font face="Nudi 01 e">${typed}</font></p></body></html>`;
+    await openFile(page, "tender.html", cp1252(html), "text/html");
+    await expect.poll(() => docText(page)).toBe(expected);
+    await newDocument(page);
+    await openFile(page, "tender.docx", Buffer.from(await docx(`<w:p>${run(typed, "Nudi 01 k")}</w:p><w:p>${run(typed, "Nudi 01 e")}</w:p>`)));
     await expect.poll(() => docText(page)).toBe(expected);
   });
 
@@ -125,7 +168,32 @@ test.describe("real formats", () => {
     const pdf = pdfFile(pageObjects(`BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (${shree}) Tj ET`));
     await openFile(page, "mixed.pdf", Buffer.from(pdf), "application/pdf");
     await expect.poll(() => docText(page)).toBe("ಕನ್ನಡ");
-    await expect(page.locator("#toast-text")).toHaveText(/mixed\.pdf.* Some text in the file could not be read\.$/);
+    await expect(page.locator("#toast-text")).toHaveText(/mixed\.pdf.* Some text in Shree-Kan-0851 could not be read and was left out\.$/);
+  });
+
+  test("a Word file marks a symbol it cannot show, and names a font it cannot read", async ({ page }) => {
+    const symbols = `<w:r><w:sym w:font="Nudi 01 e" w:char="F050"/><w:sym w:font="Nudi 01 e" w:char="F0C0"/><w:sym w:font="Wingdings" w:char="F0FC"/></w:r>`;
+    await openFile(page, "form.docx", Buffer.from(await docx(`<w:p>${run(NUDI, "Nudi 01 e")}${symbols}${run(" PÜ®Ü°vÜ", "Shree-Kan-0851")}</w:p>`)));
+    await expect.poll(() => docText(page)).toBe(`${KANNADA}ಕ\uFFFD PÜ®Ü°vÜ`);
+    await expect(page.locator("#toast-text")).toHaveText(/form\.docx.* 1 glyph to check\. Some text in Shree-Kan-0851 could not be read and was left as it was\.$/);
+    await newDocument(page);
+    await openFile(page, "old.docx", Buffer.from(await docx(`<w:p>${run("PÜ®Ü°vÜ", "Shree-Kan-0851")}</w:p>`)));
+    await expect(page.locator("#toast-text")).toHaveText("Opened old.docx. Some text in Shree-Kan-0851 could not be read and was left as it was.");
+  });
+
+  test("a web archive and a LibreOffice file open converted", async ({ page }) => {
+    const html = `<html><body><p><font face=3D"Nudi 01 e">${NUDI.replace(/[\x80-\xff]/g, (c) => `=${c.charCodeAt(0).toString(16).toUpperCase()}`)}</font> on =\r\n12 March</p></body></html>`;
+    const mht = `MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="b1"\r\n\r\n--b1\r\nContent-Type: text/html; charset="windows-1252"\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n${html}\r\n--b1--\r\n`;
+    await openFile(page, "page.mht", cp1252(mht), "multipart/related");
+    await expect.poll(() => docText(page)).toBe(`${KANNADA} on 12 March`);
+    await newDocument(page);
+    const style = `<office:automatic-styles><style:style style:name="P1" style:family="paragraph"><style:text-properties style:font-name="Nudi 01 e"/></style:style></office:automatic-styles>`;
+    const odt = await writeZip([
+      ["mimetype", "application/vnd.oasis.opendocument.text"],
+      ["content.xml", `<office:document-content>${style}<office:body><office:text><text:p text:style-name="P1">${NUDI}</text:p><text:p>12 March</text:p></office:text></office:body></office:document-content>`],
+    ]);
+    await openFile(page, "letter.odt", Buffer.from(odt), "application/vnd.oasis.opendocument.text");
+    await expect.poll(() => docText(page)).toBe(`${KANNADA}\n12 March`);
   });
 });
 
@@ -142,13 +210,14 @@ test.describe("files that cannot open say why and leave the document as it was",
       },
       /garbled\.docx\. The file is damaged or incomplete\.$/,
     ],
-    ["a ZIP named .docx with no Word document in it", "photos.docx", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /no Word document inside/],
-    ["a ZIP that is not a Word file", "photos.zip", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /not a text, HTML, Word, RTF or PDF file/],
+    ["a ZIP named .docx with no Word document in it", "photos.docx", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /no Word document in it/],
+    ["a web archive with no page", "page.mht", () => Buffer.from("MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=b\r\n\r\n--b\r\nContent-Type: text/css\r\n\r\np{}\r\n--b--"), /the page in this web archive could not be read/],
+    ["a ZIP that is not a Word file", "photos.zip", async () => Buffer.from(await writeZip([["photo.txt", "hello"]])), /not a text, HTML, Word, ODT, RTF or PDF file/],
     ["a Word file with a password", "locked.docx", () => Buffer.concat([OLE, Buffer.alloc(504), Buffer.from("EncryptedPackage", "utf16le"), Buffer.alloc(64)]), /protected with a password/],
     ["a Word 95 file", "old.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]], nFib: 0x0065 })), /^Could not open old\.doc: it is a Word 6 or Word 95 file, which cannot be opened here\. Open it in Word and save it as \.docx, then open that\.$/],
     ["a Word .doc file with a password", "secret.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]], encrypted: true })), /protected with a password/],
     ["a .doc cut short", "cut.doc", () => Buffer.from(wordDoc({ fonts: ["Nudi 01 e"], body: [[{ font: 0, text: NUDI }]] })).subarray(0, 1536), /cut\.doc\. The file is damaged or incomplete\.$/],
-    ["an Excel file", "budget.xls", () => Buffer.from(compound([["Workbook", new Uint8Array(100)], ["1Table", new Uint8Array(100)]])), /not a text, HTML, Word, RTF or PDF file/],
+    ["an Excel file", "budget.xls", () => Buffer.from(compound([["Workbook", new Uint8Array(100)], ["1Table", new Uint8Array(100)]])), /not a text, HTML, Word, ODT, RTF or PDF file/],
     ["a PDF with a password", "locked.pdf", () => Buffer.from(lockedPdf()), /^Could not open locked\.pdf: the PDF is protected with a password\. Open it in a PDF reader, save a copy without the password, then open that\.$/],
     ["a scanned PDF with no text", "scan.pdf", () => Buffer.from(noTextPdf()), /^Could not open scan\.pdf: the PDF has no text, as happens with a scanned PDF\. It needs text recognition \(OCR\) before it can be opened here\.$/],
     ["a PDF in English only", "report.pdf", () => Buffer.from(textPdf("Annual report", "Arial")), /^Could not open report\.pdf: the PDF has no Kannada text\.$/],
@@ -156,7 +225,7 @@ test.describe("files that cannot open say why and leave the document as it was",
     ["an empty text file", "empty.txt", () => Buffer.alloc(0), /^Could not open empty\.txt: the file is empty\.$/],
     ["an empty PDF", "empty.pdf", () => Buffer.alloc(0), /the file is empty/],
     ["an empty Word file", "empty.docx", () => Buffer.alloc(0), /the file is empty/],
-    ["a picture renamed .txt", "photo.txt", () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]), /not a text, HTML, Word, RTF or PDF file/],
+    ["a picture renamed .txt", "photo.txt", () => Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]), /not a text, HTML, Word, ODT, RTF or PDF file/],
   ];
   for (const [what, name, body, message] of cases) {
     test(what, async ({ page }) => {

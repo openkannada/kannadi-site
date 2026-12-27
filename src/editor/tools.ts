@@ -1,7 +1,7 @@
 // The editor's WebMCP tools on the page's WebAssembly; bad input returns { error } so the agent can correct it.
 import type { ModelContextTool } from "../lib/model-context.ts";
 import type { ConvertOptions, Encoded, LegacyConversion, Scheme } from "./kannadi.ts";
-import { countWords } from "./text.ts";
+import { countWords, LAYOUTS } from "./text.ts";
 
 export interface ToolKannadi {
   convertLegacy: (text: string, options: ConvertOptions) => LegacyConversion;
@@ -14,7 +14,7 @@ export interface ToolKannadi {
 /** Larger inputs go through a file opened in the editor. */
 export const MAX_TEXT = 200_000;
 const SCHEMES: Scheme[] = ["kannada", "baraha", "iso15919", "iast"];
-const LAYOUTS = ["auto", "nudi", "akruti"] as const;
+const LAYOUT_CHOICES = ["auto", ...LAYOUTS] as const;
 
 const text = { type: "string", description: "The text.", maxLength: MAX_TEXT };
 
@@ -70,18 +70,18 @@ export function editorTools(k: ToolKannadi): ModelContextTool[] {
     {
       name: "convert_legacy_to_unicode",
       description:
-        "Convert Kannada typed in the legacy Nudi, Baraha (BRH) or Akruti fonts, which looks like Latin symbols such as PÀ£ÀßqÀ, into Unicode Kannada such as ಕನ್ನಡ. Returns the Unicode text, the layout used, the UTF-16 offsets in the output of glyphs that had no Kannada letter, and the output ranges that are not valid syllables.",
+        "Convert Kannada typed in the legacy Nudi, Baraha (BRH), Akruti, Kan-Eng, Shree-Lipi or Nudi B-Akshara fonts, which looks like Latin symbols such as PÀ£ÀßqÀ, into Unicode Kannada such as ಕನ್ನಡ. Returns the Unicode text, the layout used, the UTF-16 offsets in the output of glyphs that had no Kannada letter, and the output ranges that are not valid syllables.",
       inputSchema: {
         type: "object",
         properties: {
           text,
           layout: {
             type: "string",
-            enum: [...LAYOUTS],
+            enum: [...LAYOUT_CHOICES],
             default: "auto",
-            description: "The font layout. nudi covers Nudi and Baraha (BRH) fonts; auto picks the layout the text reads best in.",
+            description: "The font layout. nudi covers Nudi and Baraha (BRH) fonts, shree-lipi covers Shree-Kan-0850, shree-lipi-7 covers SHREE-KAN7-0850 and nudi-b covers Nudi B-Akshara; auto picks the layout the text reads best in.",
           },
-          kannada_digits: { type: "boolean", default: false, description: "Write digits as Kannada digits, as the Nudi fonts whose names end in k draw them." },
+          kannada_digits: { type: "boolean", default: false, description: "Write digits as Kannada digits, as Nudi Akshara, Nudi B-Akshara and the Nudi fonts whose names end in k draw them." },
           zero_as_anusvara: { type: "boolean", default: true, description: "Read a 0 inside a word as the anusvara ಂ, a common typing habit." },
         },
         required: ["text"],
@@ -90,7 +90,7 @@ export function editorTools(k: ToolKannadi): ModelContextTool[] {
       annotations: { readOnlyHint: true },
       execute: guarded((input) => {
         const result = k.convertLegacy(textOf(input), {
-          layout: oneOf(input, "layout", LAYOUTS, "auto"),
+          layout: oneOf(input, "layout", LAYOUT_CHOICES, "auto"),
           kannadaDigits: flag(input, "kannada_digits", false),
           zeroAsAnusvara: flag(input, "zero_as_anusvara", true),
         });

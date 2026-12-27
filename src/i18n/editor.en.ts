@@ -21,7 +21,7 @@ export const EDITOR_EN = {
     modeHelp:
       "With English, type Kannada words the way they sound and pick from the suggestions. Baraha and ISO follow their spelling rules exactly. Alt+1 to Alt+4 switch.",
     open: "Open",
-    openTitle: "Open a text, Word, RTF, PDF or HTML file (Ctrl+O)",
+    openTitle: "Open a text, Word, ODT, RTF, PDF or HTML file (Ctrl+O)",
     convert: "Convert",
     convertTitle: "Convert the selection, or the whole document, from Nudi, Baraha or Akruti",
     voice: "Type by voice in Kannada, through your browser's speech service",
@@ -48,6 +48,7 @@ export const EDITOR_EN = {
     modernize: "Modernize",
     modernizeNote: "ೞ ಱ to ಳ ರ",
     newDocument: "New document",
+    templates: "Letter templates",
     recent: "Recent documents",
     untitled: "Untitled",
     typeface: "Typeface",
@@ -71,6 +72,21 @@ export const EDITOR_EN = {
     nudi: "Nudi text",
     copy: "Copy all",
     copyNudi: "Copy as Nudi",
+    pdf: "PDF",
+    pdfVia: "Print",
+    pdfHint: "In the print window, choose Save as PDF.",
+  },
+  templates: {
+    heading: "Letter templates",
+    intro: "Pick a letter, fill in each part in brackets, then save it as Word or PDF.",
+    source: "Format from {source}, {where}",
+    common: "A common format",
+    close: "Close",
+    used: "{name} is in the document. Replace each part in brackets.",
+    usedUndo: "{name} is in the document. Replace each part in brackets. Undo with Ctrl+Z to get your text back.",
+    replace: "Put {name} in place of what you typed?",
+    replaceYes: "Replace",
+    replaceNo: "Keep my text",
   },
   counts: {
     aksharas: { one: "{n} akshara", other: "{n} aksharas" },
@@ -127,7 +143,7 @@ export const EDITOR_EN = {
     close: "Close",
   },
   convert: {
-    layouts: { nudi: "Nudi or Baraha", akruti: "Akruti", "kan-eng": "Kan-Eng", "shree-lipi": "Shree-Lipi", "nudi-b": "Nudi B-Akshara" } satisfies Record<Layout, string>,
+    layouts: { nudi: "Nudi or Baraha", akruti: "Akruti", "kan-eng": "Kan-Eng", "shree-lipi": "Shree-Lipi", "shree-lipi-7": "Shree-Lipi 7", "nudi-b": "Nudi B-Akshara" } satisfies Record<Layout, string>,
     /** Joins layout names after "converted from": "Nudi or Baraha, and from Akruti". */
     andFrom: "{first}, and from {second}",
     legacyFont: "a legacy font",
@@ -188,6 +204,12 @@ export const EDITOR_EN = {
     opening: "Opening {name}.",
     /** After opening a PDF with some text in fonts or on pages that could not be read. */
     unread: "Some text in the file could not be read.",
+    /** Fonts with no table, such as Shree-Kan-0851: their text stays as its codes, or is left out of a PDF's text. */
+    keptFonts: "Some text in {fonts} could not be read and was left as it was.",
+    skippedFonts: "Some text in {fonts} could not be read and was left out.",
+    /** Marks of the lines a header and a footer add after the text of a file. */
+    header: "Header:",
+    footer: "Footer:",
     openFailed: "Could not open {name}. {error}",
     /** Files that are not text, and what to do instead. */
     notText: {
@@ -196,8 +218,9 @@ export const EDITOR_EN = {
       pdfScanned: "Could not open {name}: the PDF has no text, as happens with a scanned PDF. It needs text recognition (OCR) before it can be opened here.",
       pdfFonts: "Could not open {name}: the PDF's text is in fonts that cannot be read here. If it was made from a Word file, open that file instead.",
       pdfNoKannada: "Could not open {name}: the PDF has no Kannada text.",
-      other: "Could not open {name}: it is not a text, HTML, Word, RTF or PDF file.",
-      locked: "Could not open {name}: it is protected with a password. Remove the password in Word, save it, then open it here.",
+      other: "Could not open {name}: it is not a text, HTML, Word, ODT, RTF or PDF file.",
+      webArchive: "Could not open {name}: the page in this web archive could not be read. Open it in Word and save it as .docx, then open that.",
+      locked: "Could not open {name}: it is protected with a password. Remove the password, save it, then open it here.",
       empty: "Could not open {name}: the file is empty.",
       large: "Could not open {name}: it has more text than the editor can hold. Split it into smaller files and open them one at a time.",
     },
@@ -213,7 +236,7 @@ export const EDITOR_EN = {
       zip64: "This file uses ZIP64, which is not supported.",
       tooLarge: "{name} is too large to read.",
       compression: "It uses ZIP compression method {method}, which is not supported.",
-      noDocument: "This file has no Word document inside.",
+      noDocument: "This file has no Word document in it.",
     },
   },
   voice: {

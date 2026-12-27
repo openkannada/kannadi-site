@@ -10,7 +10,7 @@ The conversion runs on [kannadi](https://github.com/openkannada/kannadi), a Rust
 |---|---|
 | `/` | The Open Kannada home page: the tagline, the story in short, a box that hands pasted Nudi or Baraha text to the editor through `sessionStorage`, every tool, and how to help |
 | `/editor/` | The editor |
-| `/nudi-to-unicode/`, `/unicode-to-nudi/`, `/baraha-to-unicode/`, `/akruti-to-unicode/` | Converter pages, each with the editor |
+| `/nudi-to-unicode/`, `/unicode-to-nudi/`, `/baraha-to-unicode/`, `/akruti-to-unicode/`, `/nudi-4-to-nudi-6/` | Converter pages, each with the editor |
 | `/kannada-typing/`, `/english-to-kannada-typing/` | Typing pages, opening in English letters with word suggestions |
 | `/kannada-alphabet/`, `/kagunita/`, `/ottakshara/`, `/kannada-numbers/` | Reference pages: every letter, every consonant with every vowel sign, every subscript consonant, and the numbers from 1 to 100, spelled by the library at build time. `node scripts/charts.ts` draws the printable charts |
 | `/fonts/`, `/spell-check/`, `/dictionary/`, `/ocr/`, `/ai-benchmark/` | Project pages: what each tool does, its measured result, downloads and license |
@@ -72,9 +72,9 @@ CI runs all of them on every pull request.
 | `src/content/` | Page copy and site facts |
 | `src/editor/` | The editor island: document, typing, problems, files |
 | `src/components/`, `src/layouts/` | Astro components |
-| `src/lib/` | JSON-LD, agent files, content negotiation, the home page's handoff to the editor |
-| `src/integrations/agent-files.ts` | Writes the markdown mirrors and llms files after the build |
-| `worker/index.ts`, `src/lib/edge.ts` | The Worker: the canonical-host redirect, markdown on `Accept: text/markdown`, and the interest form's endpoint |
+| `src/lib/` | JSON-LD, agent files, the home page's handoff to the editor |
+| `src/integrations/agent-files.ts` | Writes the markdown mirrors, llms files and `_redirects` after the build |
+| `worker/index.ts`, `src/lib/edge.ts` | The Worker, which runs only for the interest form, reader review and the review page; `_redirects` for moved pages |
 | `public/_headers` | Security and cache headers |
 | `wrangler.jsonc`, `scripts/deploy.ts`, `infra/` | The Cloudflare Worker, the deploy command, and the hosting notes |
 | `scripts/` | wasm build, Open Graph cards, printable charts, SEO smoke, voice lint |

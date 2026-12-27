@@ -1,9 +1,11 @@
 // Pure text helpers shared by the editor and the importers. No DOM access.
 import { count as countOf, S } from "./strings.ts";
 
-/** A legacy font layout, or "auto" for legacy text in an unknown font. */
-export type Layout = "nudi" | "akruti" | "kan-eng" | "shree-lipi" | "nudi-b";
+/** Every legacy font layout the converter reads, by the converter's own names. */
+export const LAYOUTS = ["nudi", "akruti", "kan-eng", "shree-lipi", "shree-lipi-7", "nudi-b"] as const;
+export type Layout = (typeof LAYOUTS)[number];
 export type TypingMode = "kannada" | "english" | "baraha" | "iso15919";
+/** A layout, "auto" for legacy text in an unknown font, or false for text to keep. */
 export type SegmentFont = false | Layout | "auto";
 
 export interface Segment {
@@ -11,6 +13,8 @@ export interface Segment {
   legacy: SegmentFont;
   /** The run's format, where the reader keeps formats. */
   format?: RunFormat;
+  /** The font of text to keep, where the document names one. */
+  font?: string;
   /** The run's font draws Kannada digits at the ASCII digit codes, as Nudi 04 k does. */
   kannadaDigits?: boolean;
 }
@@ -71,14 +75,16 @@ export interface Joined {
 }
 
 // Windows-1252 characters above ASCII, where Nudi and Baraha fonts draw glyphs.
-const LEGACY_CHAR = /[¡-ÿŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]/gu;
+const LEGACY_CODES = "¡-ÿŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™";
+const LEGACY_CHAR = new RegExp(`[${LEGACY_CODES}]`, "gu");
 const KANNADA_CHAR = /[ಀ-೿]/gu;
 const NON_SPACE = /\S/gu;
-// Legacy font families and their layouts. Nudi's Unicode fonts carry "Uni" in their names.
-const LEGACY_FONTS: [RegExp, Layout][] = [
-  [/^(?!.*uni)\s*['"]?(nudi|brh\b|baraha)/i, "nudi"],
-  [/^\s*['"]?akruti\s*knd\s*padma/i, "akruti"],
-];
+// Codes side by side, as every few letters of Kannada in an old font are; accented letters seldom touch 2 others.
+const LETTER_CODE = `(?![«»‘’“”‚„‹›–—…•])[${LEGACY_CODES}]`;
+const GLYPH_CODES = new RegExp(`${LETTER_CODE}[${LEGACY_CODES}]+${LETTER_CODE}`, "gu");
+const CODE_LETTER = /[À-ÖØ-öø-ÿ]/;
+// Makers of old Kannada fonts, some of which the converter does not know; Shree Devanagari 714 comes with macOS and is Unicode.
+const OLD_MAKER = /^(shree|akruti)(?!.*uni)(?! ?devanagari)/i;
 
 const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
 
@@ -94,7 +100,6 @@ export function looksLegacy(text: string): boolean {
   return legacy / count(text, NON_SPACE) >= 0.4;
 }
 
-/** The layout of the first legacy family in a font-family list, or null. */
 /**
  * What Convert should do with `text`: "empty" when there is nothing but spaces,
  * "unicode" when every line beyond ASCII is Unicode already, as the command-line
@@ -107,18 +112,95 @@ export function convertPlan(text: string, isUnicode: (line: string) => boolean):
   return lines.length > 0 && lines.every(isUnicode) ? "unicode" : "convert";
 }
 
-export function legacyLayout(family: unknown): Layout | null {
-  if (typeof family !== "string") return null;
-  for (const f of family.split(",")) {
-    const found = LEGACY_FONTS.find(([pattern]) => pattern.test(f.trim()));
-    if (found) return found[1];
-  }
-  return null;
+/** What the converter knows of fonts by their names. */
+export interface FontNames {
+  /** The layout of a legacy font, or undefined for any other font, or one the converter has no table for. */
+  fontLayout: (name: string) => Layout | undefined;
+  /** Whether a font stores Kannada as glyph codes, with or without a table. */
+  isLegacyFont: (name: string) => boolean;
+  /** Whether a font draws Kannada digits at the ASCII digit codes. */
+  drawsKannadaDigits: (name: string) => boolean;
 }
 
-export function isLegacyFont(family: unknown): boolean {
-  return legacyLayout(family) !== null;
+/** A font a document sets, with its layout when the converter reads it. */
+export interface DocFont {
+  name: string;
+  layout: Layout | null;
+  /** Stores Kannada as glyph codes, whether or not the converter has a table for it. */
+  legacy: boolean;
+  kannadaDigits: boolean;
 }
+
+/** Whether a font is known to store Kannada as glyph codes, by the converter or by the name of its maker. */
+export const isOldFont = (name: string, { isLegacyFont }: Pick<FontNames, "isLegacyFont">): boolean => isLegacyFont(name) || OLD_MAKER.test(name);
+
+/** Keywords that leave text in the font around it. */
+const INHERITS = /^(inherit|unset|revert(-layer)?)$/i;
+/** What else a page may give in place of a font's name. */
+const NOT_A_NAME = /^(var\(.*|-.*|initial|(ui-)?(sans-)?serif|(ui-)?monospace|cursive|fantasy|system-ui)$/i;
+
+/**
+ * The font a font-family list stands for: its first with a layout, then its first legacy one, then its first, "" when
+ * that is not a name; null for a list that sets no font.
+ */
+export function docFont(family: string | null | undefined, names: FontNames): DocFont | null {
+  const list = (family ?? "").split(",").map((f) => f.replace(/!\s*important\s*$/i, "").replace(/^[\s'"]+|[\s'"]+$/g, "")).filter((f) => f && !INHERITS.test(f));
+  for (const name of list) {
+    const layout = names.fontLayout(name);
+    if (layout) return { name, layout, legacy: true, kannadaDigits: names.drawsKannadaDigits(name) };
+  }
+  const legacy = list.find((name) => isOldFont(name, names));
+  const name = legacy ?? list[0];
+  return name ? { name: NOT_A_NAME.test(name) ? "" : name, layout: null, legacy: legacy !== undefined, kannadaDigits: false } : null;
+}
+
+/** Where Word puts a symbol font's characters: this plus the code, for codes 20 to FF. */
+export const SYMBOL_CODES = 0xf000;
+const SYMBOLS = /[\uF020-\uF0FF]/g;
+const windows1252 = new TextDecoder("windows-1252");
+
+/** Text set in a font: glyph codes to convert when the font has a layout, and text to keep otherwise. */
+export function fontSegment(text: string, font: DocFont | null): Segment {
+  if (!font?.layout) return { text, legacy: false, ...(font?.name ? { font: font.name } : {}) };
+  const codes = text.replace(SYMBOLS, (c) => windows1252.decode(Uint8Array.of(c.charCodeAt(0) - SYMBOL_CODES)));
+  return { text: codes, legacy: font.layout, ...(font.kannadaDigits ? { kannadaDigits: true } : {}) };
+}
+
+/** Text to keep, with each character of a symbol font, which no other font can show, as U+FFFD, and where they are. */
+function keptText(text: string): { text: string; unknown: number[] } {
+  return { text: text.replace(SYMBOLS, "\uFFFD"), unknown: Array.from(text.matchAll(SYMBOLS), (m) => m.index) };
+}
+
+/**
+ * The fonts whose text is kept though it reads as the glyph codes of an old font, the one with the most such text
+ * first. A font the document does not name is "".
+ */
+export function unreadFonts(segments: Segment[], names: Pick<FontNames, "isLegacyFont">): string[] {
+  // Word splits a line into runs at any letter, so a line in 1 font is judged whole.
+  const lines: { font: string; text: string }[] = [];
+  let last: string | null = null;
+  for (const { font = "", text, legacy } of segments) {
+    if (!legacy && font === last) lines.at(-1)!.text += text;
+    else if (!legacy) lines.push({ font, text });
+    last = legacy ? null : font;
+  }
+  const codes = new Map<string, string>();
+  for (const { font, text } of lines) {
+    // A font the converter knows draws glyphs at the codes of plain letters too.
+    const unread = (l: string) => (names.isLegacyFont(font) ? /[A-Za-z\u0080-\uFFFF]/.test(l) : looksLegacy(l) && CODE_LETTER.test(l));
+    for (const l of text.split("\n")) if (unread(l)) codes.set(font, (codes.get(font) ?? "") + (l.match(GLYPH_CODES) ?? []).join(""));
+  }
+  return [...codes]
+    .filter(([font, c]) => isOldFont(font, names) || readsAsGlyphs(c))
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([font]) => font);
+}
+
+/** Whether codes that stand side by side are of enough kinds to be Kannada and not words such as "ação". */
+const readsAsGlyphs = (codes: string): boolean => new Set(codes.toLowerCase()).size >= 4;
+
+/** Whether 2 segments convert the same way. */
+const sameFont = (a: Segment, b: Segment) => a.legacy === b.legacy && !a.kannadaDigits === !b.kannadaDigits;
 
 /** Windows and old Mac line endings as "\n", the only line break the editor knows. */
 export function unixLines(text: string): string {
@@ -199,6 +281,45 @@ export function resolveAuto(segments: Segment[], bestLayout: (text: string) => L
   return segments.map((s) => (s.legacy === "auto" ? { ...s, legacy: layout } : s));
 }
 
+/** Where a syllable or other character starts in legacy text, ascending; text cut only there converts as it does whole. */
+export type SyllableStarts = (text: string, layout: Layout) => ArrayLike<number>;
+
+/** Whether a cut at `at` parts a zero typed for the anusvara from the letters around it. */
+function cutsAnusvara(text: string, at: number): boolean {
+  const letter = (i: number) => /[^\s\d.,:;()/-]/.test(text.charAt(i));
+  return [at - 1, at].some((zero) => text[zero] === "0" && letter(zero - 1) && letter(zero + 1));
+}
+
+/**
+ * Moves the end of each segment that stops inside a syllable to the end of that syllable, so a word typed in 2 fonts
+ * of 1 layout, or with a format on part of it, converts as it would in 1 piece.
+ */
+export function wholeSyllables(segments: Segment[], syllableStarts: SyllableStarts): Segment[] {
+  const out: Segment[] = [];
+  for (let from = 0, to = 0; from < segments.length; from = to) {
+    const { legacy } = segments[from]!;
+    for (to = from + 1; to < segments.length && segments[to]!.legacy === legacy; to++);
+    const group = segments.slice(from, to);
+    if (!legacy || legacy === "auto" || group.length < 2) {
+      for (const s of group) out.push(s);
+      continue;
+    }
+    const text = group.map((s) => s.text).join("");
+    const starts = syllableStarts(text, legacy);
+    let next = 0;
+    let start = 0;
+    let typed = 0;
+    for (const s of group) {
+      typed += s.text.length;
+      while (next < starts.length && (starts[next]! < typed || cutsAnusvara(text, starts[next]!))) next++;
+      const end = typed === text.length ? typed : (starts[next] ?? text.length);
+      out.push({ ...s, text: text.slice(start, end) });
+      start = end;
+    }
+  }
+  return out;
+}
+
 /**
  * Joins text segments, converting the legacy ones. Adjacent segments of the
  * same kind are merged first, so a syllable split across Word runs converts whole.
@@ -208,7 +329,7 @@ export function joinSegments(segments: Segment[], convert: Convert): Joined {
   for (const s of segments) {
     if (!s.text) continue;
     const last = merged[merged.length - 1];
-    if (last && last.legacy === s.legacy && !last.kannadaDigits === !s.kannadaDigits) last.text += s.text;
+    if (last && sameFont(last, s)) last.text += s.text;
     else merged.push({ ...s });
   }
   let text = "";
@@ -223,7 +344,9 @@ export function joinSegments(segments: Segment[], convert: Convert): Joined {
       text += result.text;
       converted += s.text.length;
     } else {
-      text += s.text;
+      const kept = keptText(s.text);
+      for (const offset of kept.unknown) unknown.push(text.length + offset);
+      text += kept.text;
     }
   }
   return { text, unknown, converted, layouts: [...layouts] };
@@ -340,14 +463,14 @@ const formatKey = (f: RunFormat | undefined) => (f ? `${f.bold ? "b" : ""}${f.it
 
 /**
  * Joins segments as joinSegments does, keeping their formats as ranges of the joined text: segments merge only when
- * their font and format are both the same, so a format change inside a legacy run is a place to convert in 2.
+ * their font and format are both the same. wholeSyllables keeps a change of either from falling inside a syllable.
  */
 export function joinRich(segments: Segment[], lines: LineBlock[], convert: Convert): RichJoined {
   const merged: Segment[] = [];
   for (const s of segments) {
     if (!s.text) continue;
     const last = merged[merged.length - 1];
-    if (last && last.legacy === s.legacy && formatKey(last.format) === formatKey(s.format)) last.text += s.text;
+    if (last && sameFont(last, s) && formatKey(last.format) === formatKey(s.format)) last.text += s.text;
     else merged.push({ ...s });
   }
   let text = "";
@@ -358,13 +481,15 @@ export function joinRich(segments: Segment[], lines: LineBlock[], convert: Conve
   for (const s of merged) {
     const start = text.length;
     if (s.legacy) {
-      const result = convert(s.text, s.legacy);
+      const result = convert(s.text, s.legacy, s.kannadaDigits);
       layouts.add(result.layout);
       for (const offset of result.unknown) unknown.push(start + offset);
       text += result.text;
       converted += s.text.length;
     } else {
-      text += s.text;
+      const kept = keptText(s.text);
+      for (const offset of kept.unknown) unknown.push(start + offset);
+      text += kept.text;
     }
     if (formatKey(s.format)) spans.push({ start, end: text.length, format: s.format! });
   }

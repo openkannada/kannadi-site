@@ -12,6 +12,11 @@ export interface DocOptions {
   /** Body paragraphs; each ends with a paragraph mark. */
   body: Run[][];
   footnotes?: Run[][];
+  /**
+   * The paragraphs of each part of the header story, in PlcfHdd order: 6 note separators, then for each section its
+   * even, odd header, even, odd footer, first header and first footer. [] for a part with no text.
+   */
+  headerParts?: Run[][][];
   /** Store the text as UTF-16, as Word does for text outside Windows-1252. */
   unicode?: boolean;
   /** 0x00C1 for Word 97; Word 6 and 95 wrote 0x0065 to 0x0068. */
@@ -41,12 +46,12 @@ const padTo = (b: Uint8Array, size: number) => concat([b, new Uint8Array(Math.ma
 const utf16 = (text: string) => concat([...text].map((c) => Array.from(new Uint8Array(Uint16Array.from([...c].flatMap((u) => Array.from({ length: u.length }, (_, i) => u.charCodeAt(i)))).buffer))));
 
 /** A Word 97-2003 .doc file holding the paragraphs in the fonts given. */
-export function wordDoc({ fonts, body, footnotes = [], unicode = false, nFib = 0x00c1, encrypted = false }: DocOptions): Uint8Array {
+export function wordDoc({ fonts, body, footnotes = [], headerParts = [], unicode = false, nFib = 0x00c1, encrypted = false }: DocOptions): Uint8Array {
   const word: number[] = new Array(1024).fill(0);
   const runs: [number, number, number][] = [];
   const marks: number[] = [];
   const ccp: number[] = [];
-  for (const story of [body, footnotes]) {
+  for (const story of [body, footnotes, ...headerParts]) {
     let cp = 0;
     for (const paragraph of story) {
       for (const [i, run] of paragraph.entries()) {
@@ -133,7 +138,10 @@ export function wordDoc({ fonts, body, footnotes = [], unicode = false, nFib = 0
   const clx = place(concat([[0x02], u32s([plcPcd.length]), plcPcd]));
   const chpx = place(concat([u32s(chpxFcs), u32s(chpxPns)]));
   const papxPlc = place(u32s([1024, textEnd, papxPn]));
-  const hdd = place([]);
+  // Each part starts where the last ended; the last position has no meaning.
+  const starts = headerParts.map((_, i) => ccp.slice(2, 2 + i).reduce((a, b) => a + b, 0));
+  const ccpHdd = ccp.slice(2).reduce((a, b) => a + b, 0);
+  const hdd = place(headerParts.length ? u32s([...starts, ccpHdd, ccpHdd]) : []);
 
   const fib = Uint8Array.from(word);
   put16(fib, 0, 0xa5ec);
@@ -141,9 +149,10 @@ export function wordDoc({ fonts, body, footnotes = [], unicode = false, nFib = 0
   put16(fib, 0x0a, 0x0200 | (encrypted ? 0x0100 : 0));
   put16(fib, 32, 14);
   put16(fib, 62, 22);
-  // ccpText and ccpFtn in FibRgLw97.
+  // ccpText, ccpFtn and ccpHdd in FibRgLw97.
   put32(fib, 64 + 3 * 4, ccp[0]!);
   put32(fib, 64 + 4 * 4, ccp[1]!);
+  put32(fib, 64 + 5 * 4, ccpHdd);
   put16(fib, 152, 93);
   for (const [i, [at, size]] of [[1, stsh], [11, hdd], [12, chpx], [13, papxPlc], [15, fontTable], [33, clx]] as const) {
     put32(fib, 154 + i * 8, at);
@@ -225,8 +234,11 @@ export function compound([[firstName, first], [secondName, second]]: [[string, U
   return concat([header, fat, directory, ...streams]);
 }
 
-/** An RTF file with the fonts and paragraphs given: bytes above ASCII as \'hh, others as \uN with a ? fallback. */
-export function rtfFile(fonts: string[], paragraphs: Run[][]): string {
+/**
+ * An RTF file with the fonts and paragraphs given: bytes above ASCII as \'hh, others as \uN with a ? fallback.
+ * `groups` go before the text, each a control word such as "\\header" with its paragraphs.
+ */
+export function rtfFile(fonts: string[], paragraphs: Run[][], groups: [string, Run[][]][] = []): string {
   const table = fonts.map((name, i) => `{\\f${i} ${name};}`).join("");
   const escape = (text: string) =>
     [...text]
@@ -238,6 +250,7 @@ export function rtfFile(fonts: string[], paragraphs: Run[][]): string {
         return [...c].map((_, i) => c.charCodeAt(i)).map((u) => `\\u${u > 0x7fff ? u - 0x10000 : u}?`).join("");
       })
       .join("");
-  const body = paragraphs.map((p) => `${p.map((r) => `\\f${r.font} ${escape(r.text)}`).join("")}\\par\n`).join("");
-  return `{\\rtf1\\ansi\\deff0{\\fonttbl${table}}\n${body}}`;
+  const lines = (own: Run[][]) => own.map((p) => `${p.map((r) => `\\f${r.font} ${escape(r.text)}`).join("")}\\par\n`).join("");
+  const before = groups.map(([word, own]) => `{${word} ${lines(own)}}`).join("");
+  return `{\\rtf1\\ansi\\deff0{\\fonttbl${table}}\n${before}${lines(paragraphs)}}`;
 }

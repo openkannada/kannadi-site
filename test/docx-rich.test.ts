@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { readDocxRich, type RichLine, writeRichDocx } from "../src/editor/docx.ts";
-import { joinRich } from "../src/editor/text.ts";
+import { type FontNames, joinRich } from "../src/editor/text.ts";
 import { writeZip } from "../src/editor/zip.ts";
+
+const names: FontNames = { fontLayout: (name) => (name === "BRH Kannada" ? "nudi" : undefined), isLegacyFont: () => false, drawsKannadaDigits: () => false };
 
 const LINES: RichLine[] = [
   { block: { block: "h1" }, runs: [{ text: "ವರದಿ" }] },
@@ -17,7 +19,7 @@ const LINES: RichLine[] = [
 ];
 
 test("a formatted document written as a Word file reads back the same, line for line", async () => {
-  const { segments, lines } = await readDocxRich(await writeRichDocx(LINES));
+  const { segments, lines } = await readDocxRich(await writeRichDocx(LINES), names);
   assert.deepEqual(lines, LINES.map((l) => l.block));
   const joined = joinRich(segments, lines, () => assert.fail("nothing to convert"));
   assert.equal(joined.text, LINES.map((l) => l.runs.map((r) => r.text).join("")).join("\n"));
@@ -41,7 +43,7 @@ test("headings by Word's built-in names in any language of Word, real numbering,
     ["word/styles.xml", styles],
     ["word/numbering.xml", numbering],
   ]);
-  const { segments, lines } = await readDocxRich(bytes);
+  const { segments, lines } = await readDocxRich(bytes, names);
   assert.deepEqual(lines, [{ block: "h1" }, { block: "p", list: { ordered: true, level: 0 } }]);
   const joined = joinRich(segments, lines, (text, layout) => {
     assert.equal(layout, "nudi");
@@ -56,7 +58,7 @@ test("a text box's bold paragraph mark leaves the run around the box as it was",
   const box = `<w:txbxContent><w:p><w:pPr><w:rPr><w:b/></w:rPr></w:pPr><w:r><w:t>box</w:t></w:r></w:p></w:txbxContent>`;
   const body = `<w:p><w:r><w:t xml:space="preserve">before </w:t>${box}<w:t xml:space="preserve"> after</w:t></w:r></w:p>`;
   const bytes = await writeZip([["word/document.xml", `<w:document ${W}><w:body>${body}</w:body></w:document>`]]);
-  const { segments, lines } = await readDocxRich(bytes);
+  const { segments, lines } = await readDocxRich(bytes, names);
   const joined = joinRich(segments, lines, () => assert.fail("nothing to convert"));
   assert.match(joined.text, /before[\s\S]*box[\s\S]*after/);
   assert.deepEqual(joined.spans, []);
@@ -84,7 +86,7 @@ test("a numbered list counts on past a nested bulleted list, as 1 list in Word",
   const numbering = new TextDecoder().decode(files.get("word/numbering.xml"));
   assert.match(numbering, /<w:lvl w:ilvl="0"><w:start w:val="1"\/><w:numFmt w:val="decimal"\/>/);
   assert.match(numbering, /<w:lvl w:ilvl="1"><w:start w:val="1"\/><w:numFmt w:val="bullet"\/>/);
-  const { lines: read } = await readDocxRich(await writeRichDocx(lines));
+  const { lines: read } = await readDocxRich(await writeRichDocx(lines), names);
   assert.deepEqual(read, lines.map((l) => l.block));
 });
 
@@ -98,7 +100,7 @@ test("lists Word numbers through paragraph styles, and a deep level keeps its ow
     ["word/styles.xml", styles],
     ["word/numbering.xml", numbering],
   ]);
-  const { lines } = await readDocxRich(bytes);
+  const { lines } = await readDocxRich(bytes, names);
   assert.deepEqual(lines, [
     { block: "p", list: { ordered: false, level: 1 } },
     { block: "p", list: { ordered: true, level: 0 } },
@@ -116,7 +118,7 @@ test("under 1 numbered list, a bulleted sub-list and a later numbered one each k
     { block: { block: "p", list: { ordered: true, level: 1 } }, runs: [{ text: "two" }] },
     { block: { block: "p", list: { ordered: true, level: 0 } }, runs: [{ text: "C" }] },
   ];
-  const { lines: read } = await readDocxRich(await writeRichDocx(lines));
+  const { lines: read } = await readDocxRich(await writeRichDocx(lines), names);
   assert.deepEqual(read, lines.map((l) => l.block));
   const doc = new TextDecoder().decode((await readZip(await writeRichDocx(lines))).get("word/document.xml"));
   const ids = [...doc.matchAll(/<w:numId w:val="(\d+)"\/>/g)].map((m) => m[1]);

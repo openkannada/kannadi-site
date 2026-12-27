@@ -25,12 +25,19 @@ test.describe("paste", () => {
     await expect.poll(() => docText(page)).toBe(NUDI);
   });
 
-  for (const font of ["BRH Kannada", "Baraha Kan", "Nudi 01 e"]) {
+  for (const font of ["BRH Kannada", "Nudi 01 e"]) {
     test(`rich text in ${font} converts, and English in it stays English`, async ({ page }) => {
       await paste(page, { plain: `Report\n${NUDI}`, html: `<p><span style="font-family:Calibri">Report</span></p><p style="font-family:'${font}'">${NUDI}</p>` });
       await expect.poll(() => docText(page)).toBe("Report\nಕನ್ನಡ");
     });
   }
+
+  test("rich text in Baraha Kan, which has other codes than BRH Kannada, stays and its font is named", async ({ page }) => {
+    // The page's CSP empties a style attribute that Firefox copies from the test's own element.
+    await paste(page, { plain: NUDI, html: `<p><font face="Baraha Kan">${NUDI}</font></p>` });
+    await expect(page.locator("#toast-text")).toContainText("Some text in Baraha Kan could not be read");
+    expect(await docText(page)).toBe(NUDI);
+  });
 
   test("mixed English and Unicode Kannada is left alone", async ({ page }) => {
     const mixed = "Ward 12: ಕನ್ನಡ ಶಾಲೆ, Bengaluru (2026)";

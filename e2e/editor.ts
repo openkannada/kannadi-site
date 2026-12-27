@@ -57,6 +57,13 @@ export async function openEditor(page: Page, options: { path?: string; mode?: Mo
   if (options.mode) await chooseMode(page, options.mode);
 }
 
+/** Reloads the editor once the last change has had time to save. */
+export async function reloadEditor(page: Page): Promise<void> {
+  await page.waitForTimeout(700);
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+}
+
 /** Chooses a typing mode the way a person does: its button, or the menu where the button is hidden on phones. */
 export async function chooseMode(page: Page, mode: Mode): Promise<void> {
   const label = page.locator(`label[for="mode-${mode}"]`);
@@ -390,6 +397,12 @@ const screenshots = new WeakMap<Page, number>();
 export function screenshot(page: Page): Promise<Buffer> {
   screenshots.set(page, (screenshots.get(page) ?? 0) + 1);
   return page.screenshot();
+}
+
+/** Lays the page out as printed, with the same 1 CSP refusal a screenshot is allowed in WebKit. */
+export async function printMedia(page: Page): Promise<void> {
+  screenshots.set(page, (screenshots.get(page) ?? 0) + 1);
+  await page.emulateMedia({ media: "print" });
 }
 
 /** Opens a file through the Open button's file input. */

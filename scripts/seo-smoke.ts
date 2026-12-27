@@ -14,6 +14,7 @@ import { fmt } from "../src/i18n/core.ts";
 import { SITE_STRINGS } from "../src/i18n/site.ts";
 import { ASSISTANTS } from "../src/lib/ask-ai.ts";
 import { markdownPath, readPage } from "../src/lib/agent-text.ts";
+import { matchesGlobs } from "../src/lib/edge.ts";
 import { withInlineScriptHashes } from "../src/lib/docs-csp.ts";
 import { contentHash, HASH_FILE, type PageHashes, staleHashes } from "../src/lib/freshness.ts";
 import { graphemes, plainText, twinProblems } from "../src/lib/seo.ts";
@@ -48,6 +49,11 @@ function target(href: string, from: string): string | null {
   path = path.slice(base.length);
   return path.endsWith("/") ? `${path}index.html` : path;
 }
+
+// Each English converter page's direction: a link to it, in menus and footers too, never names another one.
+const DIRECTIONS = new Map<string, string>(
+  PAGES.flatMap((p) => (p.kind === "tool" && p.converter && (p.lang ?? "en") === "en" ? [[`${pagePath(p.slug)}index.html`, `${p.converter.from} to ${p.converter.to}`] as const] : [])),
+);
 
 for (const page of PAGES) {
   const path = pagePath(page.slug);
@@ -90,6 +96,8 @@ for (const page of PAGES) {
     const input = document.querySelector("textarea.conv-in")?.textContent;
     const result = document.querySelector(".conv-out")?.textContent;
     if (input !== page.converter.sample || result !== page.converter.result) fail(where, "the converter boxes and their sample are not in the page before script runs");
+    const measured = document.querySelector(".conv-measured");
+    if (!measured?.textContent?.startsWith(page.converter.measured.text) || measured.querySelector("a")?.getAttribute("href") !== page.converter.measured.method) fail(where, "the converter's measured result or its method link is missing");
   }
   const faq = graph.find((n: { "@type": string }) => n["@type"] === "FAQPage")?.mainEntity ?? [];
   // A lesson's self-test looks the same, and is not marked up as an FAQ.
@@ -150,6 +158,10 @@ for (const page of PAGES) {
     if (ref.startsWith("#") || ref.startsWith("data:")) continue;
     const t = target(ref, path);
     if (t && !existsSync(file(t))) fail(where, `broken link ${ref}`);
+    const direction = t && a.tagName === "A" && (page.lang ?? "en") === "en" ? DIRECTIONS.get(t) : undefined;
+    const name = `${a.textContent} ${a.getAttribute("aria-label") ?? ""} ${a.getAttribute("title") ?? ""}`.replace(/\s+/g, " ");
+    const named = [...DIRECTIONS.values()].filter((d) => name.toLowerCase().includes(d.toLowerCase()));
+    if (direction && named.length && !named.includes(direction)) fail(where, `a link to ${ref} reads "${name.trim()}", which names another converter`);
   }
 }
 
@@ -189,6 +201,9 @@ if (site !== null) {
   const expected = PAGES.length + docsCount + libraryPaths.filter((p) => !isUnlisted(p)).length;
   if (locs.length !== expected) fail("/sitemap.xml", `${locs.length} URLs for ${expected} pages`);
   for (const loc of locs) if (/\.md$|\/404/.test(loc)) fail("/sitemap.xml", `lists ${loc}, which is not an indexable page`);
+  // Over the daily Worker limit, a path that runs the Worker answers an error instead of the page.
+  const workerFirst: string[] = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "")).assets.run_worker_first;
+  for (const loc of locs) if (matchesGlobs(new URL(loc).pathname, workerFirst)) fail("/sitemap.xml", `lists ${loc}, which runs the Worker first`);
 } else if (existsSync(file("/sitemap.xml"))) {
   fail("/sitemap.xml", "written without a site URL");
 }

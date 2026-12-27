@@ -5,8 +5,8 @@ import { test } from "node:test";
 
 import { PAGES } from "../src/content/pages.ts";
 import { ICONS } from "../src/icons/icons.ts";
-import { illustrationFor } from "../src/lib/illustrations.ts";
-import { MAX_CLS, PHONES, SHEET_TOP_MAX, WIDTHS, frameDrift, isClipped, layoutProblems, misaligned, phoneProblems } from "../src/lib/layout.ts";
+import { TILE_LETTERS, illustrationFor, tileLayout } from "../src/lib/illustrations.ts";
+import { MAX_CLS, PHONES, SHEET_TOP_MAX, SHEETS_MAX, TILE_MARGIN, WIDTHS, frameDrift, isClipped, layoutProblems, menuProblems, misaligned, phoneProblems, printProblems, tileProblems } from "../src/lib/layout.ts";
 import { watchInView } from "../src/lib/inview.ts";
 import { iconsPage } from "../scripts/icons.ts";
 
@@ -64,6 +64,18 @@ test("tool and project pages get the illustration of their tool, and reference p
   assert.deepEqual(by("english-to-kannada-typing"), { name: "typing" });
   assert.deepEqual(by("kagunita"), { name: "letters" });
   assert.equal(by("about"), null);
+});
+
+test("tiles of single letters stand in 1 row, and tiles of words in 2 rows of wider tiles", () => {
+  for (const letters of [TILE_LETTERS, ["ಕ್ಕ", "ತ್ತ", "ನ್ನ", "ಲ್ಲ"], ["೧", "೨", "೩", "೪"]]) assert.deepEqual(tileLayout(letters).map((t) => [t.y, t.width, t.words]), Array(4).fill([74, 56, false]));
+  assert.deepEqual(tileLayout(["ದೂರ", "ಎಡ", "ಬಲ", "ಮೇಲೆ"]).map((t) => [t.x, t.y, t.width, t.words]), [[36, 54, 120, true], [164, 54, 120, true], [36, 124, 120, true], [164, 124, 120, true]]);
+});
+
+test("a word on a tile keeps a margin on every side", () => {
+  const tile = (ink: object) => tileProblems([{ text: "ಕಪ್ಪು", ink: { left: 10, top: 10, right: 110, bottom: 52, ...ink }, width: 120, height: 62 }]);
+  assert.deepEqual(tile({}), []);
+  assert.deepEqual(tile({ left: TILE_MARGIN, top: TILE_MARGIN, right: 120 - TILE_MARGIN, bottom: 62 - TILE_MARGIN }), []);
+  for (const [edge, at] of Object.entries({ left: 2, top: 2, right: 118, bottom: 60 })) assert.deepEqual(tile({ [edge]: at }), [`"ಕಪ್ಪು" is 2.0 from the ${edge} of its tile, under 3`]);
 });
 
 test("a page breaks when it scrolls sideways, shifts, or clips Kannada", () => {
@@ -152,4 +164,21 @@ test("on a phone the writing area starts high, the toolbar is in reach, and the 
   assert.deepEqual(phoneProblems({ height: h, expects: { sheet: true, paste: true, boxes: true } }), ["has no editor sheet to measure", "has no paste box to measure", "has no converter boxes to measure"], "a renamed element fails rather than passing unmeasured");
   assert.deepEqual(phoneProblems({ height: h, boxes: { inputBottom: 450, resultTop: 600 } }), [], "both converter boxes start on the first screen");
   assert.deepEqual(phoneProblems({ height: h, boxes: { inputBottom: 700, resultTop: 900 } }), ["the input box ends at 700px, below the first screen", "the result box starts at 900px, below the first screen"]);
+});
+
+test("a page of words is reported when it takes too many sheets or a table leaves its column", () => {
+  assert.deepEqual(printProblems({ text: 900, sheets: SHEETS_MAX, wide: [] }), []);
+  assert.equal(printProblems({ text: 900, sheets: SHEETS_MAX + 1, wide: ["No. Digits"] }).length, 2);
+});
+
+test("a page that prints blank is reported, whatever is on it", () => {
+  assert.deepEqual(printProblems({ text: 0, sheets: 0, wide: ["English"] }), ["prints no text"], "a hidden table is not a wide one");
+});
+
+test("a header menu must end in the window, scroll by itself, and leave the page behind it still", () => {
+  const good = { bottom: 590, height: 600, overflowY: "auto", overscroll: "contain" };
+  assert.deepEqual(menuProblems(good), []);
+  assert.match(menuProblems({ ...good, bottom: 667 })[0]!, /ends at 667px/);
+  assert.match(menuProblems({ ...good, overflowY: "hidden" })[0]!, /does not scroll/);
+  assert.match(menuProblems({ ...good, overscroll: "auto" })[0]!, /page behind it/);
 });

@@ -11,6 +11,9 @@ import { ALL_PAGES, EDITOR, HOME, HOMES, NAV, PAGES, inLanguage, isHome, publish
 import { pagePath, siteUrl } from "../src/content/site.ts";
 import { llmsFull, llmsIndex, markdownPath, mirror, readPage, robots, sitemap } from "../src/lib/agent-text.ts";
 import { isLibraryText } from "../src/integrations/agent-files.ts";
+import { HUB, SHELVES } from "../src/content/literature/shelves.ts";
+import { TEXTS } from "../src/content/literature/library.ts";
+import { LIBRARY_TEXT_GLOBS, MARKDOWN_REWRITE, matchesGlobs } from "../src/lib/edge.ts";
 import { absolute, graphemes, jsonLd, plainText, scriptJson } from "../src/lib/seo.ts";
 
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
@@ -46,7 +49,7 @@ test("a practice page is its own app, with its own features and no claim to the 
 });
 
 test("/editor/ is named for what people search, and the home page links to it by name", () => {
-  for (const want of ["Kannada editor", "Nudi to Unicode"]) assert.ok(EDITOR.title.includes(want), `the editor title lacks ${want}`);
+  assert.ok(EDITOR.title.includes("Kannada editor"), "the editor title lacks Kannada editor");
   assert.ok(EDITOR.description.includes("online Kannada editor"));
   assert.equal(HOME_COPY.en.paste.open, "Open the Kannada editor", "the home button names the editor");
   assert.equal(HOME_COPY.en.tools.items.find((t) => t.slug === "editor")!.name, "Kannada editor");
@@ -56,7 +59,7 @@ test("the editor moved to /editor/ as it was, and the home page is Open Kannada'
   assert.equal(HOME.slug, "");
   assert.equal(HOME.kind, "home");
   assert.equal(HOME.h1, "Kannada should be as easy to use on a computer as English.");
-  assert.equal(EDITOR.title, "Kannada editor online: type Kannada, convert Nudi to Unicode");
+  assert.equal(EDITOR.title, "Kannada editor online: type, convert and save Kannada as Word");
   assert.equal(EDITOR.h1, "Kannada editor and converter");
   assert.equal(EDITOR.faq.length, 9);
   assert.ok(EDITOR.faq.some((f) => f.q === "How does spell check work?" && f.a.includes("Open Database License 1.0") && f.a.includes("CC BY 4.0")), "the editor page credits the speller's data");
@@ -212,9 +215,31 @@ test("in a mirror, keys to type read as code and FAQ questions as headings", () 
   assert.equal(page.markdown, "Type `kannaDa`.\n\n### Is it free?\n\nYes.");
 });
 
+test("in the markdown of a table cell, a word and its spelling have a space between them, and repeated entries a semicolon", () => {
+  const cell = (html: string) => readPage(`<html><body><main><table><thead><tr><th>A</th></tr></thead><tbody><tr><td>${html}</td></tr></tbody></table></main></body></html>`, "/t/").markdown.split("\n").at(-1)!;
+  assert.match(cell('<span class="w">ಮರ</span><span class="g"><i>mara</i>, tree</span>'), /ಮರ \*mara\*, tree /);
+  assert.match(cell("<span><b>ಮರ</b><i>mara</i></span><span><b>ವೃಕ್ಷ</b><i>vruksha</i></span>"), /\*\*ಮರ\*\* \*mara\*; \*\*ವೃಕ್ಷ\*\* \*vruksha\* /);
+  assert.match(cell('Sunday<span class="g">the sun, <span>ಭಾನು</span></span>'), /Sunday the sun, ಭಾನು /);
+  assert.match(cell('<span>ಕ</span><span class="s">: type </span><kbd>ka</kbd>'), /ಕ: type `ka` /);
+});
+
 test("in a mirror, a list that carries on from an earlier one keeps its numbers", () => {
   const page = readPage('<html><body><main><ol><li>Open</li><li>Tap</li></ol><p>Help.</p><ol start="3"><li>Type</li><li>Send</li></ol></main></body></html>', "/l/");
   assert.equal(page.markdown, "1. Open\n2. Tap\n\nHelp.\n\n3. Type\n4. Send");
+});
+
+test("in a mirror, a code block keeps its lines, blank lines and indentation, and names its language", () => {
+  const line = (html: string) => `<div class="ec-line"><div class="code">${html}</div></div>`;
+  const block = ["<span>import</span> json", "\n", "\n", "<span>def</span> ask(item):", '<span class="indent">    </span><span>return</span> item["a_b"]'].map(line).join("");
+  const figure = (code: string) => `<figure><figcaption><span class="title"></span><span class="sr-only">Terminal window</span></figcaption><pre data-language="py"><code>${code}</code></pre></figure>`;
+  const page = readPage(`<html><body><main><div><h2>Ask</h2><a class="sl-anchor-link" href="#ask"><span class="sr-only">Section titled “Ask”</span></a></div>${figure(block)}<p>Then.</p></main></body></html>`, "/d/");
+  assert.equal(page.markdown, '## Ask\n\n```py\nimport json\n\n\ndef ask(item):\n    return item["a_b"]\n```\n\nThen.');
+  assert.match(readPage("<html><body><main><pre><code>a\n  b</code></pre></main></body></html>", "/p/").markdown, /^```\na\n {2}b\n```$/);
+});
+
+test("in a mirror, code in a table cell keeps its marks and has no backslashes", () => {
+  const page = readPage("<html><body><main><table><thead><tr><th>Use</th></tr></thead><tbody><tr><td><code>nudi_to_unicode(text)</code> or <kbd>ka</kbd></td></tr></tbody></table></main></body></html>", "/t/");
+  assert.match(page.markdown, /\| `nudi_to_unicode\(text\)` or `ka` \|/);
 });
 
 test("llms.txt lists every page with its markdown, and llms-full.txt holds their text", () => {
@@ -321,7 +346,7 @@ test("every Kannada page has an English twin that names it back, and waits for a
   const drafts = published(ALL_PAGES, true);
   assert.deepEqual(twinProblems(drafts), []);
   const kn = drafts.filter((p) => p.lang === "kn");
-  assert.deepEqual(kn.map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
+  assert.deepEqual(kn.map((p) => p.slug), ["kn/nudi-to-unicode", "kn/unicode-to-nudi", "kn", "kn/about", "kn/press", "kn/brand", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
   for (const p of drafts.filter((p) => p.needsReview)) assert.equal(p.lang, "kn", `only Kannada drafts wait for a review: ${p.slug}`);
   const links = alternates(drafts.find((p) => p.slug === "about"), drafts, siteUrl("https://example.org/"));
   assert.deepEqual(links, [
@@ -336,6 +361,7 @@ test("Lighthouse checks only pages that are built", () => {
   const urls = JSON.parse(readFileSync(new URL("../lighthouserc.json", import.meta.url), "utf8")).ci.collect.url;
   const built = new Set(PAGES.map((p) => (p.slug ? `/${p.slug}/` : "/")));
   for (const u of urls) assert.ok(built.has(u), `${u} is not built`);
+  assert.ok(urls.includes("/ottakshara/"), "the longest table of letters");
 });
 
 test("pages that wait for a native reader stay out of the build, and so do links to them", async () => {
@@ -353,7 +379,7 @@ test("pages that wait for a native reader stay out of the build, and so do links
 test("the Kannada pages are published, with their twins", () => {
   assert.deepEqual(PAGES.filter((p) => p.needsReview), []);
   assert.deepEqual(PAGES.filter((p) => p.lang === "kn").map((p) => p.slug), ["kn", "kn/about", "kn/press", "kn/brand"]);
-  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
+  assert.deepEqual(ALL_PAGES.filter((p) => p.needsReview).map((p) => p.slug), ["kn/nudi-to-unicode", "kn/unicode-to-nudi", "kn/home", "kn/fonts", "kn/spell-check", "kn/dictionary", "kn/ocr", "kn/ai-benchmark", "kn/type-kannada-in-whatsapp", "kn/contribute"]);
   assert.equal(PAGES.find((p) => p.slug === "about").twin, "kn/about");
 });
 
@@ -434,16 +460,33 @@ test("the site names kannadi's license as MIT OR Apache-2.0, and never as the MI
   assert.match(read("src/content/pages.ts"), /library for Kannada text, released under MIT OR Apache-2\.0/);
 });
 
-test("every page runs the Worker first and none is marked noindex by path, so redirects and launch reach every page", () => {
-  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
-  const skips = config.assets.run_worker_first.filter((r) => r.startsWith("!")).map((r) => r.slice(1));
-  const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+const workerFirst: string[] = JSON.parse(read("wrangler.jsonc").replace(/^\s*\/\/.*$/gm, "")).assets.run_worker_first;
+
+test("only the form and review endpoints and the review page run the Worker, so no page or file costs a Worker request", () => {
+  assert.deepEqual(workerFirst, ["/api/*", "/review", "/review/*"]);
+  for (const path of ["/api/interest", "/api/review/items", "/review", "/review/"]) assert.ok(matchesGlobs(path, workerFirst), `${path} skips the Worker`);
+  const files = readdirSync(new URL("../public", import.meta.url), { recursive: true }).map((f) => `/${String(f).replace(/\\/g, "/")}`);
+  assert.ok(files.length >= 20);
+  const pages = [...ALL_PAGES.map((p) => pagePath(p.slug)), HUB, ...SHELVES.map((s) => `/${s.id}/`), ...TEXTS.map((t) => `/${t.id}/`), "/404.html", "/reviewers/", "/apis/"];
+  for (const path of [...pages, ...files]) assert.ok(!matchesGlobs(path, workerFirst), `${path} runs the Worker`);
+});
+
+test("no page is marked noindex by path", () => {
+  const headers = read("public/_headers");
   const noindex = headers.split(/\n(?=\S)/).filter((b) => /X-Robots-Tag: noindex/.test(b)).map((b) => b.split("\n")[0]);
-  const matches = (glob, path) => new RegExp(`^${glob.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`).test(path);
-  for (const page of PAGES) {
-    const path = page.slug ? `/${page.slug}/` : "/";
-    for (const glob of skips) assert.ok(!matches(glob, path), `${path} skips the Worker through ${glob}`);
-    for (const glob of noindex) assert.ok(!matches(glob, path), `${path} is noindex through ${glob}`);
+  for (const page of PAGES) for (const glob of noindex) assert.ok(!matchesGlobs(pagePath(page.slug), [glob]), `${pagePath(page.slug)} is noindex through ${glob}`);
+});
+
+test("pages and their markdown vary by Accept, since the URL Rewrite Rule answers a page's address with its mirror", () => {
+  const blocks = new Map(read("public/_headers").split(/\n(?=\S)/).map((b) => [b.split("\n")[0]!.trim(), b] as const));
+  for (const glob of ["/", "/*/", "/*.md"]) assert.match(blocks.get(glob) ?? "", /\n  Vary: Accept\n/, glob);
+  const readme = read("infra/README.md");
+  assert.ok(readme.includes(MARKDOWN_REWRITE.expression), "infra/README.md gives the rule's expression as the code has it");
+  assert.ok(readme.includes(MARKDOWN_REWRITE.path), "infra/README.md gives the rule's rewritten path");
+  for (const t of TEXTS) assert.ok(matchesGlobs(`/${t.id}/`, LIBRARY_TEXT_GLOBS), `/${t.id}/ has no mirror but would be rewritten to one`);
+  const authors = SHELVES.filter((s) => s.byAuthor).flatMap((s) => TEXTS.filter((t) => t.id.startsWith(`${s.id}/`)).map((t) => `/${t.id.split("/").slice(0, 2).join("/")}/`));
+  for (const path of [...ALL_PAGES.map((p) => pagePath(p.slug)), HUB, ...SHELVES.map((s) => `/${s.id}/`), ...new Set(authors)]) {
+    assert.ok(!matchesGlobs(path, LIBRARY_TEXT_GLOBS), `${path} has a mirror but would not be rewritten to it`);
   }
 });
 

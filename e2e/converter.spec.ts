@@ -171,6 +171,13 @@ test("an opened Word file keeps its conversion: the box takes no edits that woul
   await expect(output(page)).toHaveText("ಕನ್ನಡ Karnataka State");
 });
 
+test("a Word file gives Kannada digits where its font draws them, and a word in 2 fonts converts whole", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const file = await docx(`<w:p>${run("PÀ£Á", "Nudi 01 e")}${run("ðlPÀ 2026", "Nudi 01 k")}${run(" 2026", "Arial")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "circular.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText("ಕರ್ನಾಟಕ ೨೦೨೬ 2026");
+});
+
 test("text pasted from Word keeps its conversion, and a new paste replaces it", async ({ page }) => {
   await page.goto("/nudi-to-unicode/");
   // Font elements rather than style attributes, which the page's CSP keeps Firefox from copying.
@@ -199,14 +206,32 @@ test("English in plain Nudi text gets a note, and so does Nudi lost among Englis
   await expect(status(page)).toHaveText(CONVERTER_EN.mixed);
 });
 
+test("a Word file names the font it could not read, and leaves its text as it was", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const codes = "ÃæçñÜÃÜá D ÊÜÐÜì";
+  const file = await docx(`<w:p>${run("PÀ£ÀßqÀ ", "Nudi 01 e")}${run(codes, "SHREE-KAN7-0851")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "paper.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText(`ಕನ್ನಡ ${codes}`);
+  await expect(status(page)).toHaveText(`Opened paper.docx. ${EDITOR_EN.files.keptFonts.replace("{fonts}", "SHREE-KAN7-0851")}`);
+});
+
 test("a PDF with text that could not be read says so", async ({ page }) => {
   await page.goto("/nudi-to-unicode/");
   const pdf = pdfFile(pageObjects("BT /F1 12 Tf 72 700 Td (P\xC0\xA3\xC0\xDFq\xC0) Tj /F2 12 Tf 0 -14 Td (\xC0\xA3\xC0\xDF\xC0 \xC0\xA3\xC0\xDF\xC0) Tj ET"));
   await page.locator(".conv-file").setInputFiles({ name: "mixed.pdf", mimeType: "application/pdf", buffer: Buffer.from(pdf) });
   await expect(output(page)).toHaveText("ಕನ್ನಡ");
-  await expect(status(page)).toHaveText(`Opened mixed.pdf. ${EDITOR_EN.files.unread}`);
+  await expect(status(page)).toHaveText("Opened mixed.pdf. Some text in Shree-Kan-0851 could not be read and was left out.");
   // Its readable text converts the same without its fonts, so the box stays editable.
   await expectLocked(page, false);
+});
+
+test("a file in a font with no table names the font, and marks its symbols", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const file = await docx(`<w:p>${run("PÀ£ÀßqÀ", "Nudi 01 e")}<w:r><w:sym w:font="Wingdings" w:char="F0FC"/></w:r>${run(" PÜ®Ü°vÜ", "Shree-Kan-0851")}</w:p>`);
+  await page.locator(".conv-file").setInputFiles({ name: "form.docx", mimeType: "application/octet-stream", buffer: Buffer.from(file) });
+  await expect(output(page)).toHaveText("ಕನ್ನಡ\uFFFD PÜ®Ü°vÜ");
+  await expect(output(page).locator("mark")).toHaveText("\uFFFD");
+  await expect(status(page)).toHaveText(`Opened form.docx. Some text in Shree-Kan-0851 could not be read and was left as it was. ${CONVERTER_EN.marked.one!.replace("{n}", "1")}`);
 });
 
 test("Paste and Clear replace the text as edits that undo brings back", async ({ page }) => {
@@ -577,4 +602,185 @@ test("composing over the sample, with the input event after the composition ends
   });
   await expect(input(page)).toHaveValue("kan");
   await presses(page, "ControlOrMeta+z", [sample]);
+});
+
+/** Clicks the box, or taps it on a phone, as a person does. */
+async function touch(page: Page, isMobile: boolean, position?: { x: number; y: number }): Promise<void> {
+  const at = position ? { position } : {};
+  if (isMobile) await input(page).tap(at);
+  else await input(page).click(at);
+}
+const selection = (page: Page): Promise<[number, number, number]> => input(page).evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd, el.value.length]);
+
+test("the first click or tap selects the sample, so typing replaces it, and a second click places the cursor", async ({ page, isMobile }) => {
+  await page.goto("/nudi-to-unicode/");
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await touch(page, isMobile, { x: 30, y: 20 });
+  // Near the start of the first line, where the touch was, and not left at either end of the sample.
+  await expect.poll(async () => { const [a, b] = await selection(page); return a === b && a > 0 && a < 10; }).toBe(true);
+  await page.reload();
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await page.keyboard.type("ab");
+  await expect(input(page)).toHaveValue("ab");
+});
+
+test("a letter typed at once after the first click is not selected, so the next letter goes after it", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  const selected = await page.locator(".conv-in").evaluate(async (el: HTMLTextAreaElement) => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    el.focus();
+    el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    el.value = "a";
+    el.setSelectionRange(1, 1);
+    el.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: "a", bubbles: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    return [el.selectionStart, el.selectionEnd];
+  });
+  expect(selected).toEqual([1, 1]);
+});
+
+test("a paste right after the first click or tap replaces the sample", async ({ page, isMobile }) => {
+  await page.goto("/nudi-to-unicode/");
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await pasteAtCursor(page, NUDI);
+  await expect(input(page)).toHaveValue(NUDI);
+  await expect(output(page)).toHaveText(UNICODE);
+});
+
+/** Pastes as the browser does: the page may take the paste itself; otherwise the text goes in at the selection. */
+async function pasteAtCursor(page: Page, text: string): Promise<void> {
+  // Firefox gives a script's paste event no text, so there the text goes through the clipboard.
+  if (page.context().browser()?.browserType().name() === "firefox") {
+    const at = await selection(page);
+    await page.evaluate((text) => {
+      const source = document.createElement("textarea");
+      source.id = "paste-source";
+      source.value = text;
+      document.body.append(source);
+      source.select();
+    }, text);
+    await page.keyboard.press("ControlOrMeta+c");
+    await input(page).evaluate((el: HTMLTextAreaElement, [start, end]) => {
+      document.getElementById("paste-source")!.remove();
+      el.focus();
+      el.setSelectionRange(start, end);
+    }, at);
+    await page.keyboard.press("ControlOrMeta+v");
+    return;
+  }
+  await input(page).evaluate((el: HTMLTextAreaElement, text) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    if (el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }))) {
+      el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
+      el.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true }));
+    }
+  }, text);
+}
+
+for (const [path, pasted, converted] of [["/nudi-to-unicode/", NUDI, UNICODE], ["/unicode-to-nudi/", UNICODE, NUDI]] as const) {
+  test(`on ${path}, a paste after a second tap or click still replaces the sample, and 1 undo brings the sample back`, async ({ page, isMobile }) => {
+    await page.goto(path);
+    const sample = await input(page).inputValue();
+    const result = await output(page).textContent();
+    await touch(page, isMobile);
+    await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+    await touch(page, isMobile, { x: 30, y: 20 });
+    await expect.poll(async () => { const [a, b] = await selection(page); return a === b; }).toBe(true);
+    await pasteAtCursor(page, pasted);
+    await expect(input(page)).toHaveValue(pasted);
+    await expect(output(page)).toHaveText(converted);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(input(page)).toHaveValue(sample);
+    await expect(output(page)).toHaveText(result!);
+  });
+}
+
+test("once the sample is replaced, a paste goes in at the cursor", async ({ page, isMobile }) => {
+  await page.goto("/nudi-to-unicode/");
+  await touch(page, isMobile);
+  await expect.poll(async () => { const [a, b, n] = await selection(page); return a === 0 && b === n; }).toBe(true);
+  await page.keyboard.type("ab");
+  await input(page).evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(1, 1));
+  await pasteAtCursor(page, "PÀ");
+  await expect(input(page)).toHaveValue("aPÀb");
+});
+
+test("a file opened on Unicode to Nudi says what has no Nudi glyph, along with the file's name", async ({ page }) => {
+  await page.goto("/unicode-to-nudi/");
+  await page.locator(".conv-file").setInputFiles({ name: "letter.txt", mimeType: "text/plain", buffer: Buffer.from("ಕನ್ನಡ abc", "utf8") });
+  await expect(status(page)).toContainText("letter.txt");
+  await expect(status(page)).toContainText("3 characters have no Nudi glyph and stayed as typed.");
+});
+
+test("moving the cursor starts a new undo step, by key or by click", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "abc");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowLeft");
+  await page.keyboard.type("x");
+  await expect(input(page)).toHaveValue("xabc");
+  await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(2, 2));
+  await page.keyboard.type("y");
+  await expect(input(page)).toHaveValue("xaybc");
+  await presses(page, "ControlOrMeta+z", ["xabc", "abc"]);
+  await presses(page, "ControlOrMeta+Shift+z", ["xabc", "xaybc"]);
+});
+
+/** Moves text in the box the way a drag does: the browser deletes it and drops it, in an order of its own, then the drag ends. */
+async function drag(page: Page, edits: { type: "deleteByDrag" | "insertFromDrop"; start: number; end: number; text: string }[], from: [number, number]): Promise<void> {
+  await page.locator(".conv-in").evaluate(
+    (el: HTMLTextAreaElement, { edits, from }) => {
+      el.focus();
+      el.setSelectionRange(...from);
+      el.dispatchEvent(new DragEvent("dragstart", { bubbles: true }));
+      for (const { type, start, end, text } of edits) {
+        el.dispatchEvent(new InputEvent("beforeinput", { inputType: type, bubbles: true, cancelable: true }));
+        el.setRangeText(text, start, end, "end");
+        el.dispatchEvent(new InputEvent("input", { inputType: type, bubbles: true }));
+      }
+      el.dispatchEvent(new DragEvent("dragend", { bubbles: true }));
+    },
+    { edits, from },
+  );
+}
+
+test("moving text by dragging it is 1 undo step, whichever order the browser sends its parts in", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "one two");
+  await drag(page, [{ type: "deleteByDrag", start: 0, end: 4, text: "" }, { type: "insertFromDrop", start: 3, end: 3, text: " one" }], [0, 4]);
+  await expect(input(page)).toHaveValue("two one");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(input(page)).toHaveValue("one two");
+  expect(await page.locator(".conv-in").evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd])).toEqual([0, 4]);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(input(page)).toHaveValue("two one");
+  await drag(page, [{ type: "insertFromDrop", start: 0, end: 0, text: "one " }, { type: "deleteByDrag", start: 7, end: 11, text: "" }], [3, 7]);
+  await expect(input(page)).toHaveValue("one two");
+  await presses(page, "ControlOrMeta+z", ["two one", "one two"]);
+});
+
+test("dragging text out of the box is 1 undo step", async ({ page }) => {
+  await page.goto("/nudi-to-unicode/");
+  await typeInto(page, "one two");
+  await drag(page, [{ type: "deleteByDrag", start: 3, end: 7, text: "" }], [3, 7]);
+  await expect(input(page)).toHaveValue("one");
+  await page.keyboard.type("s");
+  await expect(input(page)).toHaveValue("ones");
+  await presses(page, "ControlOrMeta+z", ["one", "one two"]);
+});
+
+test("side by side, the 2 boxes start level even when a button row wraps", async ({ page, isMobile }) => {
+  test.skip(isMobile, "On a phone the boxes stack.");
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/unicode-to-nudi/");
+    await page.locator("#conv-out-label").evaluate((el) => (el.textContent = "A label long enough to push the buttons onto a second row"));
+    const heads = await page.locator(".conv-head").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height));
+    expect(Math.max(...heads), `${width}: a row wraps`).toBeGreaterThan(45);
+    const [a, b] = await Promise.all([input(page).boundingBox(), output(page).boundingBox()]);
+    expect(Math.abs(a!.y - b!.y), `${width}: box tops`).toBeLessThan(1);
+  }
 });

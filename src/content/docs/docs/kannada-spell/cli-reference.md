@@ -88,12 +88,11 @@ Options:
 ```text generated
 Prints the narrow, medium and broad sound-alike keys of each word, or the medium and broad keys of Latin input
 
-Usage: kspell phonetic [OPTIONS] [WORDS]...
+Usage: kspell phonetic [WORDS]...
 
 Arguments:
   [WORDS]...  
 
 Options:
-      --latin  Treat the words as Latin letters
-  -h, --help   Print help
+  -h, --help  Print help
 ```

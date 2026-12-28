@@ -242,6 +242,7 @@ const TYPING_LINK = '<a href="/english-to-kannada-typing/">English to Kannada ty
 /** The credit Alar's ODbL asks for, word for word, on every page and download that uses it. */
 export const ALAR_CREDIT = "Contains information from Alar by V. Krishna (<a href=\"https://alar.ink\">https://alar.ink</a>), made available under the Open Database License 1.0.";
 const SPELL_REPO = "https://github.com/openkannada/kannada-spell-rs";
+const SPELL_OXT = "https://github.com/openkannada/kannada-spell/releases/download/v0.1.0/kannada-spell-kn_IN-0.1.0.oxt";
 const SPELLING: Faq = {
   q: "How does spell check work?",
   a: `Kannada words the spell checker does not know get a wavy underline. Select one, or press <kbd>F8</kbd>, to pick from up to 5 spellings, add the word to your dictionary on this device, or ignore it in this document. The checker knows how Kannada words change: <span lang="kn">ಮರಗಳಲ್ಲಿ</span> is right because <span lang="kn">ಮರ</span> takes <span lang="kn">ಗಳಲ್ಲಿ</span>. It runs on your device, so nothing you type is uploaded, and you can turn it off under <b>More tools</b>. The <a href="/spell-check/">spell check page</a> says how it is measured. ${SPELLER_CREDITS.join(" ")}`,
@@ -1451,7 +1452,14 @@ export const ALL_PAGES: Page[] = [
           "Every 10th article of the Kannada Wikipedia dump of 1 November 2026 is held out, 2.2 million words, and the dictionaries are built from the other articles.",
         ],
       },
-      { id: "downloads", items: [`<b>Hunspell:</b> <a href="https://github.com/openkannada/kannada-spell/tree/main/dict">kn_IN.aff, kn_IN.dic and kn_IN-wikipedia.dic</a>. Load both dictionaries together, as LibreOffice and Firefox do with <code>kn_IN,kn_IN-wikipedia</code>. The source is ${repoLink("https://github.com/openkannada/kannada-spell")}.`] },
+      {
+        id: "downloads",
+        items: [
+          `<b>LibreOffice:</b> download <a href="${SPELL_OXT}">kannada-spell-kn_IN-0.1.0.oxt</a>, add it with Tools &gt; Extensions &gt; Add, and restart LibreOffice. Open Tools &gt; Options (on a Mac, LibreOffice &gt; Preferences), then Languages and Locales &gt; General. Turn on Complex text layout and choose Kannada. For a document you already have, select the text and choose Kannada in Tools &gt; Language &gt; For Selection.`,
+          "<b>Firefox:</b> the add-on will come through addons.mozilla.org, because Firefox only installs add-ons that Mozilla has signed.",
+          `<b>Hunspell:</b> <a href="https://github.com/openkannada/kannada-spell/tree/main/dict">kn_IN.aff, kn_IN.dic, kn_IN-wikipedia.dic and kn_IN-government.dic</a>. Load the 3 word lists together with <code>-d kn_IN,kn_IN-wikipedia,kn_IN-government</code>. The source is ${repoLink("https://github.com/openkannada/kannada-spell")}.`,
+        ],
+      },
       {
         id: "license",
         items: [
@@ -2090,7 +2098,7 @@ export const ALL_PAGES: Page[] = [
           "1 ನವೆಂಬರ್ 2026ರ ಕನ್ನಡ ವಿಕಿಪೀಡಿಯ ಡಂಪ್‌ನ ಪ್ರತಿ 10ನೇ ಲೇಖನವನ್ನು ಪರೀಕ್ಷೆಗಾಗಿ ಹೊರಗಿಡಲಾಗಿದೆ, ಒಟ್ಟು 22 ಲಕ್ಷ ಪದಗಳು. ನಿಘಂಟುಗಳನ್ನು ಉಳಿದ ಲೇಖನಗಳಿಂದ ಕಟ್ಟಲಾಗಿದೆ.",
         ],
       },
-      { id: "downloads", items: [`<b>Hunspell:</b> <a href="https://github.com/openkannada/kannada-spell/tree/main/dict">kn_IN.aff, kn_IN.dic ಮತ್ತು kn_IN-wikipedia.dic</a>. ಎರಡೂ ನಿಘಂಟುಗಳನ್ನು ಒಟ್ಟಿಗೆ ಬಳಸಿ. ಮೂಲ ಕೋಡ್: ${repoLink("https://github.com/openkannada/kannada-spell")}.`] },
+      { id: "downloads", items: [`<b>LibreOffice:</b> <a href="${SPELL_OXT}">kannada-spell-kn_IN-0.1.0.oxt</a>.`, `<b>Hunspell:</b> <a href="https://github.com/openkannada/kannada-spell/tree/main/dict">kn_IN.aff, kn_IN.dic, kn_IN-wikipedia.dic ಮತ್ತು kn_IN-government.dic</a>. ಈ 3 ಪಟ್ಟಿಗಳನ್ನು ಒಟ್ಟಿಗೆ ಬಳಸಿ. ಮೂಲ ಕೋಡ್: ${repoLink("https://github.com/openkannada/kannada-spell")}.`] },
       {
         id: "license",
         items: [

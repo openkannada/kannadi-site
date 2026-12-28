@@ -79,6 +79,11 @@ test("everyday verb, family, government and joined words are correct, and their 
   assert.equal((answer(speller, { type: "suggest", word: "ಸ೦ಗೀತ", limit: 5 }) as string[])[0], "ಸಂಗೀತ", "a zero typed for an anusvara");
 });
 
+test("ಮಾನ್ಯರೆ is marked, and the greeting ಮಾನ್ಯರೇ is offered", () => {
+  assert.equal(speller.check("ಮಾನ್ಯರೆ"), false);
+  assert.ok((answer(speller, { type: "suggest", word: "ಮಾನ್ಯರೆ", limit: 5 }) as string[]).includes("ಮಾನ್ಯರೇ"));
+});
+
 test("no letter template has a word the spell checker marks", () => {
   for (const { id, text } of LETTER_TEMPLATES) {
     const paragraphs = text.split("\n");

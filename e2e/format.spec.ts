@@ -306,6 +306,36 @@ test.describe("on the ProseMirror editor", () => {
     await format(page, "h2");
     expect(await html(page)).toBe("<h2>ಶೀರ್ಷಿಕೆ</h2>");
   });
+
+  test("Escape in the text closes the format menu after Bold, which leaves the focus in the text", async ({ page }) => {
+    await openEditor(page);
+    await focusDoc(page);
+    await page.keyboard.insertText("ಕನ್ನಡ");
+    await page.keyboard.press("ControlOrMeta+a");
+    await format(page, "bold");
+    await expect(page.locator("#doc")).toBeFocused();
+    await expect(page.locator("#format-menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#format-menu")).toBeHidden();
+    expect(await html(page)).toBe("<p><strong>ಕನ್ನಡ</strong></p>");
+  });
+
+  test("after select-all, an arrow ends the selection, so the next letter goes beside the text and does not replace it", async ({ page }) => {
+    await openEditor(page);
+    await focusDoc(page);
+    await page.keyboard.insertText("ಕನ್ನಡ");
+    // Chromium kept the selection in 2 of 3 tries, so each arrow is tried 3 times.
+    for (let i = 0; i < 3; i++) {
+      for (const [key, want] of [["ArrowRight", "ಕನ್ನಡx"], ["ArrowLeft", "xಕನ್ನಡ"], ["ArrowDown", "ಕನ್ನಡx"], ["ArrowUp", "xಕನ್ನಡ"]] as const) {
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.press(key);
+        await page.keyboard.type("x");
+        expect(await docText(page), `${key}, try ${i + 1}`).toBe(want);
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.insertText("ಕನ್ನಡ");
+      }
+    }
+  });
 });
 
 test.describe("on today's editor", () => {

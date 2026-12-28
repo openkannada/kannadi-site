@@ -4,7 +4,7 @@ import { test } from "node:test";
 
 import { Composer } from "../src/editor/compose.ts";
 import { readDocx, writeDocx } from "../src/editor/docx.ts";
-import { DocEditor } from "../src/editor/editor.ts";
+import { DocEditor, nearby } from "../src/editor/editor.ts";
 import { exportBlob, htmlSegments, NotText, openFile, pasted, unreadNote } from "../src/editor/files.ts";
 import {
   codePoints,
@@ -514,6 +514,14 @@ test("Kannada keys mode and non-letters leave text alone", () => {
   c.setMode("baraha");
   editor.type("1");
   assert.equal(editor.text, "ka1");
+});
+
+test("a long highlight draws the ranges that reach the part on the screen, those nearest its middle first", () => {
+  const ranges = Array.from({ length: 1000 }, (_, i) => [i * 10, i * 10 + 4]).flat();
+  assert.deepEqual(nearby(ranges, 93, 132), [90, 94, 100, 104, 110, 114, 120, 124, 130, 134]);
+  assert.deepEqual(nearby(ranges, 0, 9999, 3), [4990, 4994, 5000, 5004, 5010, 5014]);
+  assert.deepEqual(nearby(ranges, -500, -1), []);
+  assert.deepEqual(nearby([], 0, 100), []);
 });
 
 test("undo history merges typing into 1 step and keeps other edits apart", () => {

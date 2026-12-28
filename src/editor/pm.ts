@@ -5,10 +5,10 @@ import { baseKeymap, chainCommands, joinBackward, splitBlock } from "prosemirror
 import { closeHistory, history, redo, undo } from "prosemirror-history";
 import { keymap } from "prosemirror-keymap";
 import { Fragment, type Node as PmNode, Slice } from "prosemirror-model";
-import { type Command, EditorState, TextSelection, type Transaction } from "prosemirror-state";
+import { AllSelection, type Command, EditorState, Selection, TextSelection, type Transaction } from "prosemirror-state";
 import { EditorView } from "prosemirror-view";
 
-import type { EditListener, EditorSurface, TextRange } from "./editor.ts";
+import { type EditListener, type EditorSurface, Highlights, type TextRange } from "./editor.ts";
 import { currentMatch, findPattern, type FindOptions, findPlugin, matchCount, replaceAllWith, replaceCommand, setFind, stepCommand } from "./find.ts";
 import type { RichLine } from "./docx.ts";
 import { docFromLines, safeJson, FORMAT_KEYS, FORMATS, type Format, fromHtml, isActive, linesOf, LIST_KEYS, schema, setLink, shortcuts, toHtml } from "./rich.ts";
@@ -40,6 +40,16 @@ function as(inputType: string, command: Command): Command {
   return (state, dispatch, view) => command(state, dispatch && ((tr) => dispatch(tr.setMeta("inputType", inputType))), view);
 }
 
+/** Ends a select-all at the side an arrow points to; Chromium can keep it in ProseMirror, and the next letter replaces everything. */
+const collapseAll =
+  (end: boolean): Command =>
+  (state, dispatch) => {
+    if (!(state.selection instanceof AllSelection)) return false;
+    dispatch?.(state.tr.setSelection(end ? Selection.atEnd(state.doc) : Selection.atStart(state.doc)).scrollIntoView());
+    return true;
+  };
+const COLLAPSE_ALL = { ArrowLeft: collapseAll(false), ArrowUp: collapseAll(false), ArrowRight: collapseAll(true), ArrowDown: collapseAll(true) };
+
 export class PmEditor implements EditorSurface {
   readonly el: HTMLElement;
   readonly view: EditorView;
@@ -53,6 +63,7 @@ export class PmEditor implements EditorSurface {
   private ending: ReturnType<typeof setTimeout> | undefined;
   /** Text with line breaks that the browser is inserting with spaces in their place. */
   private lines = "";
+  private readonly highlights = new Highlights(this, (start, end) => this.range(start, end));
 
   /** Handles Backspace before ProseMirror does, as the composer does for the word being typed; true when it did. */
   backspace: () => boolean = () => false;
@@ -77,6 +88,7 @@ export class PmEditor implements EditorSurface {
           Backspace: (state, dispatch, view) =>
             this.backspace() || as("deleteContentBackward", chainCommands(LIST_KEYS["Backspace"]!, joinBackward))(state, dispatch, view),
         }),
+        keymap(COLLAPSE_ALL),
         keymap(withInputTypes(baseKeymap)),
       ],
     });
@@ -245,10 +257,7 @@ export class PmEditor implements EditorSurface {
 
   /** Draws the named highlight over [start, end, start, end, ...]. */
   highlight(name: string, ranges: ArrayLike<number>): void {
-    if (!globalThis.CSS?.highlights) return;
-    const h = new Highlight();
-    for (let i = 0; i + 1 < ranges.length; i += 2) h.add(this.range(ranges[i]!, ranges[i + 1]!));
-    CSS.highlights.set(name, h);
+    this.highlights.set(name, ranges);
   }
 
   /** Screen rectangle of a text range, for placing a popover. */

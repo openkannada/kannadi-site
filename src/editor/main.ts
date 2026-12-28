@@ -162,7 +162,7 @@ const TYPED = new Set(["insertText", "insertCompositionText", "deleteContentBack
 const onEdit: EditListener = (edit, after, inputType) => {
   if (inputType !== "compose") english.edited();
   issues.edited(edit, after);
-  spelling.changed(TYPED.has(inputType) ? edit.newEnd : null);
+  spelling.changed(TYPED.has(inputType) ? edit.newEnd : null, edit);
   composer.handle(edit, after, inputType);
   update(after);
   view.keepCaret();
@@ -625,9 +625,15 @@ function wire(): void {
   });
   ui.doc.addEventListener("keydown", (e) => {
     if (e.key === "Tab" && composer.mode === "english" && english.cycle(e.shiftKey)) e.preventDefault();
-    if (e.key === "Escape") english.hide();
-    if (e.key === "Escape" && composer.revert()) e.preventDefault();
-    if (e.key === "Escape" && issues.open) issues.close(false);
+    if (e.key !== "Escape") return;
+    english.hide();
+    const reverted = composer.revert();
+    if (reverted) e.preventDefault();
+    const fixing = issues.open;
+    if (fixing) issues.close(false);
+    if (reverted || fixing) return;
+    // ProseMirror cancels Escape in the text, so the open menu, as after a tap on Bold, would not close on its own.
+    [...document.querySelectorAll<HTMLElement>("[popover]:popover-open")].filter((p) => p.popover === "auto").at(-1)?.hidePopover();
   });
   // A click in the sheet's margin puts the caret at the nearest place in the text, without jumping to the top. Only
   // a press that starts there counts: a drag from the text that ends there is a selection, kept as it is.

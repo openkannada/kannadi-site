@@ -1,6 +1,7 @@
 // Spell check: Kannada words the speller does not know, as marks for the problems list. The speller runs in a Web
 // Worker (spell-worker.ts), and results are kept by paragraph text, so an edit sends only the paragraph it changed.
 import type { Keep } from "./sources.ts";
+import type { Edit } from "./text.ts";
 
 /** A word the speller does not know, at start..end in the document's text. */
 export interface SpellMark {
@@ -180,10 +181,17 @@ export class Spelling {
 
   /**
    * After any change to the text. `typedAt` is where a keystroke left the caret, so the word being typed is not
-   * marked until the caret leaves it; other changes, such as a paste or a fix, pass null.
+   * marked until the caret leaves it; other changes, such as a paste or a fix, pass null. `edit` moves the marks with
+   * the text, so a paragraph keeps them until it is checked again.
    */
-  changed(typedAt: number | null = null): void {
+  changed(typedAt: number | null = null, edit?: Edit): void {
     this.typing = typedAt;
+    if (edit) {
+      const delta = edit.newEnd - edit.oldEnd;
+      this.marks = this.marks.flatMap((m) =>
+        m.end < edit.start ? [m] : m.start > edit.oldEnd ? [{ ...m, start: m.start + delta, end: m.end + delta }] : [],
+      );
+    }
     if (!this.enabled || this.failed) return;
     if (!this.backend) {
       this.start();
@@ -318,17 +326,29 @@ export class Spelling {
   private publish(): void {
     const out: SpellMark[] = [];
     if (this.enabled && !this.failed) {
+      // A paragraph not checked since it changed keeps its marks, moved with the text, so they do not blink off.
+      const before = this.marks;
+      let i = 0;
       let offset = 0;
       for (const p of this.deps.text().split("\n")) {
-        for (const [s, e] of this.cache.get(p) ?? []) {
-          const word = p.slice(s, e);
-          const start = offset + s;
-          const end = offset + e;
-          if (this.added.has(word) || this.ignored.has(word)) continue;
-          if (this.typing !== null && start <= this.typing && this.typing <= end) continue;
-          out.push({ start, end, word });
+        const end = offset + p.length;
+        while (i < before.length && before[i]!.start < offset) i++;
+        const found = this.cache.get(p);
+        const marks: SpellMark[] = [];
+        if (found) for (const [s, e] of found) marks.push({ start: offset + s, end: offset + e, word: p.slice(s, e) });
+        else {
+          for (let j = i; j < before.length && before[j]!.end <= end; j++) {
+            const m = before[j]!;
+            // A composition changes the text before its edit is reported, so a mark stays only on its own word.
+            if (p.slice(m.start - offset, m.end - offset) === m.word) marks.push(m);
+          }
         }
-        offset += p.length + 1;
+        for (const m of marks) {
+          if (this.added.has(m.word) || this.ignored.has(m.word)) continue;
+          if (this.typing !== null && m.start <= this.typing && this.typing <= m.end) continue;
+          out.push(m);
+        }
+        offset = end + 1;
       }
     }
     this.marks = out;

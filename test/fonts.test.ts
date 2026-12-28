@@ -31,6 +31,8 @@ function faces(css: string): Record<string, string>[] {
     ),
   );
 }
+/** A stylesheet with its local imports read in where they stand, as the build does. */
+const styles = (f: string): string => read(f).replace(/@import "\.\/([^"]+)";/g, (_, name: string) => styles(`src/styles/${name}`));
 const fileOf = (src: string) => src.match(/url\("?\.\.\/(?:src\/)?fonts\/([^")]+)"?\)/)?.[1];
 
 test("the Neha and Gari files are the released files, byte for byte", () => {
@@ -41,7 +43,7 @@ test("the Neha and Gari files are the released files, byte for byte", () => {
 });
 
 test("Kannada comes from Neha Sans, Neha Serif and Gari, and Latin from the Noto subsets", () => {
-  const all = faces(read("src/styles/global.css"));
+  const all = faces(styles("src/styles/global.css"));
   const kannada = all.filter((f) => f["unicode-range"]?.startsWith("U+0C80"));
   assert.deepEqual(
     kannada.map((f) => [f["font-family"], f["font-weight"], f["font-display"], f["unicode-range"], fileOf(f.src!)]),
@@ -69,7 +71,7 @@ test("Kannada comes from Neha Sans, Neha Serif and Gari, and Latin from the Noto
 });
 
 test("until Noto Sans loads, Arial or Roboto stands in at its size for every weight, so text keeps its line breaks", () => {
-  const fallback = faces(read("src/styles/global.css")).filter((f) => f.src!.startsWith("local("));
+  const fallback = faces(styles("src/styles/global.css")).filter((f) => f.src!.startsWith("local("));
   for (const [family, fonts] of [['"Noto Sans Fallback"', /local\("Arial"\).*local\("Liberation Sans"\)/], ['"Noto Sans Fallback Roboto"', /local\("Roboto"\)/]] as const) {
     const mine = fallback.filter((f) => f["font-family"] === family);
     assert.deepEqual(mine.map((f) => f["font-weight"]), ["100 449", "450 549", "550 900"], `${family} covers every weight once`);
@@ -143,9 +145,16 @@ function codePoints(range: string): number[] {
   });
 }
 
+test("the docs load Noto Sans with the site's faces, sized fallbacks included, so their lines hold while it loads", () => {
+  const noto = (f: string) => faces(styles(f)).filter((face) => face["font-family"]!.startsWith('"Noto Sans'));
+  const docs = noto("src/styles/docs.css");
+  assert.deepEqual(docs, noto("src/styles/global.css"));
+  assert.deepEqual([...new Set(docs.map((f) => f["font-family"]))], ['"Noto Sans"', '"Noto Sans Fallback"', '"Noto Sans Fallback Roboto"']);
+});
+
 test("every character the old Noto Kannada face drew still has a face in the sans and serif stacks", () => {
   const OLD = "U+0C80-0CFF, U+1CD0, U+1CD2-1CD3, U+1CDA, U+1CF2, U+1CF4, U+200C-200D, U+25CC, U+A830-A835";
-  const all = faces(read("src/styles/global.css"));
+  const all = faces(styles("src/styles/global.css"));
   for (const family of ['"Neha Sans"', '"Neha Serif"']) {
     const covered = new Set(all.filter((f) => f["font-family"] === family).flatMap((f) => codePoints(f["unicode-range"]!)));
     const missing = codePoints(OLD).filter((c) => !covered.has(c)).map((c) => `U+${c.toString(16).toUpperCase()}`);
